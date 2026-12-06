@@ -1,12 +1,4 @@
 {
-  "redirects": [
-    {
-      "source": "/:path*",
-      "has": [{ "type": "host", "value": "www.echoscribe.shop" }],
-      "destination": "https://echoscribe.shop/:path*",
-      "permanent": true
-    }
-  ],
   "headers": [
     {
       "source": "/app",

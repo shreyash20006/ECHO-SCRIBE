@@ -64,7 +64,7 @@ const titleValues = Object.values(pageMetadata).map((page) => page.title);
 const descriptionValues = Object.values(pageMetadata).map((page) => page.description);
 assert.equal(new Set(titleValues).size, titleValues.length, 'SEO titles must be unique');
 assert.equal(new Set(descriptionValues).size, descriptionValues.length, 'SEO descriptions must be unique');
-assert.ok(vercel.redirects.some((rule) => rule.destination === 'https://echoscribe.shop/:path*'), 'www-to-apex redirect is missing');
+assert.ok(!vercel.redirects?.some((rule) => rule.source === '/:path*' && rule.has?.some((condition) => condition.type === 'host' && condition.value === 'www.echoscribe.shop')), 'A custom www redirect can conflict with Vercel’s primary-domain redirect');
 assert.ok(vercel.rewrites.some((rule) => rule.destination === '/'), 'SPA route fallback is missing');
 
 const assets = [
@@ -106,7 +106,7 @@ for (const [path, page] of Object.entries(pageMetadata)) {
     assert.match(html, new RegExp(`<link rel="canonical" href="https:\\/\\/echoscribe\\.shop${page.path === '/' ? '\\/' : page.path.replaceAll('/', '\\/')}"`));
   }
 }
-console.log(`SEO checks passed: ${urls.length} canonical public URLs; robots, sitemap, structured data, redirects, prerendered route metadata, and ${assets.length} image assets verified.`);
+console.log(`SEO checks passed: ${urls.length} canonical public URLs; robots, sitemap, structured data, Vercel routing, prerendered route metadata, and ${assets.length} image assets verified.`);
 
 if (process.argv.includes('--production')) {
   const checks = [
