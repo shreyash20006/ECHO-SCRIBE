@@ -7,6 +7,6 @@
   "background_color": "#fbfaf6",
   "theme_color": "#b6f20d",
   "icons": [
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "/brand/echo-group-favicon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }
