@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin
+Disallow: /app
+Disallow: /login
+Disallow: /auth
+Disallow: /api
+Disallow: /__course-flow-preview
+
+Sitemap: https://echoscribe.shop/sitemap.xml

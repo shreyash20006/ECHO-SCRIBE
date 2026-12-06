@@ -1,12 +1,13 @@
 {
   "name": "ECHO SCRIBE",
   "short_name": "ECHO SCRIBE",
-  "description": "Campus manual writing and delivery, coordinated by ECHO.",
+  "description": "ECHO SCRIBE connects students who need handwritten academic manuals with student writers and campus delivery partners.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#fbfaf6",
   "theme_color": "#b6f20d",
   "icons": [
-    { "src": "/brand/echo-scribe-logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }

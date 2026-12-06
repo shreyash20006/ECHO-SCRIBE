@@ -1,0 +1,43 @@
+{
+  "/": {
+    "title": "ECHO SCRIBE — Handwritten Manuals & Campus Delivery",
+    "description": "Order handwritten academic manuals through ECHO SCRIBE. Connect with student writers and campus delivery partners.",
+    "path": "/"
+  },
+  "/how-it-works": {
+    "title": "How ECHO SCRIBE Works — Order, Write & Deliver",
+    "description": "See how ECHO SCRIBE reviews manual requests, confirms quotes, coordinates student writers and arranges campus handovers.",
+    "path": "/how-it-works"
+  },
+  "/pricing": {
+    "title": "ECHO SCRIBE Pricing — Handwritten Manual Services",
+    "description": "Learn how ECHO SCRIBE estimates handwritten manual services from course, page count, timing and campus delivery needs.",
+    "path": "/pricing"
+  },
+  "/join/writer": {
+    "title": "Become an ECHO SCRIBE Writer — Earn Through Writing",
+    "description": "Apply to write handwritten academic manuals with ECHO SCRIBE and choose work that fits your student schedule.",
+    "path": "/join/writer"
+  },
+  "/join/delivery-partner": {
+    "title": "Become an ECHO SCRIBE Delivery Partner",
+    "description": "Apply to coordinate campus pickups and deliveries with ECHO SCRIBE as a student delivery partner.",
+    "path": "/join/delivery-partner"
+  },
+  "/terms": {
+    "title": "Terms of Service — ECHO SCRIBE",
+    "description": "Read the terms for using ECHO SCRIBE handwritten manual requests, quotes and campus handover services.",
+    "path": "/terms"
+  },
+  "/privacy": {
+    "title": "Privacy Policy — ECHO SCRIBE",
+    "description": "Learn how ECHO SCRIBE handles account, application, order, pickup and reference information.",
+    "path": "/privacy"
+  },
+  "/login": {
+    "title": "Sign in to ECHO SCRIBE",
+    "description": "Sign in to your ECHO SCRIBE account to request services and manage your campus orders.",
+    "path": "/login",
+    "indexable": false
+  }
+}

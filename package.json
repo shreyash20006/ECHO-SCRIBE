@@ -8,8 +8,10 @@
   },
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc -p tsconfig.json && vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "build": "tsc -p tsconfig.json && vite build && node scripts/prerender-seo.mjs",
+    "preview": "vite preview --host 0.0.0.0",
+    "check:seo": "node scripts/check-seo.mjs",
+    "test:logout": "node --test scripts/signOut.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 
@@ -10,21 +10,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [roles, setRoles] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
-  const refreshRoles = async () => {
+  const refreshRoles = useCallback(async () => {
     if (!supabase) { setRoles([]); return; }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { setRoles([]); return; }
-    const { data } = await supabase.from('current_user_roles').select('role');
-    setRoles((data ?? []).map(row => row.role));
-  };
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) { setRoles([]); return; }
+    const { data, error } = await supabase.from('current_user_roles').select('role');
+    const { data: { user: currentUser } } = await supabase.auth.getUser();
+    if (currentUser?.id !== user.id) return;
+    setRoles(error ? [] : (data ?? []).map(row => row.role));
+  }, []);
   useEffect(() => {
     if (!supabase) { setLoading(false); return; }
-    supabase.auth.getSession().then(async ({ data }) => { setSession(data.session); if (data.session) await refreshRoles(); setLoading(false); });
+    let active = true;
+    let authEventReceived = false;
     const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
+      authEventReceived = true;
+      if (!active) return;
       setSession(next);
-      if (next) window.setTimeout(() => void refreshRoles(), 0); else setRoles([]);
+      if (!next) { setRoles([]); setLoading(false); return; }
+      setLoading(false);
+      window.setTimeout(() => { if (active) void refreshRoles(); }, 0);
     });
-    return () => listener.subscription.unsubscribe();
-  }, []);
+    void supabase.auth.getSession().then(async ({ data, error }) => {
+      if (!active) return;
+      if (!authEventReceived) setSession(error ? null : data.session);
+      if (!error && data.session) await refreshRoles();
+      else if (error || !data.session) setRoles([]);
+      if (active) setLoading(false);
+    }).catch(() => { if (active) { setSession(null); setRoles([]); setLoading(false); } });
+    return () => { active = false; listener.subscription.unsubscribe(); };
+  }, [refreshRoles]);
   return <AuthContext.Provider value={{ session, user: session?.user ?? null, roles, loading, refreshRoles }}>{children}</AuthContext.Provider>;
 }
