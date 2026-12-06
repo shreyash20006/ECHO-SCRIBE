@@ -1,0 +1,10 @@
+.handover-controls{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;width:100%;margin-top:12px}
+.handover-controls input,.handover-controls select,.pricing-admin-row input{min-height:42px;max-width:190px;padding:9px 11px;border:1.5px solid var(--ink);background:#fff}
+.handover-qr{display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--lime)}
+.handover-qr code{font-size:18px;font-weight:800;letter-spacing:.15em}
+.pricing-admin-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--line)}
+.pricing-admin-row>b{min-width:150px}
+.runner-task{flex-wrap:wrap}
+.profile-form{max-width:620px;display:grid;gap:16px}
+.dashboard-list .activity-row{flex-wrap:wrap}
+@media(max-width:680px){.handover-controls{justify-content:flex-start}.handover-controls input,.handover-controls select{max-width:100%;width:100%}.handover-qr{max-width:100%;overflow:hidden}.pricing-admin-row{align-items:stretch;flex-direction:column}.pricing-admin-row input{width:100%;max-width:none}.profile-form{padding:20px}.runner-task{align-items:flex-start}}
