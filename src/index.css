@@ -120,3 +120,9 @@
  .top-actions{gap:4px}
  .login-link{font-size:13px;padding:6px 7px}
 }
+.wordmark{gap:0;flex:none}
+.wordmark img{display:block;width:58px;height:58px;object-fit:contain;background:var(--lime);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.footer-wordmark img{width:88px;height:88px;box-shadow:4px 4px 0 var(--lime)}
+@media(max-width:800px){.wordmark img{width:48px;height:48px}}
+@media(max-width:620px){.wordmark img{width:44px;height:44px}.footer-wordmark img{width:72px;height:72px}}
+@media(max-width:360px){.wordmark img{width:36px;height:36px}}
