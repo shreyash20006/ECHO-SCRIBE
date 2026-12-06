@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b6f20d">
+<title>ECHO SCRIBE — Student Manual Service</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--lime:#b6f20d;--ink:#0a0a0a;--paper:#fff;--muted:#666;--line:4px solid var(--ink);--shadow:6px 6px 0 var(--ink);--display:"Anton","Impact",sans-serif;--body:"Montserrat",Arial,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--lime);color:var(--ink);font:500 15px/1.55 var(--body)}
+button,input,select,textarea{font:inherit}button,a{touch-action:manipulation}
+a{color:inherit}.shell{max-width:1200px;margin:auto;padding:0 22px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 0;flex-wrap:wrap}
+.brand{font:38px/.9 var(--display);text-decoration:none;letter-spacing:.5px;color:#fff;-webkit-text-stroke:1.7px var(--ink);text-shadow:4px 4px 0 var(--ink)}
+.brand span{display:block;color:var(--lime);-webkit-text-stroke:1.5px #fff;text-shadow:3px 3px 0 var(--ink)}
+nav{display:flex;gap:16px;flex-wrap:wrap}nav a{font-weight:900;text-decoration:none;border-bottom:3px solid transparent}nav a:hover{border-color:var(--ink)}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center;padding:44px 0 76px}
+h1,h2,h3,.display{font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:.98;margin:0}
+h1{font-size:clamp(54px,8vw,104px);color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:6px 7px 0 var(--ink)}
+h2{font-size:clamp(42px,6vw,68px);color:#fff;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:4px 5px 0 var(--ink);margin-bottom:20px}
+h3{font-size:30px}.lead{font-size:19px;max-width:620px;font-weight:700;margin:24px 0}
+.hero-card{background:#fff;border:var(--line);border-radius:26px;padding:26px;box-shadow:var(--shadow);transform:rotate(1deg)}
+.hero-card .display{font-size:54px}.hero-card .lime{background:var(--lime);padding:3px 9px;display:inline-block}
+.actions{display:flex;gap:12px;flex-wrap:wrap}.btn{display:inline-flex;justify-content:center;align-items:center;gap:8px;padding:13px 20px;border:var(--line);border-radius:999px;font-weight:900;text-decoration:none;cursor:pointer;box-shadow:4px 4px 0 var(--ink);transition:transform .12s,box-shadow .12s;background:#fff;color:var(--ink)}
+.btn:hover{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}.btn.dark{background:var(--ink);color:var(--lime)}.btn.lime{background:var(--lime)}.btn.small{padding:8px 13px;font-size:12px;border-width:3px;box-shadow:3px 3px 0 var(--ink)}
+section{padding:45px 0 64px}.section-head{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.card{background:#fff;border:var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow)}
+.card p{margin:8px 0}.step{font:50px var(--display);color:var(--lime);-webkit-text-stroke:2px var(--ink);text-shadow:3px 3px 0 var(--ink)}
+.price{font:48px var(--display)}.muted{color:var(--muted)}.tiny{font-size:12px}.pill{display:inline-flex;align-items:center;border:2px solid var(--ink);border-radius:99px;padding:4px 10px;font-size:11px;font-weight:900;background:var(--lime)}
+#app{padding:28px 0 70px}.app-wrap{background:#fff;border:var(--line);border-radius:24px;padding:24px;box-shadow:var(--shadow)}
+.app-top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.tab{border:3px solid var(--ink);border-radius:99px;background:#fff;padding:9px 15px;font-weight:900;cursor:pointer}.tab.active{background:var(--ink);color:var(--lime)}
+.panel{display:none}.panel.active{display:block}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label{display:grid;gap:6px;font-weight:800;font-size:13px}label.full{grid-column:1/-1}
+input,select,textarea{width:100%;padding:12px;border:3px solid var(--ink);border-radius:11px;background:#fff;color:var(--ink);min-height:46px}
+textarea{min-height:100px;resize:vertical}input[type=file]{padding:9px}
+.notice{padding:13px 15px;border:2px solid var(--ink);border-radius:12px;background:#f4ffd4;font-weight:700;margin:12px 0}
+.notice.warn{background:#fff0c7}.notice.dark{background:var(--ink);color:#fff}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.table-wrap{overflow:auto}.table{width:100%;border-collapse:collapse;min-width:600px}.table th,.table td{padding:11px;border-bottom:2px solid #ddd;text-align:left;font-size:13px}.table th{font-weight:900}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}.stat{background:var(--lime);border:3px solid var(--ink);border-radius:14px;padding:14px}.stat strong{display:block;font:34px var(--display)}
+.order-card{border:3px solid var(--ink);border-radius:15px;padding:16px;margin:12px 0;background:#fff}.order-card h3{font-size:24px}
+.hidden{display:none!important}.status{font-size:11px;font-weight:900;border:2px solid var(--ink);border-radius:99px;padding:4px 9px;display:inline-block;background:#f1f1f1}
+footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:28px 0 42px;font-weight:900}
+.modal-back{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:16px;z-index:50}.modal-back.open{display:flex}.modal{width:min(600px,100%);background:#fff;border:4px solid var(--ink);border-radius:20px;padding:22px;box-shadow:8px 8px 0 var(--lime);max-height:90vh;overflow:auto}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;z-index:80;display:none;max-width:90vw;font-weight:800}
+@media(max-width:800px){.hero{grid-template-columns:1fr;padding-top:25px}.grid{grid-template-columns:1fr}.stat-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.shell{padding:0 15px}.form-grid{grid-template-columns:1fr}.app-wrap{padding:16px}.hero-card .display{font-size:42px}nav{gap:10px;font-size:12px}.brand{font-size:30px}label.full{grid-column:auto}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header>
+<a class="brand" href="#top">ECHO <span>SCRIBE</span></a>
+<nav><a href="#how">How it works</a><a href="#prices">Prices</a><a href="#app">Dashboard</a><a href="#faq">FAQ</a></nav>
+</header>
+<main id="top">
+<section class="hero">
+<div>
+<span class="pill">STUDENT TO STUDENT · ON CAMPUS</span>
+<h1>Skip the writing.<br>Or get paid for it.</h1>
+<p class="lead">ECHO SCRIBE connects students who need handwritten manuals with student writers. ECHO coordinates pickup and delivery so personal phone numbers stay private.</p>
+<div class="actions"><a class="btn dark" href="#app" data-open="customer">Order a manual</a><a class="btn" href="#app" data-open="writer">Become a writer</a></div>
+</div>
+<div class="hero-card">
+<div class="display">YOUR MANUAL.<br><span class="lime">OUR NETWORK.</span></div>
+<p><b>One simple flow:</b> place an order, get matched with a writer, hand over your blank manual to an ECHO Runner, and track delivery.</p>
+<div class="row"><span class="pill">24H WRITER MATCHING</span><span class="pill">MASKED CONTACT</span></div>
+</div>
+</section>
+
+<section id="how">
+<div class="section-head"><h2>How it works</h2><span class="pill">BUILT FOR CAMPUS</span></div>
+<div class="grid">
+<div class="card"><div class="step">01</div><h3>Post your manual</h3><p>Select course, semester, subject and manual type. Upload the reference material the writer should follow.</p></div>
+<div class="card"><div class="step">02</div><h3>Writer accepts</h3><p>Eligible writers receive the opportunity. The first valid acceptance wins. Matching closes after 24 hours if nobody accepts.</p></div>
+<div class="card"><div class="step">03</div><h3>ECHO delivers</h3><p>An ECHO Runner collects your blank manual, takes it to the writer, then brings the completed manual back.</p></div>
+</div>
+</section>
+
+<section id="prices">
+<div class="section-head"><h2>Launch pricing</h2><span class="pill">ESTIMATES · FINAL QUOTE CONFIRMED FIRST</span></div>
+<div class="grid">
+<div class="card"><h3>Text pages</h3><div class="price">₹4<span class="tiny">/page</span></div><p class="muted">Initial estimate for text-only writing.</p></div>
+<div class="card"><h3>Diagram pages</h3><div class="price">₹8<span class="tiny">/page</span></div><p class="muted">Initial estimate for diagram-heavy pages.</p></div>
+<div class="card"><h3>Rush orders</h3><div class="price">+20–30%</div><p class="muted">Only where the deadline and writer capacity allow it.</p></div>
+</div>
+<div class="notice">Pay when you receive it. Online payment is coming soon. No payment gateway is enabled in this version.</div>
+</section>
+
+<section id="app">
+<div class="app-wrap">
+<div class="app-top">
+<div><span class="pill">ECHO SCRIBE PORTAL</span><h2 style="color:#fff;margin:10px 0 0">Your workspace</h2></div>
+<div class="row"><span id="connection" class="status">DEMO MODE</span><button class="btn small" id="configBtn">Supabase setup</button><button class="btn small dark" id="loginBtn">Sign in</button><button class="btn small hidden" id="logoutBtn">Sign out</button></div>
+</div>
+<div class="notice warn" id="backendNotice">Demo preview: connect your Supabase project to enable real accounts, orders, file storage and live updates. Demo submissions stay in this browser only.</div>
+<div class="tabs" role="tablist">
+<button class="tab active" data-panel="customerPanel">Customer</button>
+<button class="tab" data-panel="writerPanel">Writer</button>
+<button class="tab" data-panel="runnerPanel">Runner</button>
+<button class="tab" data-panel="adminPanel">Admin</button>
+</div>
+
+<div class="panel active" id="customerPanel">
+<div class="row between"><div><h3>Customer dashboard</h3><p class="muted tiny">Create an order and track every handover.</p></div><span class="pill" id="customerIdentity">NOT SIGNED IN</span></div>
+<form id="orderForm" class="form-grid">
+<label>Full name<input name="full_name" required placeholder="Your name"></label>
+<label>Email<input name="email" type="email" required placeholder="you@example.com"></label>
+<label>Phone number<input name="phone" type="tel" required placeholder="Verified phone number"></label>
+<label>Campus / pickup point<input name="pickup_location" required placeholder="Campus gate, library, etc."></label>
+<label>Course<select name="course" id="courseSelect" required><option value="">Select course</option></select></label>
+<label>Semester / year<select name="semester" id="semesterSelect" required><option value="">Select semester / year</option></select></label>
+<label>Subject<select name="subject" id="subjectSelect" required><option value="">Select subject</option></select></label>
+<label>Manual type<select name="manual_type" required><option value="">Select type</option><option>Practical journal</option><option>Assignment</option><option>Lab record</option><option>Project</option><option>Other</option></select></label>
+<label>Approximate pages<input name="pages" type="number" min="1" max="1000" required placeholder="e.g. 35"></label>
+<label>Expected completion date/time<input name="deadline_at" type="datetime-local" required></label>
+<label class="full">Reference/source material (PDF, DOC, DOCX or images)<input name="reference_file" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" required><span class="tiny muted">Upload the material the writer should copy from. Do not upload your blank manual here.</span></label>
+<label class="full">Instructions (optional)<textarea name="instructions" placeholder="Specific experiments, diagrams, handwriting preferences..."></textarea></label>
+<label class="full"><span class="row"><input type="checkbox" name="agree" required style="width:auto;min-height:auto"> I confirm I have permission to share this reference material and the details are correct.</span></label>
+<div class="full row"><button class="btn dark" type="submit">Submit manual order</button><span class="tiny muted">Payment is collected on delivery only in this planned workflow.</span></div>
+</form>
+<div class="notice hidden" id="orderResult" aria-live="polite"></div>
+<h3 style="margin-top:28px">My orders</h3><div id="customerOrders"><p class="muted">Sign in and connect Supabase to load your real orders. Demo orders appear here after submission.</p></div>
+</div>
+
+<div class="panel" id="writerPanel">
+<div class="row between"><div><h3>Writer workspace</h3><p class="muted tiny">Complete your profile to receive eligible opportunities.</p></div><span class="pill">BROADCAST MATCHING</span></div>
+<form id="writerForm" class="form-grid">
+<label>Full name<input name="full_name" required></label><label>Phone number<input name="phone" type="tel" required></label>
+<label>Courses you can write<select name="courses" multiple size="4"><option>B.Pharm</option><option>D.Pharm</option><option>Pharm.D</option><option>Other pharmacy programme</option></select><span class="tiny muted">Use Ctrl / Command to select multiple.</span></label>
+<label>Subjects you can write<input name="subjects" required placeholder="e.g. Pharmaceutics, Pharmacology"></label>
+<label>Weekly page capacity<input name="capacity" type="number" min="1" required></label>
+<label>Availability<select name="availability"><option>Available</option><option>Limited</option><option>Unavailable</option></select></label>
+<label class="full">Handwriting / diagram notes<textarea name="notes" placeholder="Describe your handwriting and practical experience"></textarea></label>
+<label class="full">Handwriting sample (optional)<input name="sample" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp"></label>
+<div class="full"><button class="btn dark" type="submit">Save writer profile</button></div>
+</form>
+<div class="notice warn">Writer offers, secure file access and atomic acceptance require the Supabase backend functions. A browser-only demo must never be used to claim a real job.</div>
+<div id="writerOffers"><p class="muted">No live offers loaded.</p></div>
+</div>
+
+<div class="panel" id="runnerPanel">
+<h3>Runner workspace</h3><p class="muted">Runners see only their assigned logistics tasks and the minimum information required to complete them.</p>
+<div class="grid">
+<div class="card"><div class="step">01</div><h3>Collect blank manual</h3><p>Verify order QR and customer OTP.</p></div>
+<div class="card"><div class="step">02</div><h3>Deliver to writer</h3><p>Verify writer handover OTP and scan order QR.</p></div>
+<div class="card"><div class="step">03</div><h3>Return completed work</h3><p>Collect from writer and deliver to customer with separate OTPs.</p></div>
+</div>
+<div class="notice warn">Runner assignments and OTP verification are not simulated as successful in this frontend. They must be validated by a trusted backend function.</div>
+<div id="runnerTasks"><p class="muted">Sign in with an authorized Runner account to view assigned tasks.</p></div>
+</div>
+
+<div class="panel" id="adminPanel">
+<h3>Admin operations</h3><p class="muted">Restricted area. Admin role must be granted by a trusted database administrator—not by a signup form or browser setting.</p>
+<div class="stat-grid"><div class="stat"><strong id="statOrders">—</strong><span class="tiny">Orders</span></div><div class="stat"><strong id="statWriters">—</strong><span class="tiny">Writers</span></div><div class="stat"><strong id="statRunners">—</strong><span class="tiny">Runners</span></div><div class="stat"><strong id="statExpired">—</strong><span class="tiny">Expired</span></div></div>
+<div class="notice warn">Admin data is intentionally unavailable until secure role-based backend policies and admin RPCs are installed.</div>
+<div id="adminData"></div>
+</div>
+</div>
+</section>
+
+<section id="faq">
+<h2>Good to know</h2>
+<div class="grid">
+<div class="card"><h3>What do I upload?</h3><p>Upload source/reference material for the writer. The blank physical manual is handed to an ECHO Runner separately.</p></div>
+<div class="card"><h3>How long for a writer?</h3><p>Eligible writers get a 24-hour matching window. If nobody accepts, the order expires and you can request rematching.</p></div>
+<div class="card"><h3>Will the writer see my number?</h3><p>No. Communication is masked by default. ECHO coordinates collection and delivery.</p></div>
+<div class="card"><h3>When do I pay?</h3><p>Pay when you receive it. Online payment is coming soon. Final pricing is confirmed before work begins.</p></div>
+<div class="card"><h3>Which courses are supported?</h3><p>The catalogue is designed for B.Pharm, D.Pharm, Pharm.D and additional pharmacy programmes. The live catalogue must be verified against your applicable syllabus.</p></div>
+<div class="card"><h3>Can I cancel?</h3><p>Cancellation requests are reviewed against the order stage and the published cancellation policy.</p></div>
+</div>
+</section>
+</main>
+<footer><span>ECHO SCRIBE · Student to student, on campus.</span><span>By ECHO · Lead • Learn • Capture</span></footer>
+</div>
+
+<div class="modal-back" id="configModal"><div class="modal">
+<div class="row between"><h3>Connect Supabase</h3><button class="btn small" data-close="configModal">Close</button></div>
+<p class="muted tiny">Use your Supabase project URL and publishable key. Never paste a service-role or secret key into this page.</p>
+<form id="configForm" class="form-grid">
+<label class="full">Project URL<input name="url" type="url" placeholder="https://YOUR_PROJECT.supabase.co" required></label>
+<label class="full">Publishable key<input name="key" type="password" placeholder="sb_publishable_..." required></label>
+<div class="full row"><button class="btn dark" type="submit">Connect</button><button class="btn" type="button" id="clearConfig">Clear saved config</button></div>
+</form>
+<div class="notice warn">The URL and publishable key are saved in this browser's local storage. Use only a publishable key with properly configured RLS.</div>
+</div></div>
+
+<div class="modal-back" id="authModal"><div class="modal">
+<div class="row between"><h3>Sign in to ECHO</h3><button class="btn small" data-close="authModal">Close</button></div>
+<div class="tabs"><button class="tab active" data-auth="google">Google</button><button class="tab" data-auth="phone">Phone OTP</button></div>
+<div id="googleAuth"><p>Continue securely with your Google account.</p><button class="btn dark" id="googleBtn">Continue with Google</button></div>
+<div id="phoneAuth" class="hidden"><label>Phone number<input id="authPhone" type="tel" placeholder="+91XXXXXXXXXX"></label><button class="btn dark" id="sendOtp" style="margin-top:12px">Send OTP</button><label style="margin-top:12px">Verification code<input id="authOtp" inputmode="numeric" placeholder="6-digit OTP"></label><button class="btn" id="verifyOtp" style="margin-top:12px">Verify OTP</button></div>
+<p class="tiny muted">Phone OTP requires a supported SMS provider configured in Supabase Auth.</p>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ECHO SCRIBE FRONTEND
+   Configure Supabase URL + publishable key in the setup panel.
+   This frontend expects secure SQL tables and RPCs documented in the accompanying implementation plan.
+   Never put a service_role / secret key in browser code.
+*/
+const CATALOG={
+"B.Pharm":{"Semester 1":["Human Anatomy and Physiology I","Pharmaceutical Analysis I","Pharmaceutics I","Pharmaceutical Inorganic Chemistry","Communication Skills","Remedial Biology / Mathematics"],"Semester 2":["Human Anatomy and Physiology II","Pharmaceutical Organic Chemistry I","Biochemistry","Pathophysiology","Computer Applications in Pharmacy","Environmental Sciences"],"Semester 3":["Pharmaceutical Organic Chemistry II","Physical Pharmaceutics I","Pharmaceutical Microbiology","Pharmaceutical Engineering"],"Semester 4":["Pharmaceutical Organic Chemistry III","Medicinal Chemistry I","Physical Pharmaceutics II","Pharmacology I","Pharmacognosy and Phytochemistry I"],"Semester 5":["Medicinal Chemistry II","Industrial Pharmacy I","Pharmacology II","Pharmacognosy and Phytochemistry II","Pharmaceutical Jurisprudence"],"Semester 6":["Medicinal Chemistry III","Pharmacology III","Herbal Drug Technology","Biopharmaceutics and Pharmacokinetics","Pharmaceutical Biotechnology","Quality Assurance"],"Semester 7":["Instrumental Methods of Analysis","Industrial Pharmacy II","Pharmacy Practice","Novel Drug Delivery System"],"Semester 8":["Biostatistics and Research Methodology","Social and Preventive Pharmacy","Pharma Marketing Management","Pharmaceutical Regulatory Science","Pharmacovigilance","Quality Control and Standardization of Herbals","Computer Aided Drug Design","Cell and Molecular Biology","Cosmetic Science","Experimental Pharmacology","Advanced Instrumentation Techniques","Dietary Supplements and Nutraceuticals"]},
+"D.Pharm":{"Part I":["Pharmaceutics","Pharmaceutical Chemistry","Pharmacognosy","Human Anatomy and Physiology","Social Pharmacy"],"Part II":["Pharmacology","Community Pharmacy and Management","Biochemistry and Clinical Pathology","Pharmacotherapeutics","Hospital and Clinical Pharmacy","Pharmacy Law and Ethics"]},
+"Pharm.D":{"Year 1":["Human Anatomy and Physiology","Pharmaceutics","Medicinal Biochemistry","Pharmaceutical Organic Chemistry","Pharmaceutical Inorganic Chemistry"],"Year 2":["Pathophysiology","Pharmacology I","Community Pharmacy","Pharmacotherapeutics I","Pharmacognosy and Phytopharmaceuticals"],"Year 3":["Pharmacology II","Pharmaceutical Analysis","Pharmacotherapeutics II","Pharmaceutical Jurisprudence","Medicinal Chemistry"],"Year 4":["Pharmacotherapeutics III","Hospital Pharmacy","Clinical Pharmacy","Biostatistics and Research Methodology"],"Year 5":["Clinical Research","Pharmacoepidemiology and Pharmacoeconomics","Clinical Pharmacokinetics and Pharmacotherapeutic Drug Monitoring","Clerkship"],"Year 6":["Internship / Residency"]},
+"Other pharmacy programme":{"Custom year / semester":["Catalogue to be configured by ECHO Admin"]}
+};
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let sb=null,session=null,demoOrders=JSON.parse(localStorage.getItem("echo_demo_orders")||"[]");
+const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",3200)};
+function showModal(id){$("#"+id).classList.add("open")}function closeModal(id){$("#"+id).classList.remove("open")}
+$$("[data-close]").forEach(b=>b.onclick=()=>closeModal(b.dataset.close));
+$("#configBtn").onclick=()=>showModal("configModal");$("#loginBtn").onclick=()=>sb?showModal("authModal"):showModal("configModal");
+$$("[data-panel]").forEach(b=>b.onclick=()=>{$$(".tab[data-panel]").forEach(x=>x.classList.toggle("active",x===b));$$(".panel").forEach(x=>x.classList.toggle("active",x.id===b.dataset.panel))});
+$$("[data-open]").forEach(b=>b.onclick=()=>{const p=b.dataset.open==="writer"?"writerPanel":"customerPanel";$$("[data-panel]").forEach(x=>x.classList.toggle("active",x.dataset.panel===p));$$(".panel").forEach(x=>x.classList.toggle("active",x.id===p))});
+function fillCourses(){const c=$("#courseSelect");Object.keys(CATALOG).forEach(x=>c.add(new Option(x,x)))}fillCourses();
+$("#courseSelect").onchange=()=>{const s=$("#semesterSelect");s.innerHTML='<option value="">Select semester / year</option>';Object.keys(CATALOG[$("#courseSelect").value]||{}).forEach(x=>s.add(new Option(x,x)));$("#subjectSelect").innerHTML='<option value="">Select subject</option>'};
+$("#semesterSelect").onchange=()=>{const s=$("#subjectSelect");s.innerHTML='<option value="">Select subject</option>';((CATALOG[$("#courseSelect").value]||{})[$("#semesterSelect").value]||[]).forEach(x=>s.add(new Option(x,x)))};
+function setConnected(){const on=!!sb;$("#connection").textContent=on?"SUPABASE CONFIGURED":"DEMO MODE";$("#connection").style.background=on?"#b6f20d":"#eee";$("#backendNotice").classList.toggle("hidden",on);$("#loginBtn").classList.toggle("hidden",!!session);$("#logoutBtn").classList.toggle("hidden",!session);$("#customerIdentity").textContent=session?.user?.email||session?.user?.phone||"NOT SIGNED IN"}
+async function connect(url,key){if(!window.supabase?.createClient)throw Error("Supabase SDK did not load. Check your internet connection.");sb=window.supabase.createClient(url,key);const {data,error}=await sb.auth.getSession();if(error)throw error;session=data.session;sb.auth.onAuthStateChange((_e,s)=>{session=s;setConnected()});setConnected();toast("Supabase client connected. Verify your database schema and RLS before real use.");}
+$("#configForm").onsubmit=async e=>{e.preventDefault();const d=new FormData(e.target),url=d.get("url").trim(),key=d.get("key").trim();try{await connect(url,key);localStorage.setItem("echo_supabase_url",url);localStorage.setItem("echo_supabase_key",key);closeModal("configModal")}catch(err){toast(err.message)}};
+$("#clearConfig").onclick=()=>{localStorage.removeItem("echo_supabase_url");localStorage.removeItem("echo_supabase_key");sb=null;session=null;setConnected();toast("Saved browser configuration cleared.")};
+(async()=>{const u=localStorage.getItem("echo_supabase_url"),k=localStorage.getItem("echo_supabase_key");if(u&&k){try{await connect(u,k)}catch(e){toast("Supabase connection failed: "+e.message)}}else setConnected()})();
+$$("[data-auth]").forEach(b=>b.onclick=()=>{$$("[data-auth]").forEach(x=>x.classList.toggle("active",x===b));$("#googleAuth").classList.toggle("hidden",b.dataset.auth!=="google");$("#phoneAuth").classList.toggle("hidden",b.dataset.auth!=="phone")});
+$("#googleBtn").onclick=async()=>{if(!sb)return toast("Connect Supabase first.");const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.href.split("#")[0]}});if(error)toast(error.message)};
+$("#sendOtp").onclick=async()=>{if(!sb)return toast("Connect Supabase first.");const phone=$("#authPhone").value.trim();if(!phone)return toast("Enter phone number with country code.");const {error}=await sb.auth.signInWithOtp({phone});toast(error?error.message:"OTP sent if the phone provider is configured.")};
+$("#verifyOtp").onclick=async()=>{if(!sb)return toast("Connect Supabase first.");const {error}=await sb.auth.verifyOtp({phone:$("#authPhone").value.trim(),token:$("#authOtp").value.trim(),type:"sms"});if(error)toast(error.message);else{closeModal("authModal");toast("Signed in.")}};
+$("#logoutBtn").onclick=async()=>{if(sb)await sb.auth.signOut();session=null;setConnected();toast("Signed out.")};
+function addDemoOrder(o){demoOrders.unshift(o);localStorage.setItem("echo_demo_orders",JSON.stringify(demoOrders));renderOrders()}
+function renderOrders(){const box=$("#customerOrders");if(!demoOrders.length){box.innerHTML='<p class="muted">No demo orders yet. Real orders load from Supabase after backend setup.</p>';return}box.innerHTML=demoOrders.map(o=>`<div class="order-card"><div class="row between"><h3>${escapeHtml(o.id)}</h3><span class="status">${escapeHtml(o.status)}</span></div><b>${escapeHtml(o.subject)}</b><p class="tiny muted">${escapeHtml(o.course)} · ${escapeHtml(o.semester)} · Deadline ${escapeHtml(o.deadline)}</p><p class="tiny">Demo preview only — not submitted to ECHO operations.</p></div>`).join("")}
+function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("#orderForm").onsubmit=async e=>{e.preventDefault();const f=e.target,d=new FormData(f),file=d.get("reference_file");if(file.size>15*1024*1024)return toast("Please keep reference files under 15 MB for this prototype.");if(sb&&session){try{const id=crypto.randomUUID();const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");const path=`${session.user.id}/${id}/${safe}`;
+/* Expected secure backend tables/RPC must be installed before enabling production submission.
+   Upload to a private bucket named order-references. */
+const {error:upErr}=await sb.storage.from("order-references").upload(path,file,{upsert:false,contentType:file.type||"application/octet-stream"});if(upErr)throw upErr;
+const payload={id,customer_id:session.user.id,full_name:d.get("full_name"),email:d.get("email"),phone:d.get("phone"),pickup_location:d.get("pickup_location"),course:d.get("course"),semester:d.get("semester"),subject:d.get("subject"),manual_type:d.get("manual_type"),page_count:Number(d.get("pages")),deadline_at:new Date(d.get("deadline_at")).toISOString(),instructions:d.get("instructions"),reference_path:path,status:"submitted"};
+const {error}=await sb.from("orders").insert(payload);if(error){await sb.storage.from("order-references").remove([path]);throw error}
+$("#orderResult").classList.remove("hidden");$("#orderResult").textContent="Order submitted to the connected database. Writer matching must be started by the secure backend workflow.";f.reset();toast("Order saved.")}catch(err){toast("Order submission failed: "+err.message)}}else{const o={id:"DEMO-"+Date.now().toString().slice(-7),subject:d.get("subject"),course:d.get("course"),semester:d.get("semester"),deadline:d.get("deadline_at"),status:"DEMO — NOT SUBMITTED"};addDemoOrder(o);$("#orderResult").classList.remove("hidden");$("#orderResult").textContent="Demo order saved only in this browser. Connect Supabase and install the secure schema to submit a real order.";toast("Demo order saved locally.");}}
+};
+$("#writerForm").onsubmit=async e=>{e.preventDefault();if(!sb||!session)return toast("Connect Supabase and sign in before saving a writer profile.");toast("Writer profile table and secure profile-upsert policy must be installed before activation.")};
+renderOrders();
+</script>
+</body>
+</html>
