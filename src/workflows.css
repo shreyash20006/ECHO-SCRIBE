@@ -13,12 +13,37 @@
 .team-card-head>b{font:20px 'Anton',sans-serif;text-transform:uppercase}
 .team-member{padding:10px 0;border-bottom:1px solid #ecece6;font-size:11px;font-weight:700;overflow-wrap:anywhere}
 .team-card>p{font-size:11px;line-height:1.7;color:#77796f}
+.admin-workspace .dashboard-list{padding:30px 0}
+.admin-workspace .dashboard-list>p{font-size:15px;line-height:1.7}
+.admin-workspace .dashboard-list h2{font-size:clamp(28px,3vw,38px);margin-bottom:16px}
+.admin-workspace .review-row small{font-size:13px;line-height:1.55}
+.admin-team-section{border-top:1px solid var(--line)}
+.admin-section-heading,.admin-team-group-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.admin-section-heading{margin-bottom:18px}
+.admin-section-heading .eyebrow,.admin-team-group-head .eyebrow{font-size:10px;letter-spacing:.13em}
+.admin-section-heading h2{margin:5px 0 0!important}
+.admin-team-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.admin-team-group{min-width:0;padding:20px;background:#fff;border:1px solid var(--line);box-shadow:4px 4px 0 rgba(10,10,10,.08)}
+.admin-team-group-head{padding-bottom:14px;border-bottom:1px solid var(--line)}
+.admin-team-group-head h3{margin:4px 0 0;font:26px 'Anton',sans-serif;text-transform:uppercase}
+.team-member-card{margin-top:14px;padding:17px;background:#f7f7f2;border:1px solid #e2e3da}
+.team-member-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:15px}
+.team-member-top h3{margin:5px 0 0;font-size:18px;line-height:1.3;overflow-wrap:anywhere}
+.team-role-tag,.team-active-tag,.team-detail small,.team-experience small{font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.team-active-tag{display:inline-flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid var(--line);background:#fff;white-space:nowrap;letter-spacing:.03em}
+.team-active-tag i{width:8px;height:8px;border-radius:50%;background:#7eac00}
+.team-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.team-detail{display:flex;flex-direction:column;gap:5px;min-width:0;padding:10px;background:#fff;border:1px solid #e6e7df;overflow-wrap:anywhere}
+.team-detail small{font-size:9px}.team-detail b,.team-detail a{font-size:13px;line-height:1.45;font-weight:700;overflow-wrap:anywhere}.team-detail a{text-decoration:underline;text-decoration-color:#aab09b;text-underline-offset:3px}
+.team-experience{margin-top:10px;padding:11px;background:#fff;border-left:3px solid var(--lime)}
+.team-experience p{margin:5px 0 0;font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.admin-empty{padding:20px 0;color:var(--muted);font-size:14px;line-height:1.6}
 .dashboard-list{min-width:0}
 .dashboard-list h2{font:26px 'Anton',sans-serif;line-height:1.1;text-transform:uppercase;margin:0 0 12px}
 .dashboard-list>p{max-width:100%;margin:0 0 14px;font-size:11px;line-height:1.7;color:#66685e;white-space:normal;overflow-wrap:anywhere}
 .dashboard-list .activity-row>div{min-width:0;overflow-wrap:anywhere}
 .dashboard-list .activity-row small,.dashboard-list .review-row small{overflow-wrap:anywhere;word-break:break-word}
-@media(max-width:680px){.team-grid{grid-template-columns:1fr}.handover-controls{justify-content:flex-start}.handover-controls input,.handover-controls select{max-width:100%;width:100%}.handover-qr{max-width:100%;overflow:hidden}.pricing-admin-row{align-items:stretch;flex-direction:column}.pricing-admin-row input{width:100%;max-width:none}.profile-form{padding:20px}.runner-task{align-items:flex-start}}
+@media(max-width:680px){.team-grid,.admin-team-grid{grid-template-columns:1fr}.admin-team-group{padding:15px}.team-member-card{padding:13px}.team-detail-grid{grid-template-columns:1fr}.admin-section-heading{align-items:flex-start}.handover-controls{justify-content:flex-start}.handover-controls input,.handover-controls select{max-width:100%;width:100%}.handover-qr{max-width:100%;overflow:hidden}.pricing-admin-row{align-items:stretch;flex-direction:column}.pricing-admin-row input{width:100%;max-width:none}.profile-form{padding:20px}.runner-task{align-items:flex-start}}
 .order-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);gap:10px;overflow-x:auto;padding:3px 3px 12px;overscroll-behavior-x:contain}
 .order-board-column{min-width:0;min-height:150px;padding:13px;background:#fff;border:1px solid var(--line)}
 .order-board-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--line)}
@@ -64,6 +89,7 @@
  .offer-notice button{min-height:44px;font-size:14px}
  .empty-state h3{font-size:24px}.empty-state p{font-size:14px;line-height:1.6}
 }
+@media(max-width:800px){.admin-workspace .dashboard-list{padding:24px 0}.admin-workspace .dashboard-list>p{font-size:16px}.team-member-top h3{font-size:18px}.team-detail b,.team-detail a,.team-experience p{font-size:14px}.team-detail small,.team-experience small{font-size:11px}}
 @media(max-width:620px){
  .dash-tile>span,.metric span{font-size:12px}
  .dash-tile h3{font-size:24px;line-height:1.15}
