@@ -1,0 +1,12 @@
+{
+  "name": "ECHO SCRIBE",
+  "short_name": "ECHO SCRIBE",
+  "description": "Campus manual writing and delivery, coordinated by ECHO.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbfaf6",
+  "theme_color": "#b6f20d",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
