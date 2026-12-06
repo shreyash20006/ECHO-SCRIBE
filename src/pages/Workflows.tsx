@@ -5,6 +5,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
 import '../workflows.css';
+import '../workflows.css';
 
 type AppKind = 'writer' | 'delivery-partner';
 const stages = ['customer_to_runner','runner_to_writer','writer_to_runner','runner_to_customer'];
