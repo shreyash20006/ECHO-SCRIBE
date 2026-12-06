@@ -47,3 +47,33 @@
 .profile-section .text-link{display:inline-flex;align-items:center;gap:8px;margin-top:16px}.profile-section .fine-print{display:flex;align-items:flex-start;gap:8px;margin:16px 0;line-height:1.7}
 .profile-actions{display:flex;align-items:center;gap:10px;padding-top:22px}.profile-role-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.profile-role-links>a{display:grid;grid-template-columns:24px 1fr 18px;align-items:center;gap:12px;min-width:0;padding:15px;background:#fff;border:1px solid var(--ink);color:var(--ink);text-decoration:none}.profile-role-links>a>span{display:flex;flex-direction:column;gap:5px;min-width:0}.profile-role-links b{font-size:11px}.profile-role-links small{font-size:9px;line-height:1.5;color:#77796f}.profile-role-links svg{width:18px}.profile-shortcuts>p{margin-top:14px}
 @media(max-width:680px){.profile-readonly-grid,.profile-role-links{grid-template-columns:1fr}.profile-card-head{flex-wrap:wrap}.profile-card-head .pill{margin-left:0}.profile-actions{align-items:stretch;flex-direction:column}.profile-actions>*{justify-content:center}.profile-section{padding:20px 0}}
+@media(max-width:800px){
+ .dashboard-list h2,.list-heading h2{font-size:clamp(26px,4.5vw,32px);line-height:1.12}
+ .dashboard-list>p,.catalogue-intro{font-size:16px;line-height:1.65}
+ .activity-row b,.review-row b,.team-member,.profile-role-links b{font-size:16px;line-height:1.4}
+ .activity-row small,.review-row small,.team-card>p,.order-board-card>small,.order-board-empty,.urgent-row small,.profile-role-links small{font-size:13px;line-height:1.55}
+ .pill,.status-tag,.metric span,.order-board-head>span,.urgent-tag{font-size:12px;line-height:1.35}
+ .review-row button,.subtle-button,.handover-controls button,.catalogue-controls select,.catalogue-add input{font-size:15px;min-height:44px}
+ .activity-row,.review-row{gap:12px;padding:17px 0}
+ .order-board-head>b{font-size:18px}
+ .profile-value small{font-size:12px;line-height:1.4}
+ .profile-value b{font-size:15px;line-height:1.5}
+ .profile-check{font-size:15px!important;line-height:1.45}
+ .profile-section .field textarea{font-size:16px;line-height:1.5}
+ .offer-notice{font-size:15px;line-height:1.5;flex-wrap:wrap}
+ .offer-notice button{min-height:44px;font-size:14px}
+ .empty-state h3{font-size:24px}.empty-state p{font-size:14px;line-height:1.6}
+}
+@media(max-width:620px){
+ .dash-tile>span,.metric span{font-size:12px}
+ .dash-tile h3{font-size:24px;line-height:1.15}
+ .dash-tile p{font-size:14px;line-height:1.6}
+ .metric{min-height:62px}
+ .profile-photo-pick{font-size:14px;min-height:44px}
+ .profile-actions .subtle-button{min-height:48px;font-size:16px}
+ .handover-controls input,.handover-controls select{font-size:16px;min-height:48px}
+ .handover-qr code{font-size:16px}
+ .catalogue-admin .field label,.catalogue-admin .field>label{font-size:15px}
+ .catalogue-admin .field input,.catalogue-admin .field select{font-size:16px;min-height:54px}
+ .pricing-admin-row input{font-size:16px;min-height:48px}
+}
