@@ -1,2 +1,20 @@
+project_id = "wabtndxxhjhxarvvisyz"
+
+[auth.email.template.confirmation]
+subject = "Verify your ECHO SCRIBE account"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.magic_link]
+subject = "Your ECHO SCRIBE login code"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.recovery]
+subject = "Reset your ECHO SCRIBE password"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "Confirm your new email address"
+content_path = "./supabase/templates/email_change.html"
+
 [functions.razorpay-webhook]
 verify_jwt = false

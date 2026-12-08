@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowUpRight, BookOpen, Camera, Check, Clock3, LockKeyhole, LogOut, ReceiptText, ShieldCheck, Truck, UserRound } from 'lucide-react';
+import { ArrowUpRight, Bell, BookOpen, Camera, Check, Clock3, LockKeyhole, LogOut, ReceiptText, RefreshCw, ShieldCheck, Truck, UserRound } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
@@ -12,145 +12,2881 @@ import { RazorpayCheckout } from '../components/RazorpayCheckout';
 import { AdminCodControls } from '../components/AdminCodControls';
 import { RazorpayAdminStatus } from '../components/RazorpayAdminStatus';
 import { AdminFinanceControlRoom } from '../components/AdminFinanceControlRoom';
+import { AdminRunnerApplicationsPanel } from '../components/AdminRunnerApplications';
+import { OrderReferenceFilesList } from '../components/StudentReferenceUploader';
+import {
+  AdminAuditLogsPanel,
+  AdminDisputesAndCancellationsPanel,
+  AdminStudentsPanel,
+  AdminTasksOperationsPanel,
+  AdminWriterApplicationsPanel,
+} from '../components/AdminOperationsSections';
+import {
+  formatMoneyInr,
+  formatOrderLifecycleLabel,
+  isRunnerActiveOperational,
+  isRunnerPendingStatus,
+  pickPreferredRunnerApplication,
+  validateRunnerApplicationInput,
+} from '../lib/workflowState';
 
 type AppKind = 'writer' | 'delivery-partner';
-const stages = ['customer_to_runner','runner_to_writer','writer_to_runner','runner_to_customer'];
-const stageLabels:Record<string,string>={customer_to_runner:'Customer → Runner',runner_to_writer:'Runner → Writer',writer_to_runner:'Writer → Runner',runner_to_customer:'Runner → Customer'};
-const orderBoardStages=[{title:'Needs quote',statuses:['submitted']},{title:'Quote sent',statuses:['quoted']},{title:'Ready to match',statuses:['quote_confirmed','matching']},{title:'Work in progress',statuses:['assigned','in_progress']},{title:'Ready / out for delivery',statuses:['ready_for_collection','out_for_delivery']},{title:'Completed',statuses:['completed']},{title:'Needs attention',statuses:['cancellation_requested','disputed','cancelled','expired']}] as const;
-const latestApplicationsByUser=(rows:any[])=>{const latest=new Map();rows.forEach(row=>{if(!latest.has(row.user_id))latest.set(row.user_id,row);});return [...latest.values()];};
-function TeamMemberCard({person,kind}:{person:any;kind:'writer'|'runner'}){
- const fields=kind==='writer'?
-  [['Email',person.email],['Phone',person.phone],['College',person.college_name],['Course',person.course],['Year / semester',[person.current_year,person.semester].filter(Boolean).join(' · ')],['Department',person.department],['Languages',person.languages]]:
-  [['Email',person.email],['Phone',person.phone],['College',person.college_name],['Coverage area',person.coverage_areas],['Partner type',person.partner_type]];
- return <article className="team-member-card">
-  <div className="team-member-top"><div className="team-member-identity"><span className="team-role-tag">{kind==='writer'?'WRITER':'DELIVERY PARTNER'}</span><h3>{person.full_name||`${kind==='writer'?'Writer':'Runner'} ${person.user_id.slice(0,8)}`}</h3></div><span className="team-active-tag"><i/> Approved</span></div>
-  <div className="team-detail-grid">{fields.filter(([,value])=>value!==null&&value!==undefined&&String(value).trim()!=='').map(([label,value]:any)=><div className="team-detail" key={label}><small>{label}</small>{label==='Email'?<a href={`mailto:${String(value).trim()}`}>{value}</a>:label==='Phone'?<a href={`tel:${String(value).replace(/[^+\d]/g,'')}`}>{value}</a>:<b>{String(value)}</b>}</div>)}</div>
- </article>;
+const stages = ['customer_to_runner', 'runner_to_writer', 'writer_to_runner', 'runner_to_customer'];
+const stageLabels: Record<string, string> = {
+  customer_to_runner: 'Customer → Runner',
+  runner_to_writer: 'Runner → Writer',
+  writer_to_runner: 'Writer → Runner',
+  runner_to_customer: 'Runner → Customer',
+};
+const orderBoardStages = [
+  { title: 'Submitted / Needs quote', statuses: ['submitted'] },
+  { title: 'Quote sent', statuses: ['quoted'] },
+  { title: 'Ready to match', statuses: ['quote_confirmed', 'matching'] },
+  { title: 'Assigned / Pickup', statuses: ['assigned'] },
+  { title: 'Manual in progress', statuses: ['in_progress'] },
+  { title: 'Ready / Out for delivery', statuses: ['ready_for_collection', 'out_for_delivery'] },
+  { title: 'Delivered', statuses: ['completed'] },
+  { title: 'Needs attention', statuses: ['cancellation_requested', 'disputed', 'cancelled', 'expired'] },
+] as const;
+
+const latestApplicationsByUser = (rows: any[]) => {
+  const latest = new Map<string, any>();
+  rows.forEach(row => {
+    if (!latest.has(row.user_id)) latest.set(row.user_id, row);
+  });
+  return [...latest.values()];
+};
+
+function TeamMemberCard({
+  person,
+  kind,
+  onOperationalStatusChange,
+}: {
+  person: any;
+  kind: 'writer' | 'runner';
+  onOperationalStatusChange?: (userId: string, status: 'active' | 'suspended') => void;
+}) {
+  const fields =
+    kind === 'writer'
+      ? [
+          ['Email', person.email],
+          ['Phone', person.phone],
+          ['College', person.college_name],
+          ['Course', person.course],
+          ['Year / semester', [person.current_year, person.semester].filter(Boolean).join(' · ')],
+          ['Department', person.department],
+          ['Languages', person.languages],
+        ]
+      : [
+          ['Email', person.email],
+          ['Phone', person.phone],
+          ['College', person.college_name],
+          ['Coverage area', person.coverage_areas],
+          ['Partner type', person.partner_type],
+          ['Operational status', person.operational_status],
+          ['Availability', person.is_available ? 'Available' : 'Unavailable'],
+        ];
+
+  return (
+    <article className="team-member-card">
+      <div className="team-member-top">
+        <div className="team-member-identity">
+          <span className="team-role-tag">{kind === 'writer' ? 'WRITER' : 'DELIVERY PARTNER'}</span>
+          <h3>{person.full_name || `${kind === 'writer' ? 'Writer' : 'Runner'} ${person.user_id.slice(0, 8)}`}</h3>
+        </div>
+        <span className="team-active-tag">
+          <i /> Approved
+        </span>
+      </div>
+      <div className="team-detail-grid">
+        {fields
+          .filter(([, value]) => value !== null && value !== undefined && String(value).trim() !== '')
+          .map(([label, value]: any) => (
+            <div className="team-detail" key={label}>
+              <small>{label}</small>
+              {label === 'Email' ? (
+                <a href={`mailto:${String(value).trim()}`}>{value}</a>
+              ) : label === 'Phone' ? (
+                <a href={`tel:${String(value).replace(/[^+\d]/g, '')}`}>{value}</a>
+              ) : (
+                <b>{String(value)}</b>
+              )}
+            </div>
+          ))}
+      </div>
+      {kind === 'runner' && onOperationalStatusChange && (
+        <div className="handover-controls">
+          <button
+            className="subtle-button"
+            type="button"
+            onClick={() => onOperationalStatusChange(person.user_id, person.operational_status === 'suspended' ? 'active' : 'suspended')}
+          >
+            {person.operational_status === 'suspended' ? 'Reactivate runner' : 'Suspend runner'}
+          </button>
+        </div>
+      )}
+    </article>
+  );
 }
 
-function escapeReceiptText(value:unknown){return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]||char));}
-function openPaymentReceipt(payment:any,customer:any,order:any={}){
- const popup=window.open('','_blank');
- if(!popup){window.alert('Allow pop-ups to view and print the receipt.');return;}
- const amount=new Intl.NumberFormat('en-IN',{style:'currency',currency:payment.currency||'INR'}).format(Number(payment.amount_paise||0)/100);
- const money=(paise:number)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:payment.currency||'INR'}).format((paise||0)/100);
- const pageCount=Number(order?.page_count)||0;
- const orderTotalPaise=Number(order?.total_amount_paise??Math.round(Number(order?.final_quote||0)*100));
- const paidToDatePaise=Number(order?.paid_amount_paise??Number(payment.amount_paise||0));
- const balancePaise=Math.max(Number(order?.balance_paise??(orderTotalPaise-paidToDatePaise)),0);
- const date=new Date(payment.captured_at||payment.created_at).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});
- const payer=escapeReceiptText(customer?.full_name||`Customer ${String(payment.customer_id||'').slice(0,8)}`);
- const phone=escapeReceiptText(customer?.phone||'Not provided');
- const email=escapeReceiptText(customer?.email||'');
- const receipt=escapeReceiptText(payment.receipt||String(payment.id||'').slice(0,8).toUpperCase());
- const paymentId=escapeReceiptText(payment.razorpay_payment_id||'');
- const method=escapeReceiptText(payment.payment_method||'Razorpay');
- const kind=escapeReceiptText(String(payment.payment_type||'payment').replaceAll('_',' '));
- popup.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ECHO SCRIBE payment receipt</title><style>*{box-sizing:border-box}body{margin:0;padding:32px;background:#f5f5ef;color:#0a0a0a;font:15px/1.5 Arial,sans-serif}.receipt{max-width:720px;margin:auto;padding:36px;border:2px solid #0a0a0a;background:white;box-shadow:8px 8px 0 #b6f20d}.head{display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:2px solid #0a0a0a;padding-bottom:22px}.head img{width:112px;height:112px;object-fit:contain}.brand{font-weight:900;font-size:28px;letter-spacing:.03em}.tag{font-size:12px;letter-spacing:.15em;font-weight:700}.title{font-size:26px;margin:24px 0 4px}.muted{color:#666}.amount{font-size:34px;font-weight:900;margin:22px 0}.rows{border-top:1px solid #ddd}.row{display:flex;justify-content:space-between;gap:18px;padding:12px 0;border-bottom:1px solid #ddd}.row span:first-child{color:#666}.row strong{text-align:right;overflow-wrap:anywhere}.foot{margin-top:26px;padding-top:18px;border-top:1px solid #ddd;font-size:13px;color:#555}.actions{max-width:720px;margin:18px auto;display:flex;justify-content:flex-end}.actions button{padding:14px 20px;border:2px solid #0a0a0a;background:#b6f20d;font-weight:800;cursor:pointer}@media print{body{padding:0;background:#fff}.receipt{box-shadow:none;border:1px solid #000}.actions{display:none}}@media(max-width:520px){body{padding:14px}.receipt{padding:22px}.head img{width:80px;height:80px}.brand{font-size:21px}.row{font-size:14px}}</style></head><body><main class="receipt"><header class="head"><div><div class="tag">ECHO SCRIBE · PAYMENT CONFIRMED</div><div class="brand">Payment receipt</div></div><img src="${window.location.origin}/brand/echo-scribe-logo.png" alt="ECHO SCRIBE logo"></header><h1 class="title">Thank you for your payment</h1><div class="muted">This receipt confirms a successful payment recorded by ECHO SCRIBE.</div><div class="amount">${escapeReceiptText(amount)}</div><section class="rows"><div class="row"><span>Paid by</span><strong>${payer}</strong></div>${email?`<div class="row"><span>Email</span><strong>${email}</strong></div>`:''}<div class="row"><span>Phone</span><strong>${phone}</strong></div><div class="row"><span>Order</span><strong>${escapeReceiptText(String(payment.order_id||'').slice(0,8).toUpperCase())}</strong></div>${pageCount>0?`<div class="row"><span>Book / manual pages</span><strong>${pageCount} pages</strong></div>`:''}${pageCount>0&&orderTotalPaise>0?`<div class="row"><span>Average per page</span><strong>${escapeReceiptText(money(Math.round(orderTotalPaise/pageCount)))}</strong></div>`:''}${orderTotalPaise>0?`<div class="row"><span>Full order total</span><strong>${escapeReceiptText(money(orderTotalPaise))}</strong></div>`:''}<div class="row"><span>This payment</span><strong>${escapeReceiptText(amount)}</strong></div>${paidToDatePaise>0?`<div class="row"><span>Total paid to date</span><strong>${escapeReceiptText(money(paidToDatePaise))}</strong></div>`:''}${orderTotalPaise>0?`<div class="row"><span>Remaining balance</span><strong>${escapeReceiptText(money(balancePaise))}</strong></div>`:''}<div class="row"><span>Payment type</span><strong>${kind}</strong></div><div class="row"><span>Payment method</span><strong>${method}</strong></div><div class="row"><span>Payment date</span><strong>${escapeReceiptText(date)}</strong></div><div class="row"><span>Receipt number</span><strong>${receipt}</strong></div>${paymentId?`<div class="row"><span>Razorpay payment reference</span><strong>${paymentId}</strong></div>`:''}<div class="row"><span>Status</span><strong>CAPTURED</strong></div></section><footer class="foot">ECHO SCRIBE · Student-powered campus services<br>Generated electronically from the verified payment record.</footer></main><div class="actions"><button onclick="window.print()">Print / Save as PDF</button></div></body></html>`);
- popup.document.close();
+function escapeReceiptText(value: unknown) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char));
 }
 
-export function ApplicationPage(){
- const {kind:rawKind}=useParams();
- const kind:AppKind=rawKind==='delivery-partner'?'delivery-partner':'writer';
- return <ApplicationForm kind={kind}/>;
+function openPaymentReceipt(payment: any, customer: any, order: any = {}) {
+  const popup = window.open('', '_blank');
+  if (!popup) {
+    window.alert('Allow pop-ups to view and print the receipt.');
+    return;
+  }
+  const amount = new Intl.NumberFormat('en-IN', { style: 'currency', currency: payment.currency || 'INR' }).format(Number(payment.amount_paise || 0) / 100);
+  const money = (paise: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: payment.currency || 'INR' }).format((paise || 0) / 100);
+  const pageCount = Number(order?.page_count) || 0;
+  const orderTotalPaise = Number(order?.total_amount_paise ?? Math.round(Number(order?.final_quote || 0) * 100));
+  const paidToDatePaise = Number(order?.paid_amount_paise ?? Number(payment.amount_paise || 0));
+  const balancePaise = Math.max(Number(order?.balance_paise ?? orderTotalPaise - paidToDatePaise), 0);
+  const date = new Date(payment.captured_at || payment.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+  const payer = escapeReceiptText(customer?.full_name || `Customer ${String(payment.customer_id || '').slice(0, 8)}`);
+  const phone = escapeReceiptText(customer?.phone || 'Not provided');
+  const email = escapeReceiptText(customer?.email || '');
+  const receipt = escapeReceiptText(payment.receipt || String(payment.id || '').slice(0, 8).toUpperCase());
+  const paymentId = escapeReceiptText(payment.razorpay_payment_id || '');
+  const method = escapeReceiptText(payment.payment_method || 'Razorpay');
+  const kind = escapeReceiptText(String(payment.payment_type || 'payment').replaceAll('_', ' '));
+  popup.document.write(
+    `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ECHO SCRIBE payment receipt</title><style>*{box-sizing:border-box}body{margin:0;padding:32px;background:#f5f5ef;color:#0a0a0a;font:15px/1.5 Arial,sans-serif}.receipt{max-width:720px;margin:auto;padding:36px;border:2px solid #0a0a0a;background:white;box-shadow:8px 8px 0 #b6f20d}.head{display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:2px solid #0a0a0a;padding-bottom:22px}.head img{width:112px;height:112px;object-fit:contain}.brand{font-weight:900;font-size:28px;letter-spacing:.03em}.tag{font-size:12px;letter-spacing:.15em;font-weight:700}.title{font-size:26px;margin:24px 0 4px}.muted{color:#666}.amount{font-size:34px;font-weight:900;margin:22px 0}.rows{border-top:1px solid #ddd}.row{display:flex;justify-content:space-between;gap:18px;padding:12px 0;border-bottom:1px solid #ddd}.row span:first-child{color:#666}.row strong{text-align:right;overflow-wrap:anywhere}.foot{margin-top:26px;padding-top:18px;border-top:1px solid #ddd;font-size:13px;color:#555}.actions{max-width:720px;margin:18px auto;display:flex;justify-content:flex-end}.actions button{padding:14px 20px;border:2px solid #0a0a0a;background:#b6f20d;font-weight:800;cursor:pointer}@media print{body{padding:0;background:#fff}.receipt{box-shadow:none;border:1px solid #000}.actions{display:none}}@media(max-width:520px){body{padding:14px}.receipt{padding:22px}.head img{width:80px;height:80px}.brand{font-size:21px}.row{font-size:14px}}</style></head><body><main class="receipt"><header class="head"><div><div class="tag">ECHO SCRIBE · PAYMENT CONFIRMED</div><div class="brand">Payment receipt</div></div><img src="${window.location.origin}/brand/echo-scribe-logo.png" alt="ECHO SCRIBE logo"></header><h1 class="title">Thank you for your payment</h1><div class="muted">This receipt confirms a successful payment recorded by ECHO SCRIBE.</div><div class="amount">${escapeReceiptText(amount)}</div><section class="rows"><div class="row"><span>Paid by</span><strong>${payer}</strong></div>${email ? `<div class="row"><span>Email</span><strong>${email}</strong></div>` : ''}<div class="row"><span>Phone</span><strong>${phone}</strong></div><div class="row"><span>Order</span><strong>${escapeReceiptText(String(payment.order_id || '').slice(0, 8).toUpperCase())}</strong></div>${pageCount > 0 ? `<div class="row"><span>Book / manual pages</span><strong>${pageCount} pages</strong></div>` : ''}${pageCount > 0 && orderTotalPaise > 0 ? `<div class="row"><span>Average per page</span><strong>${escapeReceiptText(money(Math.round(orderTotalPaise / pageCount)))}</strong></div>` : ''}${orderTotalPaise > 0 ? `<div class="row"><span>Full order total</span><strong>${escapeReceiptText(money(orderTotalPaise))}</strong></div>` : ''}<div class="row"><span>This payment</span><strong>${escapeReceiptText(amount)}</strong></div>${paidToDatePaise > 0 ? `<div class="row"><span>Total paid to date</span><strong>${escapeReceiptText(money(paidToDatePaise))}</strong></div>` : ''}${orderTotalPaise > 0 ? `<div class="row"><span>Remaining balance</span><strong>${escapeReceiptText(money(balancePaise))}</strong></div>` : ''}<div class="row"><span>Payment type</span><strong>${kind}</strong></div><div class="row"><span>Payment method</span><strong>${method}</strong></div><div class="row"><span>Payment date</span><strong>${escapeReceiptText(date)}</strong></div><div class="row"><span>Receipt number</span><strong>${receipt}</strong></div>${paymentId ? `<div class="row"><span>Razorpay payment reference</span><strong>${paymentId}</strong></div>` : ''}<div className="row"><span>Status</span><strong>CAPTURED</strong></div></section><footer class="foot">ECHO SCRIBE · Student-powered campus services<br>Generated electronically from the verified payment record.</footer></main><div class="actions"><button onclick="window.print()">Print / Save as PDF</button></div></body></html>`,
+  );
+  popup.document.close();
 }
 
-function ApplicationForm({kind}:{kind:AppKind}){
- const {user}=useAuth();const writer=kind==='writer';const [form,setForm]=useState<any>({});const [sample,setSample]=useState<File|null>(null);const [photo,setPhoto]=useState<File|null>(null);const [busy,setBusy]=useState(false);const [notice,setNotice]=useState('');
- const set=(key:string,value:any)=>setForm((f:any)=>({...f,[key]:value}));
- const submit=async(e:React.FormEvent)=>{e.preventDefault();if(!user||!supabase)return;setBusy(true);setNotice('');let path:string|null=null;let photoPath:string|null=null;
-  if(writer&&sample){path=`${user.id}/${crypto.randomUUID()}-${sample.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;const up=await supabase.storage.from('writer-samples').upload(path,sample,{upsert:false});if(up.error){setBusy(false);setNotice(`Sample upload failed: ${up.error.message}`);return;}}
-  if(writer&&photo){photoPath=`${user.id}/${crypto.randomUUID()}-${photo.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;const up=await supabase.storage.from('profile-photos').upload(photoPath,photo,{upsert:false});if(up.error){if(path)await supabase.storage.from('writer-samples').remove([path]);setBusy(false);setNotice(`Profile photo upload failed: ${up.error.message}`);return;}const saved=await supabase.from('profiles').update({avatar_path:photoPath}).eq('id',user.id);if(saved.error){if(path)await supabase.storage.from('writer-samples').remove([path]);await supabase.storage.from('profile-photos').remove([photoPath]);setBusy(false);setNotice(`Profile photo could not be saved: ${saved.error.message}`);return;}}
-  const common={user_id:user.id,email:user.email,full_name:String(form.name||user.user_metadata?.full_name||''),phone:String(form.phone||'').trim(),college_name:String(form.college||'').trim(),college_id:String(form.college_id||'').trim(),can_visit_campus:form.campus==='yes'};
-  const payload=writer?{...common,course:String(form.course||'').trim(),current_year:String(form.year||'').trim(),semester:String(form.semester||'').trim(),department:String(form.department||'').trim(),course_names:String(form.course||'').split(',').map((x:string)=>x.trim()).filter(Boolean),subject_names:String(form.subjects||'').split(',').map((x:string)=>x.trim()).filter(Boolean),weekly_page_capacity:Number(form.pages),languages:String(form.languages||'').trim(),writing_experience:String(form.experience||'').trim(),availability:String(form.availability||'').trim(),sample_object_path:path,status:'pending_verification'}:{...common,has_own_delivery:form.own==='yes'?'Yes':'No',wants_echo_network:form.echo==='yes'?'Yes':'No',partner_type:form.partner||'Independent',coverage_areas:String(form.areas||'').trim(),status:'pending_verification'};
-  const {error}=await supabase.from(writer?'writer_applications':'delivery_partner_applications').insert(payload as any);setBusy(false);if(error){if(path)await supabase.storage.from('writer-samples').remove([path]);if(photoPath)await supabase.storage.from('profile-photos').remove([photoPath]);setNotice(`We could not submit your application: ${error.message}`);return;}setNotice('Application submitted. Status: pending verification. Our team aims to review it within 24 hours.');
- };
- if(!user)return <section className="section-wrap page-frame"><div className="eyebrow">ECHO NETWORK / SIGN IN REQUIRED</div><h1>Start your<br/><span>application.</span></h1><p className="page-intro">Sign in first so your application is tied to your account.</p><Link className="button" to="/login">Sign in <ArrowUpRight/></Link></section>;
- const field=(label:string,name:string,required=false,type='text',hint?:string)=><label className="field" key={name}><span>{label}{required?' *':''}</span><input type={type} min={name==='pages'?1:undefined} required={required} value={form[name]||''} onChange={e=>set(name,e.target.value)}/>{hint&&<small>{hint}</small>}</label>;
- return <div className="section-wrap apply-layout"><div className="apply-intro"><div className="eyebrow">JOIN THE NETWORK / {writer?'WRITERS':'DELIVERY'}</div><h1>{writer?<>Make your<br/>skills <span>count.</span></>:<>Keep campus<br/><span>moving.</span></>}</h1><p>{writer?'Apply from our campus, another college, or outside campus. Approved writers can receive work when opportunities match.':'Join as an ECHO-appointed or independent delivery partner. Activation follows admin review.'}</p><div className="application-promise"><Clock3/><div><b>Reviewed by a real person</b><span>Your application will be reviewed within 24 hours. Approval is required before you can receive work.</span></div></div></div><form className="form-card" onSubmit={submit}><div className="form-heading"><div><span>APPLICATION FORM / 01</span><h2>Your details</h2></div><span className="pill">{user.email}</span></div><div className="form-grid">
- {field('Full name','name',true)}<label className="field"><span>Account email</span><div className="read-only">{user.email}</div></label>{field('Phone number','phone',true,'tel')}{field('College / institution','college',true)}{field('College ID / PRN / enrollment number','college_id')}
- {writer?<>{field('Course(s)','course',true,'text','Comma-separate each course.')}{field('Current year','year',true)}{field('Semester','semester',true)}{field('Branch / department','department',true)}{field('Subjects you can handle','subjects',true,'text','Use commas between subjects.')}{field('Languages','languages',true)}{field('Writing experience','experience')}{field('Approximate pages per week','pages',true,'number')}<label className="field"><span>Availability *</span><select required value={form.availability||''} onChange={e=>set('availability',e.target.value)}><option value="">Choose availability</option><option value="available">Available</option><option value="limited">Limited</option><option value="unavailable">Unavailable</option></select></label><label className="field"><span>Profile photo (optional)</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0]||null)}/><small>Private upload, maximum 5 MB.</small></label><label className="field"><span>Handwriting sample (optional)</span><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e=>setSample(e.target.files?.[0]||null)}/><small>Private upload, maximum 10 MB.</small></label></>:<><label className="field"><span>Do you have your own delivery person/team? *</span><select required value={form.own||''} onChange={e=>set('own',e.target.value)}><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select></label><label className="field"><span>Would you like to use ECHO’s delivery network? *</span><select required value={form.echo||''} onChange={e=>set('echo',e.target.value)}><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select></label><label className="field"><span>Partner arrangement *</span><select required value={form.partner||''} onChange={e=>set('partner',e.target.value)}><option value="">Choose</option><option>Independent</option><option>ECHO-appointed</option></select></label>{field('Areas you can cover','areas',true)}</>}
- <label className="field full-span"><span>Can you visit our campus when required? *</span><select required value={form.campus||''} onChange={e=>set('campus',e.target.value)}><option value="">Choose</option><option value="yes">Yes, I can visit campus</option><option value="no">No, I cannot visit campus regularly</option></select><small>Campus visits may be needed for physical manual handovers.</small></label></div>{!writer&&<p className="fine-print">Using ECHO’s delivery network may involve delivery charges or platform fees. Independent delivery arrangements may involve platform charges or commissions. Admin sets applicable fees; no amount is assumed here.</p>}<button className="button" disabled={busy}>{busy?'Submitting…':'Submit for review'} <ArrowUpRight/></button>{notice&&<div className="inline-message" role="status">{notice}</div>}</form></div>
+export function ApplicationPage() {
+  const { kind: rawKind } = useParams();
+  const kind: AppKind = rawKind === 'delivery-partner' ? 'delivery-partner' : 'writer';
+  return <ApplicationForm kind={kind} />;
 }
 
-export function WriterWorkspace(){
- const {user}=useAuth();const [application,setApplication]=useState<any>(null);const [orders,setOrders]=useState<any[]>([]);const [offers,setOffers]=useState<any[]>([]);const [opportunities,setOpportunities]=useState<any[]>([]);const [quoteInputs,setQuoteInputs]=useState<Record<string,{amount:string;hours:string}>>({});const [quoteBusy,setQuoteBusy]=useState<string|null>(null);const [verifiedHandovers,setVerifiedHandovers]=useState<string[]>([]);const [message,setMessage]=useState('');const [offerNotice,setOfferNotice]=useState('');const seenOfferIds=useRef<Set<string>|null>(null);const [code,setCode]=useState<Record<string,string>>({});const [codes,setCodes]=useState<Record<string,string>>({});
- const load=async()=>{if(!supabase||!user)return;const a=await supabase.from('writer_applications').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();setApplication(a.data);if(a.data?.status==='approved'){const [assigned,offered,available]=await Promise.all([supabase.from('order_assignments').select('order_id,orders(id,status,page_count,deadline_at,final_quote,service_subtotal_paise,platform_commission_paise,writer_earning_paise,runner_fee_paise,total_amount_paise,course_id,term_id,writer_started_at)').eq('writer_id',user.id),supabase.rpc('writer_offer_summaries'),supabase.rpc('writer_available_requests')]);setOrders(assigned.data??[]);const currentOffers:any[]=offered.data??[];const previousOfferIds=seenOfferIds.current;if(previousOfferIds){const newOfferCount=currentOffers.filter((o:any)=>!previousOfferIds.has(o.offer_id)).length;if(newOfferCount)setOfferNotice('New work is available. Review the offer below.');}seenOfferIds.current=new Set(currentOffers.map((o:any)=>o.offer_id));setOffers(currentOffers);setOpportunities(available.data??[]);const ids=(assigned.data??[]).map(x=>x.order_id);if(ids.length){const {data}=await supabase.from('handover_events').select('order_id,stage').in('order_id',ids);setVerifiedHandovers((data??[]).filter(x=>x.stage==='runner_to_writer').map(x=>x.order_id));}else setVerifiedHandovers([]);}};
- useEffect(()=>{seenOfferIds.current=null;void load();const refreshId=window.setInterval(()=>void load(),30000);return()=>window.clearInterval(refreshId);},[user]);
- const accept=async(id:string)=>{if(!supabase)return;const {error}=await supabase.rpc('accept_order_offer',{p_offer_id:id});setMessage(error?.message||'Offer accepted and assigned.');if(!error)void load();};
- const submitQuote=async(orderId:string)=>{if(!supabase)return;const input=quoteInputs[orderId]||{amount:'',hours:'24'};const amount=Number(input.amount);const hours=Number(input.hours);if(!Number.isFinite(amount)||amount<=0||!Number.isInteger(hours)||hours<1||hours>720){setMessage('Enter a valid quote and completion time from 1 to 720 hours.');return;}setQuoteBusy(orderId);setMessage('');const {error}=await supabase.rpc('writer_submit_quote',{p_order_id:orderId,p_quote_rupees:amount,p_expected_completion_hours:hours});setQuoteBusy(null);setMessage(error?.message||'Your quote was sent to the student.');if(!error)void load();};
- const update=async(id:string,status:string)=>{if(!supabase)return;const {error}=await supabase.rpc('writer_update_order',{p_order_id:id,p_status:status});setMessage(error?.message||`Work marked ${status.replaceAll('_',' ')}.`);if(!error)void load();};
- const codeAction=async(orderId:string,stage:string)=>{if(!supabase)return;const {data,error}=await supabase.rpc('create_handover_code',{p_order_id:orderId,p_stage:stage});if(!error&&data)setCodes(c=>({...c,[orderId+stage]:data}));setMessage(error?.message||'Share the QR or one-time code with the other participant.');};
- const verify=async(orderId:string,stage:string)=>{if(!supabase)return;const {data,error}=await supabase.rpc('verify_handover_code',{p_order_id:orderId,p_stage:stage,p_code:code[orderId+stage]||''});setMessage(error?.message|| (data?'Handover verified on the server.':'That code did not match. Check it and try again.'));if(data)void load();};
- const statusLabel=application?.status==='pending_verification'?'pending verification':application?.status||'not submitted';
- return <div className="section-wrap dashboard-wrap"><div className="eyebrow">WRITER WORKSPACE / {user?.email}</div><div className="dash-heading"><div><h1>Writer<br/><span>workspace.</span></h1><p>Application status: <b>{statusLabel}</b></p></div><UserRound/></div>{offerNotice&&<div className="offer-notice" role="status" aria-live="polite"><span>{offerNotice}</span><button type="button" onClick={()=>setOfferNotice("")}>Dismiss</button></div>}{application?.status!=='approved'?<div className="dashboard-list"><h2>Application review</h2><p>{application?'Your application is awaiting review. Writer access opens after admin approval.':'You have not applied yet.'}</p>{!application&&<Link className="button" to="/join/writer">Apply to write <ArrowUpRight/></Link>}</div>:<><section className="dashboard-list"><div className="list-heading"><h2>Student requests to quote</h2><span className="pill">{opportunities.length} OPEN</span></div>{opportunities.length?opportunities.map((o:any)=><article className="activity-row writer-opportunity" key={o.order_id}><div><b>{o.course_name} · {o.term_name}</b><small>{o.subject_name} · {o.page_count} pages · due {new Date(o.deadline_at).toLocaleString()}</small>{o.instructions&&<small>Instructions: {o.instructions}</small>}<small>Pickup: {o.pickup_location||'Campus pickup location to be confirmed'}</small></div><div className="writer-quote-form"><label>Quote (₹)<input type="number" min="1" step="0.01" inputMode="decimal" value={quoteInputs[o.order_id]?.amount||''} onChange={e=>setQuoteInputs(q=>({...q,[o.order_id]:{amount:e.target.value,hours:q[o.order_id]?.hours||'24'}}))}/></label><label>Completion time (hours)<input type="number" min="1" max="720" step="1" value={quoteInputs[o.order_id]?.hours||'24'} onChange={e=>setQuoteInputs(q=>({...q,[o.order_id]:{amount:q[o.order_id]?.amount||'',hours:e.target.value}}))}/></label><button className="button button-small" disabled={quoteBusy===o.order_id} onClick={()=>void submitQuote(o.order_id)}>{quoteBusy===o.order_id?'Sending…':'Send quote'} <Check size={15}/></button></div></article>):<p>No new matching student requests right now.</p>}</section><section className="dashboard-list"><div className="list-heading"><h2>Admin offers</h2><span className="pill">{offers.length} NEW</span></div>{offers.length?offers.map(o=><article className="activity-row" key={o.offer_id}><div><b>{o.course_name} · {o.term_name}</b><small>{o.subject_name||'Manual request'} · {o.page_count} pages · due {new Date(o.deadline_at).toLocaleString()} · offer expires {new Date(o.expires_at).toLocaleString()}</small><small className="writer-offer-breakdown">Service: ₹{(Number(o.service_subtotal_paise||0)/100).toFixed(2)} · platform commission: ₹{(Number(o.platform_commission_paise||0)/100).toFixed(2)} · your earning: ₹{(Number(o.writer_earning_paise||0)/100).toFixed(2)} · delivery: ₹{(Number(o.runner_fee_paise||0)/100).toFixed(2)}</small></div><button className="button button-small" onClick={()=>void accept(o.offer_id)}>Accept offer <Check size={15}/></button></article>):<p>No current admin offers.</p>}</section><section className="dashboard-list"><div className="list-heading"><h2>Assigned work</h2><span className="pill">{orders.length} ASSIGNED</span></div>{orders.map(x=><article className="activity-row" key={x.order_id}><div><b>Order {x.order_id.slice(0,8)}</b><small>{x.orders?.page_count} pages · due {x.orders?.deadline_at?new Date(x.orders.deadline_at).toLocaleString():'—'} · {x.orders?.status?.replaceAll('_',' ')}</small></div><div className="choice-row">{x.orders?.status==='assigned'&&!x.orders?.writer_started_at&&(verifiedHandovers.includes(x.order_id)?<button className="subtle-button" onClick={()=>void update(x.order_id,'in_progress')}>Start work</button>:<small>Waiting for the runner to hand the manual to you.</small>)}{x.orders?.status==='in_progress'&&x.orders?.writer_started_at&&<button className="subtle-button" onClick={()=>void update(x.order_id,'ready_for_collection')}>Ready for pickup</button>}</div>{x.orders?.status==='ready_for_collection'&&<div className="handover-controls"><b>Writer → Runner handover</b><button className="subtle-button" onClick={()=>void codeAction(x.order_id,'writer_to_runner')}>Generate QR + code</button>{codes[x.order_id+'writer_to_runner']&&<div className="handover-qr"><QRCodeSVG value={`${location.origin}/app/handover?order=${x.order_id}&stage=writer_to_runner&code=${codes[x.order_id+'writer_to_runner']}`} size={152}/><code>{codes[x.order_id+'writer_to_runner']}</code></div>}<input aria-label="Handover code" inputMode="numeric" maxLength={6} value={code[x.order_id+'writer_to_runner']||''} onChange={e=>setCode(c=>({...c,[x.order_id+'writer_to_runner']:e.target.value}))}/><button className="subtle-button" onClick={()=>void verify(x.order_id,'writer_to_runner')}>Verify handover</button></div>}</article>)}</section><PayoutPanel userId={user ? user.id : ""} role="writer"/></>}{message&&<div className="inline-message" role="status">{message}</div>}</div>
+export function ApplicationConfirmationPage() {
+  const { applicationId = '' } = useParams();
+  const { user, refreshRoles } = useAuth();
+  const [application, setApplication] = useState<any>(null);
+  const [latestDecision, setLatestDecision] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    if (!supabase || !user || !applicationId) return;
+    setError('');
+    const [app, decision] = await Promise.all([
+      supabase
+        .from('delivery_partner_applications')
+        .select('id,status,created_at,updated_at,reviewed_at,operational_status')
+        .eq('id', applicationId)
+        .eq('user_id', user.id)
+        .maybeSingle(),
+      supabase
+        .from('application_review_events')
+        .select('previous_status,new_status,reason,created_at')
+        .eq('application_id', applicationId)
+        .order('created_at', { ascending: false })
+        .limit(1),
+    ]);
+    setLoading(false);
+    if (app.error) {
+      setError(`Application status could not be loaded: ${app.error.message}`);
+      return;
+    }
+    if (!app.data) {
+      setError('This application was not found for your account.');
+      return;
+    }
+    setApplication(app.data);
+    if (app.data.status === 'approved') void refreshRoles();
+    if (decision.error) {
+      setError(`Review update could not be loaded: ${decision.error.message}`);
+    } else {
+      setLatestDecision(decision.data?.[0] ?? null);
+    }
+  }, [applicationId, user?.id, refreshRoles]);
+
+  useEffect(() => {
+    void load();
+    if (!supabase || !user || !applicationId) return;
+    const client = supabase;
+    const channel = client
+      .channel(`runner-app-confirm-${applicationId}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'delivery_partner_applications', filter: `id=eq.${applicationId}` }, () => void load())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'application_review_events', filter: `application_id=eq.${applicationId}` }, () => void load())
+      .subscribe();
+    return () => { void client.removeChannel(channel); };
+  }, [load, user?.id, applicationId]);
+
+  const pending = isRunnerPendingStatus(application?.status);
+  const approved = application?.status === 'approved';
+  const rejected = application?.status === 'rejected';
+  const changesRequested = application?.status === 'changes_requested';
+
+  return (
+    <section className="section-wrap page-frame application-confirmation">
+      <div className="eyebrow">ECHO RUNNER / APPLICATION</div>
+      <h1>
+        {pending ? (
+          <>Application<br /><span>under review.</span></>
+        ) : approved ? (
+          <>You’re<br /><span>approved.</span></>
+        ) : rejected ? (
+          <>Application<br /><span>decision.</span></>
+        ) : (
+          <>Changes<br /><span>requested.</span></>
+        )}
+      </h1>
+
+      {error ? (
+        <div className="inline-message" role="alert">
+          {error} <button className="subtle-button" type="button" onClick={() => void load()}>Retry</button>
+        </div>
+      ) : loading && !application ? (
+        <p className="page-intro">Loading your application…</p>
+      ) : application && (
+        <>
+          {pending && (
+            <div className="confirmation-banner">
+              <p><strong>Application submitted successfully!</strong></p>
+              <p>Thank you for applying to ECHO SCRIBE.</p>
+              <p>Your application is now under Admin review. We will notify you once a decision is made.</p>
+              <p>You cannot accept orders until your application is approved.</p>
+            </div>
+          )}
+          {approved && (
+            <div className="confirmation-banner confirmation-approved">
+              <p><strong>Congratulations! Your ECHO SCRIBE Runner application has been approved.</strong></p>
+              <p>Your account is now active. You can complete your profile, set your availability and start accepting eligible tasks.</p>
+            </div>
+          )}
+          {changesRequested && (
+            <p className="page-intro">Admin has requested changes to your application. Review the note below and update the requested information.</p>
+          )}
+          {rejected && (
+            <p className="page-intro">Your Runner application was not approved. Review the decision details below or contact ECHO support.</p>
+          )}
+
+          <div className="dashboard-list">
+            <p><b>Application reference ID:</b> <code>{application.id}</code></p>
+            <p><b>Submission date and time:</b> {new Date(application.updated_at || application.created_at).toLocaleString('en-IN')}</p>
+            <p><b>Current status:</b> {pending ? 'Under Review' : String(application.status).replaceAll('_', ' ')}</p>
+            <p>
+              <b>Expected next step:</b>{' '}
+              {pending
+                ? 'Admin reviews your application and notifies you once a decision is made. Order and task acceptance stays locked until approval.'
+                : approved
+                  ? 'Open your Runner dashboard, verify your availability, and start accepting eligible tasks.'
+                  : changesRequested
+                    ? 'Update the requested fields and resubmit for Admin review.'
+                    : 'Contact ECHO campus support if you believe this decision needs review.'}
+            </p>
+            {latestDecision?.reason && <p><b>Admin note / reason:</b> {latestDecision.reason}</p>}
+          </div>
+
+          <div className="choice-row">
+            {approved && (
+              <Link className="button" to="/app/runner">
+                Open Runner dashboard <ArrowUpRight />
+              </Link>
+            )}
+            {changesRequested && (
+              <Link className="button" to={`/join/delivery-partner?edit=${application.id}`}>
+                Update requested information <ArrowUpRight />
+              </Link>
+            )}
+            {rejected && (
+              <Link className="subtle-button" to="/how-it-works">
+                Support &amp; guidelines <ArrowUpRight />
+              </Link>
+            )}
+          </div>
+        </>
+      )}
+
+      <div className="choice-row" style={{ marginTop: 18 }}>
+        <Link className="button" to="/app">Return to dashboard <ArrowUpRight /></Link>
+        <Link className="subtle-button" to="/">Home</Link>
+      </div>
+    </section>
+  );
 }
 
-export function RunnerWorkspace(){
- const {user}=useAuth();const [application,setApplication]=useState<any>(null);const [tasks,setTasks]=useState<any[]>([]);const [verifiedStages,setVerifiedStages]=useState<Record<string,string[]>>({});const [availableJobs,setAvailableJobs]=useState<any[]>([]);const [claiming,setClaiming]=useState<string|null>(null);const [message,setMessage]=useState('');const [code,setCode]=useState<Record<string,string>>({});const [codes,setCodes]=useState<Record<string,string>>({});
- const load=async()=>{if(!supabase||!user)return;const a=await supabase.from('delivery_partner_applications').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();setApplication(a.data);if(a.data?.status==='approved'){const [t,j]=await Promise.all([supabase.from('runner_tasks').select('id,order_id,stage,status,assigned_at,completed_at,orders(id,status,pickup_location,deadline_at,page_count)').eq('runner_id',user.id).order('assigned_at',{ascending:false}),supabase.rpc('runner_available_jobs')]);setTasks(t.data??[]);setAvailableJobs(j.data??[]);const ids=[...new Set((t.data??[]).map((task:any)=>task.order_id))];const handovers=ids.length?await supabase.from('handover_events').select('order_id,stage').in('order_id',ids):{data:[],error:null};setVerifiedStages((handovers.data??[]).reduce((map:any,event:any)=>({...map,[event.order_id]:[...(map[event.order_id]||[]),event.stage]}),{}));}};
- useEffect(()=>{void load();const refresh=window.setInterval(()=>void load(),30000);return()=>window.clearInterval(refresh);},[user]);
- const claim=async(offerId:string)=>{if(!supabase)return;setClaiming(offerId);setMessage('');const {error}=await supabase.rpc('runner_claim_job',{p_offer_id:offerId});setClaiming(null);setMessage(error?.message||'Order delivery job accepted. All four handovers are now assigned to you.');if(!error)void load();};
- const run=async(task:any,action:'create'|'verify')=>{if(!supabase)return;if(action==='create'){const {data,error}=await supabase.rpc('create_handover_code',{p_order_id:task.order_id,p_stage:task.stage});if(!error&&data)setCodes(c=>({...c,[task.id]:data}));setMessage(error?.message||'Share the QR or one-time code with the other participant.');return;}const {data,error}=await supabase.rpc('verify_handover_code',{p_order_id:task.order_id,p_stage:task.stage,p_code:code[task.id]||''});setMessage(error?.message||(data?'Handover verified on the server.':'That code did not match. Check it and try again.'));if(data)void load();};
- const tasksToShow=tasks.filter(task=>{const verified=verifiedStages[task.order_id]||[];if(verified.includes(task.stage))return true;const next=stages.find(stage=>!verified.includes(stage));if(task.stage!==next)return false;if(task.stage==='writer_to_runner')return task.orders?.status==='ready_for_collection';if(task.stage==='runner_to_customer')return verified.includes('writer_to_runner')&&(task.orders?.status==='out_for_delivery'||task.orders?.status==='ready_for_collection');return true;});
-  return <div className="section-wrap dashboard-wrap"><div className="eyebrow">DELIVERY WORKSPACE / {user?.email}</div><div className="dash-heading"><div><h1>Runner<br/><span>workspace.</span></h1><p>Application status: <b>{application?.status||'not submitted'}</b></p></div><Truck/></div>{application?.status!=='approved'?<div className="dashboard-list"><h2>Application review</h2><p>{application?'Your application is awaiting review. Delivery tasks open after admin approval.':'You have not applied yet.'}</p>{!application&&<Link className="button" to="/join/delivery-partner">Apply as a delivery partner <ArrowUpRight/></Link>}</div>:<><section className="dashboard-list"><div className="list-heading"><h2>Available delivery jobs</h2><span className="pill">{availableJobs.length} OPEN</span></div>{availableJobs.length?availableJobs.map((job:any)=><article className="activity-row runner-task" key={job.offer_id}><div><b>Student → Writer → Student</b><small>Order {job.order_id.slice(0,8)} · {job.course_name} / {job.term_name} · {job.subject_name} · {job.page_count} pages</small><small>Pickup: {job.pickup_location||'Student pickup location'} · Writer: {job.writer_location||'Campus'}</small><small>Due {new Date(job.deadline_at).toLocaleString()} · ₹{(Number(job.runner_fee_paise||0)/100).toFixed(2)} per completed order · all 4 handovers</small></div><button className="button button-small" disabled={claiming===job.offer_id} onClick={()=>void claim(job.offer_id)}>{claiming===job.offer_id?'Accepting…':'Accept delivery job'} <Check size={15}/></button></article>):<p>No paid, matched delivery jobs are available right now.</p>}</section><section className="dashboard-list"><div className="list-heading"><h2>Assigned handovers</h2><span className="pill">{tasksToShow.length} ACTIVE</span></div>{tasksToShow.length?tasksToShow.map(t=><article className="activity-row runner-task" key={t.id}><div><b>{stageLabels[t.stage]}</b><small>Order {t.order_id.slice(0,8)} · {t.orders?.pickup_location||'Campus pickup'} · {t.orders?.status?.replaceAll('_',' ')}</small></div><div className="handover-controls"><span className="status-tag">{t.status}</span>{t.status!=='completed'&&<><button className="subtle-button" onClick={()=>void run(t,'create')}>Generate QR + code</button>{codes[t.id]&&<div className="handover-qr"><QRCodeSVG value={`${location.origin}/app/handover?order=${t.order_id}&stage=${t.stage}&code=${codes[t.id]}`} size={152}/><code>{codes[t.id]}</code></div>}<input aria-label="Handover code" inputMode="numeric" maxLength={6} value={code[t.id]||''} onChange={e=>setCode(c=>({...c,[t.id]:e.target.value}))}/><button className="subtle-button" onClick={()=>void run(t,'verify')}>Verify handover</button></>}</div></article>):<p>No handovers are assigned right now.</p>}</section><PayoutPanel userId={user ? user.id : ""} role="runner"/></>}{message&&<div className="inline-message" role="status">{message}</div>}</div>
+function ApplicationForm({ kind }: { kind: AppKind }) {
+  const { user } = useAuth();
+  const writer = kind === 'writer';
+  const [searchParams] = useSearchParams();
+  const editId = searchParams.get('edit') || '';
+  const [form, setForm] = useState<any>({});
+  const [sample, setSample] = useState<File | null>(null);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [runnerDoc, setRunnerDoc] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [failedError, setFailedError] = useState('');
+  const [existing, setExisting] = useState<any>(null);
+  const nav = useNavigate();
+
+  useEffect(() => {
+    let live = true;
+    if (!user || !supabase || writer) return;
+    let query = supabase.from('delivery_partner_applications').select('*').eq('user_id', user.id);
+    if (editId) query = query.eq('id', editId);
+    else query = query.order('created_at', { ascending: false }).limit(20);
+    query.then(({ data }) => {
+      const selected = editId ? (data?.[0] || null) : pickPreferredRunnerApplication(data);
+      if (!live || !selected) return;
+      setExisting(selected);
+      if (editId && selected.status === 'changes_requested') {
+        setForm({
+          name: selected.full_name,
+          phone: selected.phone,
+          college: selected.college_name,
+          college_id: selected.college_id,
+          own: selected.has_own_delivery === 'Yes' ? 'yes' : 'no',
+          echo: selected.wants_echo_network === 'Yes' ? 'yes' : 'no',
+          partner: selected.partner_type,
+          areas: selected.coverage_areas,
+          campus: selected.can_visit_campus ? 'yes' : 'no',
+        });
+      }
+    });
+    return () => { live = false; };
+  }, [user?.id, writer, editId]);
+
+  const set = (key: string, value: any) => setForm((f: any) => ({ ...f, [key]: value }));
+
+  const submitForm = async () => {
+    if (!user || !supabase) return;
+    setNotice('');
+    setFailedError('');
+
+    if (!writer) {
+      const validationError = validateRunnerApplicationInput({
+        name: form.name || user.user_metadata?.full_name || '',
+        phone: form.phone,
+        college: form.college,
+        college_id: form.college_id,
+        own: form.own,
+        echo: form.echo,
+        partner: form.partner,
+        areas: form.areas,
+        campus: form.campus,
+      });
+      if (validationError) {
+        setFailedError(validationError);
+        return;
+      }
+    }
+
+    setBusy(true);
+    let path: string | null = null;
+    let photoPath: string | null = null;
+    let runnerDocPath: string | null = null;
+
+    if (writer && sample) {
+      path = `${user.id}/${crypto.randomUUID()}-${sample.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+      const up = await supabase.storage.from('writer-samples').upload(path, sample, { upsert: false });
+      if (up.error) {
+        setBusy(false);
+        setFailedError(`Sample upload failed: ${up.error.message}`);
+        return;
+      }
+    }
+
+    if (writer && photo) {
+      photoPath = `${user.id}/${crypto.randomUUID()}-${photo.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+      const up = await supabase.storage.from('profile-photos').upload(photoPath, photo, { upsert: false });
+      if (up.error) {
+        if (path) await supabase.storage.from('writer-samples').remove([path]);
+        setBusy(false);
+        setFailedError(`Profile photo upload failed: ${up.error.message}`);
+        return;
+      }
+      const saved = await supabase.from('profiles').update({ avatar_path: photoPath }).eq('id', user.id);
+      if (saved.error) {
+        if (path) await supabase.storage.from('writer-samples').remove([path]);
+        await supabase.storage.from('profile-photos').remove([photoPath]);
+        setBusy(false);
+        setFailedError(`Profile photo could not be saved: ${saved.error.message}`);
+        return;
+      }
+    }
+
+    if (!writer && runnerDoc) {
+      runnerDocPath = `${user.id}/${crypto.randomUUID()}-${runnerDoc.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+      const up = await supabase.storage.from('runner-documents').upload(runnerDocPath, runnerDoc, { upsert: false });
+      if (up.error) {
+        setBusy(false);
+        setFailedError(`Verification document upload failed: ${up.error.message}. Your entered details are preserved.`);
+        return;
+      }
+    }
+
+    const common = {
+      user_id: user.id,
+      email: user.email,
+      full_name: String(form.name || user.user_metadata?.full_name || '').trim(),
+      phone: String(form.phone || '').trim(),
+      college_name: String(form.college || '').trim(),
+      college_id: String(form.college_id || '').trim() || null,
+      can_visit_campus: form.campus === 'yes',
+    };
+
+    if (!writer && existing?.status === 'changes_requested' && editId === existing.id) {
+      const { data, error } = await supabase.rpc('runner_resubmit_application', {
+        p_application_id: existing.id,
+        p_full_name: common.full_name,
+        p_phone: common.phone,
+        p_college_name: common.college_name,
+        p_college_id: common.college_id || '',
+        p_has_own_delivery: form.own === 'yes' ? 'Yes' : 'No',
+        p_wants_echo_network: form.echo === 'yes' ? 'Yes' : 'No',
+        p_partner_type: String(form.partner || ''),
+        p_coverage_areas: String(form.areas || '').trim(),
+        p_can_visit_campus: form.campus === 'yes',
+        p_document_path: runnerDocPath,
+      });
+      setBusy(false);
+      if (error || !data) {
+        if (runnerDocPath) await supabase.storage.from('runner-documents').remove([runnerDocPath]);
+        setFailedError(`We could not resubmit your application: ${error?.message || 'Database confirmation missing'}. Your entries are preserved.`);
+        return;
+      }
+      setForm({});
+      setRunnerDoc(null);
+      nav(`/app/application/${data}`, { replace: true });
+      return;
+    }
+
+    const payload = writer
+      ? {
+          ...common,
+          course: String(form.course || '').trim(),
+          current_year: String(form.year || '').trim(),
+          semester: String(form.semester || '').trim(),
+          department: String(form.department || '').trim(),
+          course_names: String(form.course || '').split(',').map((x: string) => x.trim()).filter(Boolean),
+          subject_names: String(form.subjects || '').split(',').map((x: string) => x.trim()).filter(Boolean),
+          weekly_page_capacity: Number(form.pages),
+          languages: String(form.languages || '').trim(),
+          writing_experience: String(form.experience || '').trim(),
+          availability: String(form.availability || '').trim(),
+          sample_object_path: path,
+          status: 'pending_verification',
+        }
+      : {
+          ...common,
+          has_own_delivery: form.own === 'yes' ? 'Yes' : 'No',
+          wants_echo_network: form.echo === 'yes' ? 'Yes' : 'No',
+          partner_type: form.partner,
+          coverage_areas: String(form.areas || '').trim(),
+          document_path: runnerDocPath,
+          status: 'pending_review',
+          operational_status: 'pending',
+          is_available: false,
+        };
+
+    const { data, error } = await supabase
+      .from(writer ? 'writer_applications' : 'delivery_partner_applications')
+      .insert(payload as any)
+      .select('id,status,created_at')
+      .single();
+
+    setBusy(false);
+
+    if (error || !data?.id) {
+      if (path) await supabase.storage.from('writer-samples').remove([path]);
+      if (photoPath) await supabase.storage.from('profile-photos').remove([photoPath]);
+      if (runnerDocPath) await supabase.storage.from('runner-documents').remove([runnerDocPath]);
+      setFailedError(`We could not submit your application: ${error?.message || 'No database confirmation received'}. Your entries are preserved.`);
+      return;
+    }
+
+    setForm({});
+    setSample(null);
+    setPhoto(null);
+    setRunnerDoc(null);
+
+    if (!writer) {
+      nav(`/app/application/${data.id}`, { replace: true });
+      return;
+    }
+    setNotice('Application submitted. Status: pending verification. Our team aims to review it within 24 hours.');
+  };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitForm();
+  };
+
+  if (!user) {
+    return (
+      <section className="section-wrap page-frame">
+        <div className="eyebrow">ECHO NETWORK / SIGN IN REQUIRED</div>
+        <h1>Start your<br /><span>application.</span></h1>
+        <p className="page-intro">Sign in first so your application is tied to your account.</p>
+        <Link className="button" to="/login">Sign in <ArrowUpRight /></Link>
+      </section>
+    );
+  }
+
+  if (existing && !writer && !(existing.status === 'changes_requested' && editId === existing.id)) {
+    return (
+      <section className="section-wrap page-frame">
+        <div className="eyebrow">ECHO RUNNER / APPLICATION</div>
+        <h1>Application<br /><span>already on file.</span></h1>
+        <p className="page-intro">
+          A submission already exists for this account. Reference <code>{existing.id}</code> · {String(existing.status).replaceAll('_', ' ')}.
+        </p>
+        <div className="choice-row">
+          {existing.status === 'changes_requested' && (
+            <Link className="button" to={`/join/delivery-partner?edit=${existing.id}`}>
+              Update requested information <ArrowUpRight />
+            </Link>
+          )}
+          <Link className="button" to={`/app/application/${existing.id}`}>
+            View application status <ArrowUpRight />
+          </Link>
+          <Link className="subtle-button" to="/app/runner">
+            Runner workspace
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
+  const field = (label: string, name: string, required = false, type = 'text', hint?: string) => (
+    <label className="field" key={name}>
+      <span>{label}{required ? ' *' : ''}</span>
+      <input
+        type={type}
+        min={name === 'pages' ? 1 : undefined}
+        required={required}
+        value={form[name] || ''}
+        onChange={e => set(name, e.target.value)}
+      />
+      {hint && <small>{hint}</small>}
+    </label>
+  );
+
+  return (
+    <div className="section-wrap apply-layout">
+      <div className="apply-intro">
+        <div className="eyebrow">JOIN THE NETWORK / {writer ? 'WRITERS' : 'DELIVERY'}</div>
+        <h1>
+          {writer ? <>Make your<br />skills <span>count.</span></> : <>Keep campus<br /><span>moving.</span></>}
+        </h1>
+        <p>
+          {writer
+            ? 'Apply from our campus, another college, or outside campus. Approved writers can receive work when opportunities match.'
+            : 'Join as an ECHO-appointed or independent delivery partner. Activation follows admin review.'}
+        </p>
+        <div className="application-promise">
+          <Clock3 />
+          <div>
+            <b>Reviewed by a real person</b>
+            <span>Your application will be reviewed within 24 hours. Approval is required before you can receive work.</span>
+          </div>
+        </div>
+      </div>
+
+      <form className="form-card" onSubmit={submit}>
+        <div className="form-heading">
+          <div>
+            <span>APPLICATION FORM / 01</span>
+            <h2>Your details</h2>
+          </div>
+          <span className="pill">{user.email}</span>
+        </div>
+
+        <div className="form-grid">
+          {field('Full name', 'name', true)}
+          <label className="field">
+            <span>Account email</span>
+            <div className="read-only">{user.email}</div>
+          </label>
+          {field('Phone number', 'phone', true, 'tel')}
+          {field('College / institution', 'college', true)}
+          {field('College ID / PRN / enrollment number', 'college_id')}
+
+          {writer ? (
+            <>
+              {field('Course(s)', 'course', true, 'text', 'Comma-separate each course (e.g. B.Tech, B.Pharm).')}
+              {field('Current year', 'year', true)}
+              {field('Semester', 'semester', true)}
+              {field('Branch / department', 'department', true)}
+              {field('Subjects you can handle', 'subjects', true, 'text', 'Use commas between subjects.')}
+              {field('Languages', 'languages', true)}
+              {field('Writing experience', 'experience')}
+              {field('Approximate pages per week', 'pages', true, 'number')}
+              <label className="field">
+                <span>Availability *</span>
+                <select required value={form.availability || ''} onChange={e => set('availability', e.target.value)}>
+                  <option value="">Choose availability</option>
+                  <option value="available">Available</option>
+                  <option value="limited">Limited</option>
+                  <option value="unavailable">Unavailable</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Profile photo (optional)</span>
+                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setPhoto(e.target.files?.[0] || null)} />
+                <small>Private upload, maximum 5 MB.</small>
+              </label>
+              <label className="field">
+                <span>Handwriting sample (optional)</span>
+                <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e => setSample(e.target.files?.[0] || null)} />
+                <small>Private upload, maximum 10 MB.</small>
+              </label>
+            </>
+          ) : (
+            <>
+              <label className="field">
+                <span>Do you have your own delivery person/team? *</span>
+                <select required value={form.own || ''} onChange={e => set('own', e.target.value)}>
+                  <option value="">Choose</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Would you like to use ECHO’s delivery network? *</span>
+                <select required value={form.echo || ''} onChange={e => set('echo', e.target.value)}>
+                  <option value="">Choose</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Partner arrangement *</span>
+                <select required value={form.partner || ''} onChange={e => set('partner', e.target.value)}>
+                  <option value="">Choose</option>
+                  <option value="Independent">Independent</option>
+                  <option value="ECHO-appointed">ECHO-appointed</option>
+                </select>
+              </label>
+              {field('Areas you can cover', 'areas', true)}
+              <label className="field full-span">
+                <span>College ID / verification document (optional)</span>
+                <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e => setRunnerDoc(e.target.files?.[0] || null)} />
+                <small>Private upload (JPEG, PNG, WebP, PDF, max 10 MB) for Admin review.</small>
+              </label>
+            </>
+          )}
+
+          <label className="field full-span">
+            <span>Can you visit our campus when required? *</span>
+            <select required value={form.campus || ''} onChange={e => set('campus', e.target.value)}>
+              <option value="">Choose</option>
+              <option value="yes">Yes, I can visit campus</option>
+              <option value="no">No, I cannot visit campus regularly</option>
+            </select>
+            <small>Campus visits may be needed for physical manual handovers.</small>
+          </label>
+        </div>
+
+        {!writer && (
+          <p className="fine-print">
+            Using ECHO’s delivery network may involve delivery charges or platform fees. Independent delivery arrangements may involve platform charges or commissions. Admin sets applicable fees; no amount is assumed here.
+          </p>
+        )}
+
+        <button className="button" type="submit" disabled={busy}>
+          {busy ? 'Submitting…' : 'Submit for review'} <ArrowUpRight />
+        </button>
+
+        {failedError && (
+          <div className="inline-message" role="alert">
+            {failedError}{' '}
+            <button className="subtle-button" type="button" disabled={busy} onClick={() => void submitForm()}>
+              Retry submission
+            </button>
+          </div>
+        )}
+        {notice && <div className="inline-message" role="status">{notice}</div>}
+      </form>
+    </div>
+  );
 }
 
-export function HandoverVerifyPage(){const [params]=useSearchParams();const order=params.get('order')||'';const stage=params.get('stage')||'';const code=params.get('code')||'';const [message,setMessage]=useState('');const [done,setDone]=useState(false);const verify=async()=>{if(!supabase)return;const {data,error}=await supabase.rpc('verify_handover_code',{p_order_id:order,p_stage:stage,p_code:code});setDone(Boolean(data));setMessage(error?.message||(data?'Handover verified and recorded securely.':'The code is invalid or expired. Ask the sender for a new handover code.'));};return <div className="section-wrap page-frame"><div className="eyebrow">ECHO HANDOVER / VERIFIED STEP</div><h1>Confirm this<br/><span>handover.</span></h1><p className="page-intro">{stageLabels[stage]||'Campus handover'}</p><section className="dashboard-list"><p>The one-time code expires after 10 minutes. Sign in as a participant in this order before confirming.</p><button className="button" disabled={!order||!code||done} onClick={()=>void verify()}>{done?'Handover recorded':'Verify handover'} <Check/></button>{message&&<div className="inline-message" role="status">{message}</div>}</section></div>}
+export function WriterWorkspace() {
+  const { user, refreshRoles } = useAuth();
+  const [application, setApplication] = useState<any>(null);
+  const [orders, setOrders] = useState<any[]>([]);
+  const [offers, setOffers] = useState<any[]>([]);
+  const [opportunities, setOpportunities] = useState<any[]>([]);
+  const [myQuotes, setMyQuotes] = useState<Record<string, any>>({});
+  const [quoteInputs, setQuoteInputs] = useState<Record<string, { amount: string; hours: string }>>({});
+  const [quoteBusy, setQuoteBusy] = useState<string | null>(null);
+  const [verifiedHandovers, setVerifiedHandovers] = useState<string[]>([]);
+  const [orderPaidTotals, setOrderPaidTotals] = useState<Record<string, number>>({});
+  const [writerOrderFiles, setWriterOrderFiles] = useState<Record<string, any[]>>({});
+  const [message, setMessage] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [offerNotice, setOfferNotice] = useState('');
+  const seenOfferIds = useRef<Set<string> | null>(null);
+  const [code, setCode] = useState<Record<string, string>>({});
+  const [codes, setCodes] = useState<Record<string, string>>({});
 
-export function AdminWorkspace(){
- const [writers,setWriters]=useState<any[]>([]);const [runners,setRunners]=useState<any[]>([]);const [orders,setOrders]=useState<any[]>([]);const [payments,setPayments]=useState<any[]>([]);const [payerProfiles,setPayerProfiles]=useState<Record<string,any>>({});const [orderPaidTotals,setOrderPaidTotals]=useState<Record<string,number>>({});const [paymentError,setPaymentError]=useState('');const [people,setPeople]=useState<any[]>([]);const [message,setMessage]=useState('');const [quotes,setQuotes]=useState<Record<string,string>>({});const [offers,setOffers]=useState<Record<string,string>>({});const [runnerIds,setRunnerIds]=useState<Record<string,string>>({});const [ruleRows,setRuleRows]=useState<any[]>([]);const [orderOffers,setOrderOffers]=useState<any[]>([]);const [cancellationRequests,setCancellationRequests]=useState<any[]>([]);const [timeline,setTimeline]=useState<any[]>([]);
- const load=async()=>{if(!supabase)return;const [w,r,o,allW,allR,p,fo,cr,paid]=await Promise.all([supabase.from('writer_applications').select('*').eq('status','pending_verification'),supabase.from('delivery_partner_applications').select('*').eq('status','pending_verification'),supabase.from('orders').select('id,status,page_count,deadline_at,final_quote,total_amount_paise,payment_mode,cod_approved,customer_id').order('created_at',{ascending:false}).limit(50),supabase.from('writer_applications').select('user_id,full_name,email,phone,college_name,college_id,course,current_year,semester,department,can_visit_campus,languages,writing_experience,reviewed_at').eq('status','approved').order('reviewed_at',{ascending:false}),supabase.from('delivery_partner_applications').select('user_id,full_name,email,phone,college_name,college_id,has_own_delivery,wants_echo_network,partner_type,can_visit_campus,coverage_areas,reviewed_at').eq('status','approved').order('reviewed_at',{ascending:false}),supabase.from('pricing_rules').select('*').order('rule_key'),supabase.from('order_offers').select('id,order_id,expires_at,status').in('status',['offered','expired']).order('expires_at').limit(50),supabase.from('cancellation_requests').select('id,order_id,reason,requested_at,status').eq('status','requested').order('requested_at').limit(50),supabase.from('payments').select('id,order_id,customer_id,payment_type,amount_paise,currency,status,payment_method,receipt,razorpay_payment_id,captured_at,created_at').order('created_at',{ascending:false}).limit(50)]);setWriters(w.data??[]);setRunners(r.data??[]);setOrders(o.data??[]);setPeople([...latestApplicationsByUser(allW.data??[]).map((x:any)=>({...x,kind:'writer'})),...latestApplicationsByUser(allR.data??[]).map((x:any)=>({...x,kind:'runner'}))]);setRuleRows(p.data??[]);setOrderOffers(fo.data??[]);setCancellationRequests(cr.data??[]);setPayments(paid.data??[]);const customerIds=[...new Set((paid.data??[]).map((x:any)=>x.customer_id).filter(Boolean))];const orderIds=(o.data??[]).map((x:any)=>x.id);const [profiles,cod,orderPayments,events]=await Promise.all([customerIds.length?supabase.from('profiles').select('id,full_name,phone').in('id',customerIds):Promise.resolve({data:[],error:null}),orderIds.length?supabase.from('cod_collections').select('order_id,amount_paise').in('order_id',orderIds):Promise.resolve({data:[],error:null}),orderIds.length?supabase.from('payments').select('order_id,amount_paise,status').in('order_id',orderIds):Promise.resolve({data:[],error:null}),orderIds.length?supabase.from('marketplace_order_events').select('id,order_id,actor_id,event_type,event_details,created_at').in('order_id',orderIds).order('created_at',{ascending:false}).limit(500):Promise.resolve({data:[],error:null})]);setPayerProfiles((profiles.data??[]).reduce((map:any,profile:any)=>({...map,[profile.id]:profile}),{}));const paidTotals:any={};(orderPayments.data??[]).filter((x:any)=>x.status==='captured').forEach((x:any)=>{paidTotals[x.order_id]=(paidTotals[x.order_id]??0)+Number(x.amount_paise||0);});(cod.data??[]).forEach((x:any)=>{paidTotals[x.order_id]=(paidTotals[x.order_id]??0)+Number(x.amount_paise||0);});setOrderPaidTotals(paidTotals);setTimeline(events.data??[]);setPaymentError(paid.error||profiles.error||cod.error||orderPayments.error?'Payment or payer details could not be loaded. Check administrator access and refresh.':'');};
- useEffect(()=>{void load();},[]);
- const review=async(kind:string,id:string,approve:boolean)=>{if(!supabase)return;const {error}=await supabase.rpc('admin_review_application',{p_kind:kind,p_application_id:id,p_approve:approve});setMessage(error?.message||`Application ${approve?'approved':'rejected'}.`);if(!error)void load();};
- const quote=async(id:string)=>{if(!supabase)return;const {error}=await supabase.rpc('admin_quote_order',{p_order_id:id,p_quote:Number(quotes[id])});setMessage(error?.message||'Quote saved. The customer can review and confirm it before work begins.');if(!error)void load();};
- const offer=async(id:string)=>{if(!supabase)return;const {data,error}=await supabase.rpc('admin_offer_order',{p_order_id:id,p_writer_id:offers[id],p_expires_at:new Date(Date.now()+48*60*60*1000).toISOString()});setMessage(error?.message||`Offer ${String(data).slice(0,8)} sent.`);if(!error)void load();};
- const assignRunner=async(id:string,stage:string)=>{if(!supabase)return;const {error}=await supabase.rpc('admin_assign_runner',{p_order_id:id,p_runner_id:runnerIds[id],p_stage:stage});setMessage(error?.message||`${stageLabels[stage]} task assigned.`);};
- const saveRule=async(r:any)=>{if(!supabase)return;const {error}=await supabase.from('pricing_rules').update({amount_per_page:r.amount_per_page,min_percent:r.min_percent,max_percent:r.max_percent,active:r.active}).eq('rule_key',r.rule_key);setMessage(error?.message||'Pricing rule saved.');};
-const pending=[...writers.map(x=>({...x,kind:'writer'})),...runners.map(x=>({...x,kind:'delivery'}))];const approvedWriters=people.filter(x=>x.kind==='writer');const approvedRunners=people.filter(x=>x.kind==='runner');const activeOrders=orders.filter(o=>!['completed','cancelled'].includes(o.status)).length;const completedOrders=orders.filter(o=>o.status==='completed').length;const now=Date.now();const urgentOrders=orders.filter(o=>!['completed','cancelled','expired'].includes(o.status)&&new Date(o.deadline_at).getTime()<now);const urgentOffers=orderOffers.filter(o=>o.status==='expired'||new Date(o.expires_at).getTime()<=now+24*60*60*1000);
- return <div className="section-wrap dashboard-wrap admin-workspace"><div className="eyebrow">RESTRICTED / ADMIN</div><div className="dash-heading"><div><h1>Admin<br/><span>console.</span></h1><p>Application review, quotes, work matching and campus operations.</p></div><LockKeyhole/></div><Link className="text-link admin-profile-link" to="/app/profile">Admin profile and account settings <ArrowUpRight size={16}/></Link><section className="metric-grid admin-overview"><article className="metric"><span>NEEDS REVIEW</span><b>{pending.length}</b></article><article className="metric"><span>OPEN ORDERS</span><b>{activeOrders}</b></article><article className="metric"><span>COMPLETED ORDERS</span><b>{completedOrders}</b></article></section><section className="dashboard-list admin-board-section"><h2>Order status board</h2><p>Track every order stage at a glance. Swipe sideways to see all stages.</p><div className="order-board">{orderBoardStages.map(group=>{const rows=orders.filter(o=>group.statuses.some(status=>status===o.status));return <article className="order-board-column" key={group.title}><div className="order-board-head"><b>{group.title}</b><span>{rows.length}</span></div>{rows.length?rows.map(o=><div className="order-board-card" key={o.id}><b>Order {o.id.slice(0,8)}</b><small>{o.page_count} pages · due {new Date(o.deadline_at).toLocaleDateString()}</small></div>):<small className="order-board-empty">No orders</small>}</article>})}</div></section><section className="dashboard-list admin-order-timeline"><div className="admin-section-heading"><div><span className="eyebrow">ORDERS / AUDIT</span><h2>Chronological order timeline</h2></div><span className="pill">{timeline.length} EVENTS</span></div>{timeline.length?timeline.map((event:any)=><article className="activity-row admin-timeline-row" key={event.id}><div><b>Order {String(event.order_id).slice(0,8)} · {event.event_type.replaceAll('_',' ').replaceAll('.',' · ')}</b><small>Actor {event.actor_id?String(event.actor_id).slice(0,8):'System'} · {new Date(event.created_at).toLocaleString()}</small><small>{Object.entries(event.event_details||{}).filter(([key])=>String(key)!=='operation').map(([key,value])=>`${String(key).replaceAll('_',' ')}: ${String(value)}`).join(' · ')}</small></div></article>):<p>No workflow events recorded yet.</p>}</section><section className="dashboard-list urgent-section"><h2>Urgent tasks</h2>{urgentOrders.length||urgentOffers.length||cancellationRequests.length?<div className="urgent-list">{urgentOrders.map(o=><article className="urgent-row" key={`late-${o.id}`}><span className="urgent-tag">Overdue</span><div><b>Order {o.id.slice(0,8)}</b><small>Deadline passed · {o.status.replaceAll('_',' ')}</small></div></article>)}{urgentOffers.map(o=><article className="urgent-row" key={`offer-${o.id}`}><span className="urgent-tag">{o.status==='expired'?'Expired offer':'Offer expiring'}</span><div><b>Order {o.order_id.slice(0,8)}</b><small>Offer expiry · {new Date(o.expires_at).toLocaleString()}</small></div></article>)}{cancellationRequests.map(r=><article className="urgent-row" key={`cancel-${r.id}`}><span className="urgent-tag">Cancellation</span><div><b>Order {r.order_id.slice(0,8)}</b><small>{r.reason} · requested {new Date(r.requested_at).toLocaleDateString()}</small></div></article>)}</div>:<p>No urgent items right now.</p>}</section><section className="dashboard-list"><h2>Applications to review</h2>{pending.length?pending.map(a=><article className="review-row" key={a.id}><div><span className="pill">{a.kind}</span><b>{a.full_name}</b><small>{a.email} · {a.phone} · {new Date(a.created_at).toLocaleDateString()}</small><small>{a.college_name||'Outside campus'} · {a.coverage_areas||a.course||''}</small></div><div><button onClick={()=>void review(a.kind,a.id,true)}>Approve</button><button onClick={()=>void review(a.kind,a.id,false)}>Reject</button></div></article>):<p>No applications awaiting review.</p>}</section><section className="dashboard-list admin-team-section"><div className="admin-section-heading"><div><span className="eyebrow">PEOPLE / APPROVED</span><h2>Campus team</h2></div><span className="pill">{approvedWriters.length+approvedRunners.length} ACTIVE</span></div><div className="admin-team-list">{[...approvedWriters.map((person:any)=>({...person,kind:"writer" as const})),...approvedRunners.map((person:any)=>({...person,kind:"runner" as const}))].map(person=><TeamMemberCard key={`${person.kind}-${person.user_id}`} person={person} kind={person.kind}/>)}{approvedWriters.length+approvedRunners.length===0&&<p className="admin-empty">No approved campus team members yet.</p>}</div></section><section className="dashboard-list"><h2>Orders & quotes</h2>{orders.length?orders.map(o=><article className="activity-row admin-order-row" key={o.id}><div className="admin-order-summary"><b>Order {o.id.slice(0,8)}</b><small>{o.page_count} pages · due {new Date(o.deadline_at).toLocaleString()} · {o.status.replaceAll('_',' ')}{o.final_quote?` · quote ${o.final_quote}`:''}</small></div><AdminCodControls order={o} onMessage={setMessage} onUpdate={() => void load()}/>{o.status==='submitted'||o.status==='quoted'?<div className="handover-controls"><input aria-label="Final quote" type="number" min="1" step="0.01" placeholder="Set final quote" value={quotes[o.id]||''} onChange={e=>setQuotes(q=>({...q,[o.id]:e.target.value}))}/><button className="subtle-button" onClick={()=>void quote(o.id)}>Save quote</button></div>:null}{['quote_confirmed','matching'].includes(o.status)&&<div className="handover-controls admin-writer-controls"><select aria-label="Approved writer" value={offers[o.id]||''} onChange={e=>setOffers(q=>({...q,[o.id]:e.target.value}))}><option value="">Select writer</option>{people.filter(x=>x.kind==='writer').map(x=><option key={x.user_id} value={x.user_id}>{x.full_name||x.user_id.slice(0,8)}</option>)}</select><button className="subtle-button" disabled={!offers[o.id]} onClick={()=>void offer(o.id)}>Offer to writer</button></div>}{['assigned','in_progress','ready_for_collection','out_for_delivery'].includes(o.status)&&<div className="handover-controls"><select aria-label="Approved runner" value={runnerIds[o.id]||''} onChange={e=>setRunnerIds(q=>({...q,[o.id]:e.target.value}))}><option value="">Select runner</option>{people.filter(x=>x.kind==='runner').map(x=><option key={x.user_id} value={x.user_id}>{x.full_name||x.user_id.slice(0,8)}</option>)}</select>{stages.map(s=><button className="subtle-button" key={s} onClick={()=>void assignRunner(o.id,s)}>{stageLabels[s]}</button>)}</div>}</article>):<p>No orders yet.</p>}</section><section className="dashboard-list admin-payments-section"><div className="admin-section-heading"><div><span className="eyebrow">FINANCE / CUSTOMER COLLECTIONS</span><h2>Payment history</h2></div><button className="subtle-button" onClick={() => void load()}>Refresh payments</button></div>{paymentError ? <p role="status">{paymentError}</p> : payments.length ? payments.map(payment => <article className="activity-row admin-payment-row" key={payment.id}><div><b>Order {String(payment.order_id).slice(0, 8)} · {new Intl.NumberFormat("en-IN", { style: "currency", currency: payment.currency || "INR" }).format(Number(payment.amount_paise || 0) / 100)}</b><small>{String(payment.payment_type).replaceAll("_", " ")} · {payment.status}{payment.payment_method ? ` · ${payment.payment_method}` : ""} · {payment.captured_at ? `captured ${new Date(payment.captured_at).toLocaleString()}` : `created ${new Date(payment.created_at).toLocaleString()}`}</small><small>Paid by {payerProfiles[payment.customer_id]?.full_name||"Name not provided"} · {payerProfiles[payment.customer_id]?.phone||"Phone not provided"}</small></div><div className="admin-payment-actions">{payment.status==="captured"&&<button className="subtle-button" onClick={()=>{const receiptOrder=orders.find((item:any)=>item.id===payment.order_id);const fullTotal=Number(receiptOrder?.total_amount_paise??Math.round(Number(receiptOrder?.final_quote||0)*100));const paidToDate=orderPaidTotals[payment.order_id]??Number(payment.amount_paise||0);openPaymentReceipt(payment,payerProfiles[payment.customer_id],{...receiptOrder,paid_amount_paise:paidToDate,balance_paise:Math.max(fullTotal-paidToDate,0)});}}><ReceiptText size={15}/> Generate receipt</button>}<span className="pill">{payment.status.toUpperCase()}</span></div></article>) : <p>No customer payment records yet.</p>}</section><RazorpayAdminStatus/><AdminFinanceControlRoom/><AdminPayoutManagement/><section className="dashboard-list"><h2>Configured pricing rules</h2><p>Only configured values appear here; ECHO’s final customer quote is confirmed separately.</p>{ruleRows.map((r,i)=><div className="pricing-admin-row" key={r.rule_key}><b>{r.rule_key}</b><input aria-label="Amount per page" type="number" step="0.01" value={r.amount_per_page??''} onChange={e=>setRuleRows(rows=>rows.map((x,j)=>i===j?{...x,amount_per_page:e.target.value===''?null:Number(e.target.value)}:x))}/><input aria-label="Minimum percent" type="number" value={r.min_percent??''} onChange={e=>setRuleRows(rows=>rows.map((x,j)=>i===j?{...x,min_percent:e.target.value===''?null:Number(e.target.value)}:x))}/><input aria-label="Maximum percent" type="number" value={r.max_percent??''} onChange={e=>setRuleRows(rows=>rows.map((x,j)=>i===j?{...x,max_percent:e.target.value===''?null:Number(e.target.value)}:x))}/><label><input type="checkbox" checked={r.active} onChange={e=>setRuleRows(rows=>rows.map((x,j)=>i===j?{...x,active:e.target.checked}:x))}/> Active</label><button className="subtle-button" onClick={()=>void saveRule(r)}>Save</button></div>)}</section>{message&&<div className="inline-message" role="status">{message}</div>}</div>
+  const load = useCallback(async () => {
+    if (!supabase || !user) return;
+    const a = await supabase
+      .from('writer_applications')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (a.error) {
+      setLoadError(`Writer application could not be loaded: ${a.error.message}`);
+      return;
+    }
+    setApplication(a.data);
+
+    if (a.data?.status === 'approved') {
+      void refreshRoles();
+      const [assigned, offered, available, quotesRes] = await Promise.all([
+        supabase
+          .from('order_assignments')
+          .select('order_id,orders(id,status,page_count,deadline_at,final_quote,service_subtotal_paise,platform_commission_paise,writer_earning_paise,runner_fee_paise,total_amount_paise,advance_percent,course_id,term_id,writer_started_at)')
+          .eq('writer_id', user.id),
+        supabase.rpc('writer_offer_summaries'),
+        supabase.rpc('writer_available_requests'),
+        supabase.from('writer_quotes').select('id,order_id,quote_paise,expected_completion_hours,status').eq('writer_id', user.id),
+      ]);
+      const failed = assigned.error || offered.error || available.error || quotesRes.error;
+      if (failed) {
+        setLoadError(`Writer work could not be loaded: ${failed.message}`);
+        return;
+      }
+      setLoadError('');
+      setOrders(assigned.data ?? []);
+      setMyQuotes(Object.fromEntries((quotesRes.data ?? []).map((q: any) => [q.order_id, q])));
+
+      const currentOffers: any[] = offered.data ?? [];
+      const previousOfferIds = seenOfferIds.current;
+      if (previousOfferIds) {
+        const newOfferCount = currentOffers.filter((o: any) => !previousOfferIds.has(o.offer_id)).length;
+        if (newOfferCount) setOfferNotice('New work is available. Review the offer below.');
+      }
+      seenOfferIds.current = new Set(currentOffers.map((o: any) => o.offer_id));
+      setOffers(currentOffers);
+      setOpportunities(available.data ?? []);
+
+      const ids = (assigned.data ?? []).map(x => x.order_id);
+      if (ids.length) {
+        const [handovers, payRes, filesRes] = await Promise.all([
+          supabase.from('handover_events').select('order_id,stage').in('order_id', ids),
+          supabase.from('payments').select('order_id,amount_paise,status').in('order_id', ids).eq('status', 'captured'),
+          supabase.from('order_files').select('id,order_id,object_path,original_name,mime_type,byte_size').in('order_id', ids),
+        ]);
+        if (handovers.error) {
+          setLoadError(`Handover history could not be loaded: ${handovers.error.message}`);
+          return;
+        }
+        setVerifiedHandovers((handovers.data ?? []).filter(x => x.stage === 'runner_to_writer').map(x => x.order_id));
+        const totals: Record<string, number> = {};
+        (payRes.data ?? []).forEach((p: any) => {
+          totals[p.order_id] = (totals[p.order_id] ?? 0) + Number(p.amount_paise || 0);
+        });
+        setOrderPaidTotals(totals);
+        setWriterOrderFiles((filesRes.data ?? []).reduce((acc: any, f: any) => ({ ...acc, [f.order_id]: [...(acc[f.order_id] ?? []), f] }), {}));
+      } else {
+        setVerifiedHandovers([]);
+        setOrderPaidTotals({});
+        setWriterOrderFiles({});
+      }
+    } else {
+      setLoadError('');
+      setOrders([]);
+      setOffers([]);
+      setOpportunities([]);
+      setVerifiedHandovers([]);
+    }
+  }, [user?.id, refreshRoles]);
+
+  useEffect(() => {
+    seenOfferIds.current = null;
+    void load();
+    const refreshId = window.setInterval(() => void load(), 30000);
+    if (!supabase || !user?.id) return () => window.clearInterval(refreshId);
+    const client = supabase;
+    const channel = client
+      .channel(`writer-marketplace-${user.id}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'marketplace_notifications', filter: `user_id=eq.${user.id}` }, () => void load())
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'writer_applications', filter: `user_id=eq.${user.id}` }, () => void load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => void load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'order_assignments', filter: `writer_id=eq.${user.id}` }, () => void load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'order_offers', filter: `writer_id=eq.${user.id}` }, () => void load())
+      .subscribe();
+    return () => {
+      window.clearInterval(refreshId);
+      void client.removeChannel(channel);
+    };
+  }, [load, user?.id]);
+
+  const accept = async (id: string) => {
+    if (!supabase) return;
+    const { error } = await supabase.rpc('accept_order_offer', { p_offer_id: id });
+    setMessage(error?.message || 'Offer accepted and assigned.');
+    if (!error) void load();
+  };
+
+  const submitQuote = async (orderId: string) => {
+    if (!supabase) return;
+    const input = quoteInputs[orderId] || { amount: '', hours: '24' };
+    const amount = Number(input.amount);
+    const hours = Number(input.hours);
+    if (!Number.isFinite(amount) || amount <= 0 || !Number.isInteger(hours) || hours < 1 || hours > 720) {
+      setMessage('Enter a valid quote and completion time from 1 to 720 hours.');
+      return;
+    }
+    setQuoteBusy(orderId);
+    setMessage('');
+    const { error } = await supabase.rpc('writer_submit_quote', {
+      p_order_id: orderId,
+      p_quote_rupees: amount,
+      p_expected_completion_hours: hours,
+    });
+    setQuoteBusy(null);
+    setMessage(error?.message || 'Your quote was sent to the student.');
+    if (!error) void load();
+  };
+
+  const update = async (id: string, status: string) => {
+    if (!supabase) return;
+    const { error } = await supabase.rpc('writer_update_order', { p_order_id: id, p_status: status });
+    setMessage(error?.message || `Work marked ${status.replaceAll('_', ' ')}.`);
+    if (!error) void load();
+  };
+
+  const codeAction = async (orderId: string, stage: string) => {
+    if (!supabase) return;
+    const { data, error } = await supabase.rpc('create_handover_code', { p_order_id: orderId, p_stage: stage });
+    if (!error && data) setCodes(c => ({ ...c, [orderId + stage]: data }));
+    setMessage(error?.message || 'Share the QR or one-time code with the runner.');
+  };
+
+  const verify = async (orderId: string, stage: string) => {
+    if (!supabase) return;
+    const { data, error } = await supabase.rpc('verify_handover_code', {
+      p_order_id: orderId,
+      p_stage: stage,
+      p_code: code[orderId + stage] || '',
+    });
+    setMessage(error?.message || (data ? 'Handover verified on the server.' : 'That code did not match. Check it and try again.'));
+    if (data) void load();
+  };
+
+  const statusLabel =
+    application?.status === 'pending_verification' || application?.status === 'pending_review'
+      ? 'under review'
+      : application?.status || 'not submitted';
+
+  return (
+    <div className="section-wrap dashboard-wrap">
+      <div className="eyebrow">WRITER WORKSPACE / {user?.email}</div>
+      <div className="dash-heading">
+        <div>
+          <h1>Writer<br /><span>workspace.</span></h1>
+          <p>Application status: <b>{statusLabel}</b></p>
+        </div>
+        <UserRound />
+      </div>
+
+      {loadError && (
+        <div className="inline-message" role="alert">
+          {loadError} <button className="subtle-button" type="button" onClick={() => void load()}>Retry</button>
+        </div>
+      )}
+
+      {offerNotice && (
+        <div className="offer-notice" role="status" aria-live="polite">
+          <span>{offerNotice}</span>
+          <button type="button" onClick={() => setOfferNotice('')}>Dismiss</button>
+        </div>
+      )}
+
+      {application?.status !== 'approved' ? (
+        <div className="dashboard-list">
+          <h2>{application?.status === 'rejected' ? 'Application not approved' : 'Application review'}</h2>
+          <p>
+            {application?.status === 'rejected'
+              ? `Your writer application was not approved.${application.review_reason ? ` Reason: ${application.review_reason}` : ''}`
+              : application
+                ? 'Your application is awaiting review. Writer access opens after admin approval.'
+                : 'You have not applied yet.'}
+          </p>
+          {!application && (
+            <Link className="button" to="/join/writer">Apply to write <ArrowUpRight /></Link>
+          )}
+        </div>
+      ) : (
+        <>
+          <section className="dashboard-list">
+            <div className="list-heading">
+              <h2>Student requests to quote</h2>
+              <span className="pill">{opportunities.length} OPEN</span>
+            </div>
+            {opportunities.length ? (
+              opportunities.map((o: any) => {
+                const existingQuote = myQuotes[o.order_id];
+                return (
+                  <article className="activity-row writer-opportunity" key={o.order_id}>
+                    <div>
+                      <b>{o.course_name} · {o.term_name}</b>
+                      <small>{o.subject_name} · {o.page_count} pages · due {new Date(o.deadline_at).toLocaleString('en-IN')}</small>
+                      {o.instructions && <small>Instructions: {o.instructions}</small>}
+                      <small>Pickup: {o.pickup_location || 'Campus pickup location to be confirmed'}</small>
+                      {existingQuote && (
+                        <small>
+                          Your current quote: {formatMoneyInr(existingQuote.quote_paise)} · {existingQuote.expected_completion_hours}h ({existingQuote.status})
+                        </small>
+                      )}
+                    </div>
+                    <div className="writer-quote-form">
+                      <label>
+                        Quote (₹)
+                        <input
+                          type="number"
+                          min="1"
+                          step="0.01"
+                          inputMode="decimal"
+                          value={quoteInputs[o.order_id]?.amount || ''}
+                          onChange={e =>
+                            setQuoteInputs(q => ({
+                              ...q,
+                              [o.order_id]: { amount: e.target.value, hours: q[o.order_id]?.hours || '24' },
+                            }))
+                          }
+                        />
+                      </label>
+                      <label>
+                        Completion time (hours)
+                        <input
+                          type="number"
+                          min="1"
+                          max="720"
+                          step="1"
+                          value={quoteInputs[o.order_id]?.hours || '24'}
+                          onChange={e =>
+                            setQuoteInputs(q => ({
+                              ...q,
+                              [o.order_id]: { amount: q[o.order_id]?.amount || '', hours: e.target.value },
+                            }))
+                          }
+                        />
+                      </label>
+                      <button className="button button-small" disabled={quoteBusy === o.order_id} onClick={() => void submitQuote(o.order_id)}>
+                        {quoteBusy === o.order_id ? 'Sending…' : existingQuote ? 'Update quote' : 'Send quote'} <Check size={15} />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })
+            ) : (
+              <p>No new matching student requests right now.</p>
+            )}
+          </section>
+
+          <section className="dashboard-list">
+            <div className="list-heading">
+              <h2>Admin offers</h2>
+              <span className="pill">{offers.length} NEW</span>
+            </div>
+            {offers.length ? (
+              offers.map(o => (
+                <article className="activity-row" key={o.offer_id}>
+                  <div>
+                    <b>{o.course_name} · {o.term_name}</b>
+                    <small>
+                      {o.subject_name || 'Manual request'} · {o.page_count} pages · due {new Date(o.deadline_at).toLocaleString('en-IN')} · offer expires{' '}
+                      {new Date(o.expires_at).toLocaleString('en-IN')}
+                    </small>
+                    <small className="writer-offer-breakdown">
+                      Service: ₹{(Number(o.service_subtotal_paise || 0) / 100).toFixed(2)} · platform commission: ₹
+                      {(Number(o.platform_commission_paise || 0) / 100).toFixed(2)} · your earning: ₹
+                      {(Number(o.writer_earning_paise || 0) / 100).toFixed(2)} · delivery: ₹{(Number(o.runner_fee_paise || 0) / 100).toFixed(2)}
+                    </small>
+                  </div>
+                  <button className="button button-small" onClick={() => void accept(o.offer_id)}>
+                    Accept offer <Check size={15} />
+                  </button>
+                </article>
+              ))
+            ) : (
+              <p>No current admin offers.</p>
+            )}
+          </section>
+
+          <section className="dashboard-list">
+            <div className="list-heading">
+              <h2>Assigned work</h2>
+              <span className="pill">{orders.length} ASSIGNED</span>
+            </div>
+            {orders.length ? (
+              orders.map(x => {
+                const ord = x.orders;
+                const total = Number(ord?.total_amount_paise ?? 0);
+                const adv = Number(ord?.advance_percent ?? 30);
+                const required = total > 0 ? Math.ceil((total * adv) / 100) : 0;
+                const paid = orderPaidTotals[x.order_id] ?? 0;
+                const advancePaid = required > 0 && paid >= required;
+                return (
+                  <article className="activity-row" key={x.order_id}>
+                    <div>
+                      <b>Order {x.order_id.slice(0, 8)}</b>
+                      <small>
+                        {ord?.page_count} pages · due {ord?.deadline_at ? new Date(ord.deadline_at).toLocaleString('en-IN') : '—'} ·{' '}
+                        {formatOrderLifecycleLabel(ord || { status: 'assigned' }, paid, verifiedHandovers.includes(x.order_id) ? ['runner_to_writer'] : [], true)}
+                      </small>
+                    </div>
+                    <div className="choice-row">
+                      {ord?.status === 'assigned' && !ord?.writer_started_at && (
+                        verifiedHandovers.includes(x.order_id) ? (
+                          <button className="subtle-button" onClick={() => void update(x.order_id, 'in_progress')}>Start work</button>
+                        ) : (
+                          <small>
+                            {advancePaid
+                              ? 'Advance paid · waiting for the runner to hand the manual to you.'
+                              : 'Waiting for customer advance payment before runner pickup.'}
+                          </small>
+                        )
+                      )}
+                      {ord?.status === 'in_progress' && ord?.writer_started_at && (
+                        <button className="subtle-button" onClick={() => void update(x.order_id, 'ready_for_collection')}>
+                          Ready for pickup
+                        </button>
+                      )}
+                    </div>
+                    {ord?.status === 'ready_for_collection' && (
+                      <div className="handover-controls">
+                        <b>Writer → Runner handover</b>
+                        <button className="subtle-button" onClick={() => void codeAction(x.order_id, 'writer_to_runner')}>
+                          Generate QR + code
+                        </button>
+                        {codes[x.order_id + 'writer_to_runner'] && (
+                          <div className="handover-qr">
+                            <QRCodeSVG
+                              value={`${location.origin}/app/handover?order=${x.order_id}&stage=writer_to_runner&code=${codes[x.order_id + 'writer_to_runner']}`}
+                              size={152}
+                            />
+                            <code>{codes[x.order_id + 'writer_to_runner']}</code>
+                          </div>
+                        )}
+                        <input
+                          aria-label="Handover code"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={code[x.order_id + 'writer_to_runner'] || ''}
+                          onChange={e => setCode(c => ({ ...c, [x.order_id + 'writer_to_runner']: e.target.value }))}
+                        />
+                        <button className="subtle-button" onClick={() => void verify(x.order_id, 'writer_to_runner')}>
+                          Verify handover
+                        </button>
+                      </div>
+                    )}
+                    <OrderReferenceFilesList files={writerOrderFiles[x.order_id] ?? []} />
+                  </article>
+                );
+              })
+            ) : (
+              <p>No assigned orders yet.</p>
+            )}
+          </section>
+
+          <PayoutPanel userId={user ? user.id : ''} role="writer" />
+        </>
+      )}
+
+      {message && <div className="inline-message" role="status">{message}</div>}
+    </div>
+  );
 }
 
-export function ProfileWorkspace(){
- const {user,roles}=useAuth();
- const navigate=useNavigate();
- const [profile,setProfile]=useState<any>({});const [details,setDetails]=useState<any>({saved_addresses:[],writer_accepts_rush:false,writer_diagram_capability:false});
- const [writerApplication,setWriterApplication]=useState<any>(null);const [runnerApplication,setRunnerApplication]=useState<any>(null);const [photoFile,setPhotoFile]=useState<File|null>(null);const [photoUrl,setPhotoUrl]=useState('');const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [message,setMessage]=useState('');const [signingOut,setSigningOut]=useState(false);const [logoutError,setLogoutError]=useState('');
- const isAdmin=roles.includes('admin');const hasWriter=roles.includes('writer')||Boolean(writerApplication);const hasRunner=roles.includes('runner')||Boolean(runnerApplication);const hasStudent=roles.includes('customer')||(!isAdmin&&!hasWriter&&!hasRunner);
- const setDetail=(key:string,value:any)=>setDetails((d:any)=>({...d,[key]:value}));
- const handleSignOut=async()=>{if(signingOut)return;setSigningOut(true);setLogoutError('');try{await signOut(navigate);}catch{setLogoutError('Unable to log out. Please try again.');}finally{setSigningOut(false);}};
- useEffect(()=>{if(!supabase||!user)return;let active=true;void (async()=>{const [p,d,w,r]=await Promise.all([supabase.from('profiles').select('full_name,phone,avatar_path').eq('id',user.id).maybeSingle(),supabase.from('account_profile_details').select('*').eq('user_id',user.id).maybeSingle(),supabase.from('writer_applications').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(1).maybeSingle(),supabase.from('delivery_partner_applications').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(1).maybeSingle()]);if(!active)return;setProfile({...p.data,full_name:p.data?.full_name||String(user.user_metadata?.full_name||''),phone:p.data?.phone||''});setDetails((current:any)=>({...current,...(d.data??{})}));setWriterApplication(w.data);setRunnerApplication(r.data);if(p.data?.avatar_path){const {data}=await supabase.storage.from('profile-photos').createSignedUrl(p.data.avatar_path,300);if(active)setPhotoUrl(data?.signedUrl||'');}setLoading(false);})();return()=>{active=false;};},[user]);
- const field=(label:string,key:string,type='text',hint?:string)=>{const value=key==='saved_addresses'?(Array.isArray(details.saved_addresses)?details.saved_addresses.join('\n'):details.saved_addresses||''):details[key]??'';const change=(next:string)=>setDetail(key,key==='saved_addresses'?next.split('\n').map(x=>x.trim()).filter(Boolean):next);return <label className="field" key={key}><span>{label}</span>{type==='textarea'?<textarea rows={3} maxLength={3000} value={value} onChange={e=>change(e.target.value)}/>:<input type={type} value={value} onChange={e=>change(e.target.value)} maxLength={type==='date'?undefined:300}/>}{hint&&<small>{hint}</small>}</label>};
- const save=async(e:React.FormEvent)=>{e.preventDefault();if(!supabase||!user)return;setBusy(true);setMessage('');let avatarPath=profile.avatar_path||null;if(photoFile){const path=`${user.id}/${crypto.randomUUID()}-${photoFile.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;const upload=await supabase.storage.from('profile-photos').upload(path,photoFile,{upsert:false});if(upload.error){setBusy(false);setMessage(`Photo upload failed: ${upload.error.message}`);return;}avatarPath=path;}
-  const [savedProfile,savedDetails]=await Promise.all([supabase.from('profiles').update({full_name:String(profile.full_name||user.user_metadata?.full_name||'').trim(),phone:String(profile.phone||'').trim(),avatar_path:avatarPath,updated_at:new Date().toISOString()}).eq('id',user.id),supabase.from('account_profile_details').upsert({...details,user_id:user.id,date_of_birth:details.date_of_birth||null,student_course:details.student_course||null,student_branch:details.student_course==='B.Tech'?details.student_branch||null:null,transport_mode:details.transport_mode||null,saved_addresses:Array.isArray(details.saved_addresses)?details.saved_addresses:String(details.saved_addresses||'').split('\n').map((x:string)=>x.trim()).filter(Boolean),updated_at:new Date().toISOString()},{onConflict:'user_id'})]);setBusy(false);if(savedProfile.error||savedDetails.error){setMessage(`Could not save profile: ${savedProfile.error?.message||savedDetails.error?.message}`);return;}if(profile.avatar_path&&avatarPath!==profile.avatar_path)await supabase.storage.from('profile-photos').remove([profile.avatar_path]);setProfile((p:any)=>({...p,avatar_path:avatarPath}));setPhotoFile(null);if(avatarPath){const {data}=await supabase.storage.from('profile-photos').createSignedUrl(avatarPath,300);setPhotoUrl(data?.signedUrl||'');}setMessage('Profile saved securely.');
- };
- const roleName=isAdmin?'Admin':roles.includes('writer')?'Manual writer':roles.includes('runner')?'ECHO runner':writerApplication?`Writer applicant · ${writerApplication.status.replaceAll('_',' ')}`:runnerApplication?`Runner applicant · ${runnerApplication.status.replaceAll('_',' ')}`:'Student / customer';
- if(loading)return <div className="state-screen">Loading your private profile…</div>;
- return <div id="account-settings" className="section-wrap dashboard-wrap role-profile"><div className="eyebrow">ACCOUNT / ROLE-BASED PROFILE</div><div className="dash-heading"><div><h1>Your<br/><span>profile.</span></h1><p>One account, with profile details tailored to each active ECHO role.</p></div><UserRound/></div>
-  <form className="form-card profile-form" onSubmit={save}><div className="profile-card-head"><div className="profile-avatar">{photoUrl?<img src={photoUrl} alt="Your private profile"/>:<UserRound size={30}/>}</div><label className="subtle-button profile-photo-pick"><Camera size={16}/> Add photo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhotoFile(e.target.files?.[0]||null)}/></label><span className="pill">{roleName.toUpperCase()}</span></div>
-   <section className="profile-section"><div className="eyebrow">ACCOUNT / SIGNED IN</div><div className="form-grid"><label className="field"><span>Full name</span><input required maxLength={120} value={profile.full_name||String(user?.user_metadata?.full_name||'')} onChange={e=>setProfile((p:any)=>({...p,full_name:e.target.value}))}/></label><label className="field"><span>Email address</span><div className="read-only">{user?.email||'—'}</div></label><label className="field"><span>Mobile number</span><input type="tel" maxLength={24} value={profile.phone||''} onChange={e=>setProfile((p:any)=>({...p,phone:e.target.value}))}/></label></div></section>
-   {hasStudent&&<section className="profile-section"><div className="eyebrow">STUDENT / ACADEMICS & PICKUP</div><div className="form-grid">{field('Date of birth (optional)','date_of_birth','date')}
-    <label className="field"><span>Gender (optional)</span><select value={details.gender||''} onChange={e=>setDetail('gender',e.target.value)}><option value="">Prefer not to say</option><option>Woman</option><option>Man</option><option>Non-binary</option><option>Self describe</option></select></label>{field('College / institution','institution_name')}
-    <label className="field"><span>Course</span><select value={details.student_course||''} onChange={e=>setDetails((d:any)=>({...d,student_course:e.target.value,student_branch:e.target.value==='B.Tech'?d.student_branch:''}))}><option value="">Select course</option><option>B.Pharm</option><option>D.Pharm</option><option>B.Tech</option></select></label>
-    {details.student_course==='B.Tech'&&field('Branch / department','student_branch')}{field('Current year / semester','study_term')}{field('PRN / roll number (optional)','prn')}{field('Campus name','campus_name')}{field('Hostel / building','hostel_building')}{field('Pickup location','pickup_location')}{field('Saved delivery addresses (one per line)','saved_addresses','textarea','Private to your account; maximum 10 addresses.')}{field('City','city')}</div></section>}
-   {hasWriter&&<section className="profile-section"><div className="eyebrow">MANUAL WRITER / WORK PROFILE</div><div className="profile-readonly-grid"><ProfileValue label="Application / approval" value={writerApplication?.status||'Approved role'} /><ProfileValue label="College" value={writerApplication?.college_name}/><ProfileValue label="Course / year" value={[writerApplication?.course,writerApplication?.current_year,writerApplication?.semester].filter(Boolean).join(' · ')}/><ProfileValue label="Branch / department" value={writerApplication?.department}/><ProfileValue label="Subjects" value={writerApplication?.subject_names?.join(', ')}/><ProfileValue label="Languages" value={writerApplication?.languages}/><ProfileValue label="Experience" value={writerApplication?.writing_experience}/><ProfileValue label="Pages per week" value={writerApplication?.weekly_page_capacity}/><ProfileValue label="Availability" value={writerApplication?.availability}/></div><div className="form-grid profile-extra">{field('Handwriting type','writer_handwriting_type')}<label className="field"><span>Preferred work categories</span><input maxLength={300} value={details.writer_preferred_categories||''} onChange={e=>setDetail('writer_preferred_categories',e.target.value)} placeholder="e.g. theory, practical journals"/></label><label className="field profile-check"><input type="checkbox" checked={Boolean(details.writer_accepts_rush)} onChange={e=>setDetail('writer_accepts_rush',e.target.checked)}/> Accept rush orders</label><label className="field profile-check"><input type="checkbox" checked={Boolean(details.writer_diagram_capability)} onChange={e=>setDetail('writer_diagram_capability',e.target.checked)}/> Can draw diagrams / practical work</label></div><Link className="text-link" to="/app/writer">Open writer dashboard <ArrowUpRight size={16}/></Link></section>}
-   {hasRunner&&<section className="profile-section"><div className="eyebrow">ECHO RUNNER / DELIVERY PROFILE</div><div className="profile-readonly-grid"><ProfileValue label="Approval status" value={runnerApplication?.status||'Approved role'}/><ProfileValue label="College / organisation" value={runnerApplication?.college_name}/><ProfileValue label="Service areas" value={runnerApplication?.coverage_areas}/><ProfileValue label="Arrangement" value={runnerApplication?.partner_type}/></div><div className="form-grid profile-extra">{field('City','city')}<label className="field"><span>Transport mode</span><select value={details.transport_mode||''} onChange={e=>setDetail('transport_mode',e.target.value)}><option value="">Choose mode</option><option>Own vehicle</option><option>Walking</option><option>Other</option></select></label>{details.transport_mode==='Own vehicle'&&field('Vehicle type','vehicle_type')}{field('Availability schedule','availability_schedule')}{field('Emergency contact (optional)','emergency_contact','tel')}</div><Link className="text-link" to="/app/runner">Open runner dashboard <ArrowUpRight size={16}/></Link></section>}
-   {isAdmin&&<section className="profile-section"><div className="eyebrow">ADMIN / ACCOUNT SECURITY</div><div className="profile-readonly-grid"><ProfileValue label="Official email" value={user?.email}/><ProfileValue label="Permission source" value="Database role assignment"/><ProfileValue label="Last sign-in" value={user?.last_sign_in_at?new Date(user.last_sign_in_at).toLocaleString():'Not available'}/><ProfileValue label="Email verification" value={user?.email_confirmed_at?'Verified':'Not verified'}/></div><p className="fine-print"><ShieldCheck size={16}/> Roles are read from the secured database role table. Profile fields and user metadata never grant admin access.</p><Link className="button button-small" to="/admin">Open admin console <ArrowUpRight size={16}/></Link></section>}
-   <div className="profile-actions"><button className="button" disabled={busy}>{busy?'Saving…':'Save profile'} <ArrowUpRight/></button><button className="subtle-button profile-logout" type="button" disabled={signingOut} onClick={()=>void handleSignOut()}><LogOut size={18}/>{signingOut?'Logging out…':'Log out'}</button></div>{message&&<div className="inline-message" role="status">{message}</div>}{logoutError&&<div className="logout-error" role="alert">{logoutError}</div>}
-  </form>
-  <section className="dashboard-list profile-shortcuts"><h2>Your ECHO spaces</h2><div className="profile-role-links">{hasStudent&&<Link to="/app/orders"><BookOpen/><span><b>Student / customer</b><small>My orders, active requests and order history</small></span><ArrowUpRight/></Link>}{hasWriter&&<Link to="/app/writer"><UserRound/><span><b>Manual writer</b><small>Offers, assignments, work status and earnings</small></span><ArrowUpRight/></Link>}{hasRunner&&<Link to="/app/runner"><Truck/><span><b>ECHO runner</b><small>Assigned handovers and delivery tasks</small></span><ArrowUpRight/></Link>}{isAdmin&&<Link to="/admin"><ShieldCheck/><span><b>Admin</b><small>Applications, orders, catalogue and platform operations</small></span><ArrowUpRight/></Link>}</div><p>Only account data available in the connected system is shown. Worker payout history is available in Writer and Runner dashboards. Customer payments use verified Razorpay checkout when server credentials are configured.</p></section>
- </div>;
+export function RunnerWorkspace() {
+  const { user, refreshRoles } = useAuth();
+  const [application, setApplication] = useState<any>(null);
+  const [latestDecision, setLatestDecision] = useState<any>(null);
+  const [latestOpEvent, setLatestOpEvent] = useState<any>(null);
+  const [tasks, setTasks] = useState<any[]>([]);
+  const [verifiedStages, setVerifiedStages] = useState<Record<string, string[]>>({});
+  const [availableJobs, setAvailableJobs] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [claiming, setClaiming] = useState<string | null>(null);
+  const [claimedConfirmation, setClaimedConfirmation] = useState<any>(null);
+  const [deliveryCompletedReceipt, setDeliveryCompletedReceipt] = useState<any>(null);
+  const [availabilityBusy, setAvailabilityBusy] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [message, setMessage] = useState('');
+  const [code, setCode] = useState<Record<string, string>>({});
+  const [codes, setCodes] = useState<Record<string, string>>({});
+
+  const load = useCallback(async () => {
+    if (!supabase || !user) return;
+    const [appRes, notifRes] = await Promise.all([
+      supabase
+        .from('delivery_partner_applications')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(20),
+      supabase.rpc('my_marketplace_notifications'),
+    ]);
+
+    if (appRes.error) {
+      setLoadError(`Runner application could not be loaded: ${appRes.error.message}`);
+      return;
+    }
+    const runnerApps = appRes.data ?? [];
+    const activeApp = pickPreferredRunnerApplication(runnerApps);
+    setApplication(activeApp);
+    setNotifications(notifRes.error ? [] : notifRes.data ?? []);
+    setLoadError('');
+
+    if (activeApp?.id) {
+      const [revRes, opRes] = await Promise.all([
+        supabase
+          .from('application_review_events')
+          .select('previous_status,new_status,reason,created_at')
+          .eq('application_id', activeApp.id)
+          .order('created_at', { ascending: false })
+          .limit(1),
+        supabase
+          .from('runner_operational_events')
+          .select('previous_status,new_status,reason,created_at')
+          .eq('runner_id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(1),
+      ]);
+      setLatestDecision(revRes.data?.[0] ?? null);
+      setLatestOpEvent(opRes.data?.[0] ?? null);
+    }
+
+    if (isRunnerActiveOperational(activeApp)) {
+      void refreshRoles();
+      const [t, j] = await Promise.all([
+        supabase
+          .from('runner_tasks')
+          .select('id,order_id,stage,status,assigned_at,completed_at,orders(id,status,pickup_location,deadline_at,page_count,runner_fee_paise)')
+          .eq('runner_id', user.id)
+          .order('assigned_at', { ascending: false }),
+        supabase.rpc('runner_available_jobs'),
+      ]);
+
+      if (t.error || j.error) {
+        setLoadError(`Runner work could not be loaded: ${t.error?.message || j.error?.message}`);
+        return;
+      }
+
+      setTasks(t.data ?? []);
+      setAvailableJobs(j.data ?? []);
+
+      const ids = [...new Set((t.data ?? []).map((task: any) => task.order_id))];
+      const handovers = ids.length
+        ? await supabase.from('handover_events').select('order_id,stage').in('order_id', ids)
+        : { data: [], error: null };
+
+      if (handovers.error) {
+        setLoadError(`Handover history could not be loaded: ${handovers.error.message}`);
+        return;
+      }
+      setVerifiedStages(
+        (handovers.data ?? []).reduce((map: any, event: any) => ({ ...map, [event.order_id]: [...(map[event.order_id] || []), event.stage] }), {}),
+      );
+    } else {
+      setTasks([]);
+      setAvailableJobs([]);
+      setVerifiedStages({});
+    }
+  }, [user?.id, refreshRoles]);
+
+  useEffect(() => {
+    void load();
+    const refresh = window.setInterval(() => void load(), 30000);
+    if (!supabase || !user?.id) return () => window.clearInterval(refresh);
+    const client = supabase;
+    const channel = client
+      .channel(`runner-workspace-${user.id}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'delivery_partner_applications', filter: `user_id=eq.${user.id}` }, () => void load())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'application_review_events', filter: `user_id=eq.${user.id}` }, () => void load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'runner_job_offers' }, () => void load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'runner_tasks', filter: `runner_id=eq.${user.id}` }, () => void load())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'marketplace_notifications', filter: `user_id=eq.${user.id}` }, () => void load())
+      .subscribe();
+    return () => {
+      window.clearInterval(refresh);
+      void client.removeChannel(channel);
+    };
+  }, [load, user?.id]);
+
+  const toggleAvailability = async () => {
+    if (!supabase || !application || !isRunnerActiveOperational(application)) return;
+    setAvailabilityBusy(true);
+    setMessage('');
+    const { data, error } = await supabase.rpc('runner_set_availability', { p_available: !application.is_available });
+    setAvailabilityBusy(false);
+    if (error) {
+      setMessage(`Availability was not changed: ${error.message}`);
+      return;
+    }
+    setApplication((current: any) => ({ ...current, is_available: data }));
+    await load();
+  };
+
+  const claim = async (job: any) => {
+    if (!supabase) return;
+    setClaiming(job.offer_id);
+    setMessage('');
+    const { data, error } = await supabase.rpc('runner_claim_job', { p_offer_id: job.offer_id });
+    setClaiming(null);
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
+    setClaimedConfirmation({
+      orderId: data || job.order_id,
+      phase: job.job_phase || 'first_pickup',
+      pickupLocation: job.pickup_location,
+      writerLocation: job.writer_location,
+      claimedAt: new Date().toISOString(),
+    });
+    setMessage('Task accepted and assigned to your account.');
+    void load();
+  };
+
+  const run = async (task: any, action: 'create' | 'verify') => {
+    if (!supabase) return;
+    if (action === 'create') {
+      const { data, error } = await supabase.rpc('create_handover_code', { p_order_id: task.order_id, p_stage: task.stage });
+      if (!error && data) setCodes(c => ({ ...c, [task.id]: data }));
+      setMessage(error?.message || 'Share the QR or one-time code with the other participant.');
+      return;
+    }
+    const { data, error } = await supabase.rpc('verify_handover_code', {
+      p_order_id: task.order_id,
+      p_stage: task.stage,
+      p_code: code[task.id] || '',
+    });
+    setMessage(error?.message || (data ? 'Handover verified on the server.' : 'That code did not match. Check it and try again.'));
+    if (data) {
+      if (task.stage === 'runner_to_customer') {
+        setDeliveryCompletedReceipt({
+          orderId: task.order_id,
+          completedAt: new Date().toISOString(),
+          feePaise: Number(task.orders?.runner_fee_paise || 0),
+        });
+      }
+      void load();
+    }
+  };
+
+  const markRead = async (id: string) => {
+    if (!supabase) return;
+    await supabase.rpc('mark_marketplace_notification_read', { p_notification_id: id });
+    setNotifications(prev => prev.map(n => (n.notification_id === id ? { ...n, read_at: new Date().toISOString() } : n)));
+  };
+
+  const canWork = isRunnerActiveOperational(application);
+  const pending = isRunnerPendingStatus(application?.status);
+  const rejected = application?.status === 'rejected';
+  const changesRequested = application?.status === 'changes_requested';
+  const suspended = application?.operational_status === 'suspended';
+
+  const activeTasks = tasks.filter(task => {
+    if (task.status === 'completed' || task.status === 'cancelled') return false;
+    const verified = verifiedStages[task.order_id] || [];
+    const next = stages.find(stage => !verified.includes(stage));
+    if (task.stage !== next) return false;
+    if (task.stage === 'writer_to_runner') return task.orders?.status === 'ready_for_collection';
+    if (task.stage === 'runner_to_customer') return verified.includes('writer_to_runner') && ['out_for_delivery', 'ready_for_collection'].includes(task.orders?.status);
+    return true;
+  });
+
+  const pickupHistory = tasks.filter(t => t.status === 'completed' && ['customer_to_runner', 'writer_to_runner'].includes(t.stage));
+  const deliveryHistory = tasks.filter(t => t.status === 'completed' && ['runner_to_writer', 'runner_to_customer'].includes(t.stage));
+
+  return (
+    <div className="section-wrap dashboard-wrap">
+      <div className="eyebrow">DELIVERY WORKSPACE / {user?.email}</div>
+      <div className="dash-heading">
+        <div>
+          <h1>Runner<br /><span>workspace.</span></h1>
+          <p>
+            Application status: <b>{application?.status ? String(application.status).replaceAll('_', ' ') : 'not submitted'}</b> · Operational:{' '}
+            <b>{application?.operational_status || 'pending'}</b>
+          </p>
+        </div>
+        <Truck />
+      </div>
+
+      {loadError && (
+        <div className="inline-message" role="alert">
+          {loadError} <button className="subtle-button" type="button" onClick={() => void load()}>Retry</button>
+        </div>
+      )}
+
+      {!canWork ? (
+        <>
+          <section className="dashboard-list">
+            <h2>
+              {suspended
+                ? 'Runner account suspended'
+                : rejected
+                  ? 'Application not approved'
+                  : changesRequested
+                    ? 'Changes requested'
+                    : pending
+                      ? 'Application under review'
+                      : 'Runner onboarding'}
+            </h2>
+            {suspended ? (
+              <>
+                <p>Task acceptance and availability are disabled while this Runner account is suspended. Contact ECHO Admin for details.</p>
+                {latestOpEvent?.reason && <p><b>Suspension reason:</b> {latestOpEvent.reason}</p>}
+              </>
+            ) : rejected ? (
+              <>
+                <p>Your ECHO SCRIBE Runner application was not approved.</p>
+                {latestDecision?.reason && <p><b>Admin reason:</b> {latestDecision.reason}</p>}
+                <Link className="subtle-button" to="/how-it-works">Contact support / guidelines <ArrowUpRight /></Link>
+              </>
+            ) : changesRequested ? (
+              <>
+                <p>Admin requested corrections to your application before approval.</p>
+                {latestDecision?.reason && <p><b>Requested changes:</b> {latestDecision.reason}</p>}
+                <Link className="button" to={`/join/delivery-partner?edit=${application.id}`}>Update application <ArrowUpRight /></Link>
+              </>
+            ) : pending ? (
+              <>
+                <div className="confirmation-banner">
+                  <p><strong>Your application is under review. You cannot accept orders yet.</strong></p>
+                  <p>Admin approval is required before your Runner dashboard activates and tasks become available.</p>
+                </div>
+                <div className="runner-disabled-toggle">
+                  <button className="subtle-button" type="button" disabled aria-disabled="true">
+                    Availability toggle disabled until approval
+                  </button>
+                </div>
+                <Link className="text-link" to={`/app/application/${application.id}`}>View application confirmation <ArrowUpRight /></Link>
+              </>
+            ) : application?.operational_status === 'inactive' && application?.status === 'approved' ? (
+              <p>Your Runner account is currently set to inactive by Admin. Task acceptance is disabled until reactivated.</p>
+            ) : (
+              <>
+                <p>You have not applied to be an ECHO Runner yet.</p>
+                <Link className="button" to="/join/delivery-partner">Apply as a delivery partner <ArrowUpRight /></Link>
+              </>
+            )}
+          </section>
+
+          {notifications.length > 0 && (
+            <section className="dashboard-list">
+              <div className="list-heading"><h2>Notifications</h2><span className="pill">{notifications.length}</span></div>
+              {notifications.map(n => (
+                <article className="activity-row" key={n.notification_id}>
+                  <div>
+                    <b>{n.title}</b>
+                    <small>{n.body}</small>
+                    <small>{new Date(n.created_at).toLocaleString('en-IN')}</small>
+                  </div>
+                </article>
+              ))}
+            </section>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="confirmation-banner confirmation-approved">
+            <p><strong>Congratulations! Your ECHO SCRIBE Runner application has been approved.</strong></p>
+            <p>Your account is now active. You can complete your profile, set your availability and start accepting eligible tasks.</p>
+          </div>
+
+          {claimedConfirmation && (
+            <section className="dashboard-list confirmation-summary" role="status">
+              <div className="eyebrow">RUNNER / TASK ACCEPTED</div>
+              <h2>Runner assignment confirmed</h2>
+              <p><b>Order reference ID:</b> <code>{claimedConfirmation.orderId}</code></p>
+              <p><b>Task phase:</b> {claimedConfirmation.phase === 'return_pickup' ? 'Return Pickup (Writer → Runner → Student)' : 'First Pickup (Student → Runner → Writer)'}</p>
+              <p><b>Location:</b> {claimedConfirmation.pickupLocation || 'Campus pickup'} · Writer: {claimedConfirmation.writerLocation || 'Campus'}</p>
+              <button className="subtle-button" type="button" onClick={() => setClaimedConfirmation(null)}>Dismiss</button>
+            </section>
+          )}
+
+          {deliveryCompletedReceipt && (
+            <section className="dashboard-list confirmation-summary" role="status">
+              <div className="eyebrow">DELIVERY / COMPLETED</div>
+              <h2>Delivery confirmation &amp; receipt</h2>
+              <p><b>Order reference ID:</b> <code>{deliveryCompletedReceipt.orderId}</code></p>
+              <p><b>Completed at:</b> {new Date(deliveryCompletedReceipt.completedAt).toLocaleString('en-IN')}</p>
+              <p><b>Delivery allocation:</b> {formatMoneyInr(deliveryCompletedReceipt.feePaise)} (recorded once payment is cleared)</p>
+              <button className="subtle-button" type="button" onClick={() => setDeliveryCompletedReceipt(null)}>Dismiss</button>
+            </section>
+          )}
+
+          <section className="dashboard-list runner-availability">
+            <div className="list-heading">
+              <div>
+                <h2>Runner availability</h2>
+                <p>Toggle whether you are available to accept eligible pickup and return tasks.</p>
+              </div>
+              <button className="button button-small" disabled={availabilityBusy} onClick={() => void toggleAvailability()}>
+                {availabilityBusy ? 'Saving…' : application.is_available ? 'Go unavailable' : 'Go available'}
+              </button>
+            </div>
+            <span className="status-tag">{application.is_available ? 'Available for tasks' : 'Currently unavailable'}</span>
+          </section>
+
+          <section className="dashboard-list">
+            <div className="list-heading">
+              <h2>Available Tasks</h2>
+              <span className="pill">{availableJobs.length} OPEN</span>
+            </div>
+            {!application.is_available && (
+              <div className="inline-message">
+                You are currently marked unavailable. Switch availability ON above to accept tasks.
+              </div>
+            )}
+            {availableJobs.length ? (
+              availableJobs.map((job: any) => (
+                <article className="activity-row runner-task" key={job.offer_id}>
+                  <div>
+                    <b>
+                      {job.job_phase === 'return_pickup'
+                        ? 'Return Pickup · Writer → Runner → Student'
+                        : job.job_phase === 'first_pickup'
+                          ? 'First Pickup · Student → Runner → Writer'
+                          : 'Full Delivery · Student → Writer → Student'}
+                    </b>
+                    <small>Order {job.order_id.slice(0, 8)} · {job.course_name} / {job.term_name} · {job.subject_name} · {job.page_count} pages</small>
+                    <small>Student pickup: {job.pickup_location || 'Campus'} · Writer: {job.writer_location || 'Campus'}</small>
+                    <small>Due {new Date(job.deadline_at).toLocaleString('en-IN')} · Delivery fee pool ₹{(Number(job.runner_fee_paise || 0) / 100).toFixed(2)}</small>
+                  </div>
+                  <button
+                    className="button button-small"
+                    disabled={!application.is_available || claiming === job.offer_id}
+                    onClick={() => void claim(job)}
+                  >
+                    {claiming === job.offer_id ? 'Accepting…' : 'Accept task'} <Check size={15} />
+                  </button>
+                </article>
+              ))
+            ) : (
+              <p>No eligible pickup or return tasks are available right now.</p>
+            )}
+          </section>
+
+          <section className="dashboard-list">
+            <div className="list-heading">
+              <h2>My Active Tasks</h2>
+              <span className="pill">{activeTasks.length} ACTIVE</span>
+            </div>
+            {activeTasks.length ? (
+              activeTasks.map(t => (
+                <article className="activity-row runner-task" key={t.id}>
+                  <div>
+                    <b>{stageLabels[t.stage]}</b>
+                    <small>Order {t.order_id.slice(0, 8)} · {t.orders?.pickup_location || 'Campus pickup'} · {t.orders?.status?.replaceAll('_', ' ')}</small>
+                  </div>
+                  <div className="handover-controls">
+                    <span className="status-tag">{t.status}</span>
+                    <button className="subtle-button" onClick={() => void run(t, 'create')}>Generate QR + code</button>
+                    {codes[t.id] && (
+                      <div className="handover-qr">
+                        <QRCodeSVG value={`${location.origin}/app/handover?order=${t.order_id}&stage=${t.stage}&code=${codes[t.id]}`} size={152} />
+                        <code>{codes[t.id]}</code>
+                      </div>
+                    )}
+                    <input
+                      aria-label="Handover code"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={code[t.id] || ''}
+                      onChange={e => setCode(c => ({ ...c, [t.id]: e.target.value }))}
+                    />
+                    <button className="subtle-button" onClick={() => void run(t, 'verify')}>Verify handover</button>
+                  </div>
+                </article>
+              ))
+            ) : (
+              <p>No active handover tasks right now.</p>
+            )}
+          </section>
+
+          <section className="dashboard-list">
+            <div className="list-heading">
+              <h2>Pickup History</h2>
+              <span className="pill">{pickupHistory.length}</span>
+            </div>
+            {pickupHistory.length ? (
+              pickupHistory.map(t => (
+                <article className="activity-row" key={t.id}>
+                  <div>
+                    <b>{stageLabels[t.stage]} · Order {t.order_id.slice(0, 8)}</b>
+                    <small>{t.orders?.pickup_location || 'Campus'} · completed {t.completed_at ? new Date(t.completed_at).toLocaleString('en-IN') : '—'}</small>
+                  </div>
+                  <span className="status-tag">COMPLETED</span>
+                </article>
+              ))
+            ) : (
+              <p>No completed pickups yet.</p>
+            )}
+          </section>
+
+          <section className="dashboard-list">
+            <div className="list-heading">
+              <h2>Delivery History</h2>
+              <span className="pill">{deliveryHistory.length}</span>
+            </div>
+            {deliveryHistory.length ? (
+              deliveryHistory.map(t => (
+                <article className="activity-row" key={t.id}>
+                  <div>
+                    <b>{stageLabels[t.stage]} · Order {t.order_id.slice(0, 8)}</b>
+                    <small>{t.orders?.pickup_location || 'Campus'} · completed {t.completed_at ? new Date(t.completed_at).toLocaleString('en-IN') : '—'}</small>
+                  </div>
+                  <span className="status-tag">COMPLETED</span>
+                </article>
+              ))
+            ) : (
+              <p>No completed deliveries yet.</p>
+            )}
+          </section>
+
+          <PayoutPanel userId={user ? user.id : ''} role="runner" />
+
+          <section className="dashboard-list">
+            <div className="list-heading">
+              <h2>Notifications</h2>
+              <span className="pill">{notifications.filter(n => !n.read_at).length} UNREAD</span>
+            </div>
+            {notifications.length ? (
+              notifications.map(n => (
+                <article className="activity-row" key={n.notification_id}>
+                  <div>
+                    <b><Bell size={14} /> {n.title}</b>
+                    <small>{n.body}</small>
+                    <small>{new Date(n.created_at).toLocaleString('en-IN')}</small>
+                  </div>
+                  {!n.read_at ? (
+                    <button className="subtle-button" type="button" onClick={() => void markRead(n.notification_id)}>Mark read</button>
+                  ) : (
+                    <span className="status-tag">READ</span>
+                  )}
+                </article>
+              ))
+            ) : (
+              <p>No notifications yet.</p>
+            )}
+          </section>
+        </>
+      )}
+
+      {message && <div className="inline-message" role="status">{message}</div>}
+    </div>
+  );
 }
 
-function ProfileValue({label,value}:{label:string;value:any}){return <div className="profile-value"><small>{label}</small><b>{value===null||value===undefined||value===''?'Not added':String(value)}</b></div>}
+export function HandoverVerifyPage() {
+  const [params] = useSearchParams();
+  const order = params.get('order') || '';
+  const stage = params.get('stage') || '';
+  const code = params.get('code') || '';
+  const [message, setMessage] = useState('');
+  const [done, setDone] = useState(false);
 
-export function CustomerOrders(){
- const {user}=useAuth();const [orders,setOrders]=useState<any[]>([]);const [payments,setPayments]=useState<Record<string,any[]>>({});const [codCollections,setCodCollections]=useState<Record<string,any[]>>({});const [writerQuotes,setWriterQuotes]=useState<Record<string,any[]>>({});const [quoteLoading,setQuoteLoading]=useState<string|null>(null);const [message,setMessage]=useState('');
- const load=async()=>{if(!supabase||!user)return;const {data,error}=await supabase.from('orders').select('id,status,page_count,deadline_at,final_quote,total_amount_paise,service_subtotal_paise,platform_commission_paise,runner_fee_paise,writer_earning_paise,advance_percent,commercial_terms_snapshot,payment_mode,cod_approved,financially_cleared_at,created_at,pickup_location').eq('customer_id',user.id).order('created_at',{ascending:false});if(error){setMessage('Could not load order payment information. Refresh and try again.');return;}const rows=data??[];setOrders(rows);const ids=rows.map(o=>o.id);if(!ids.length){setPayments({});setCodCollections({});setWriterQuotes({});return;}const [p,c]=await Promise.all([supabase.from('payments').select('id,order_id,payment_type,amount_paise,currency,status,payment_method,receipt,razorpay_payment_id,captured_at,created_at').in('order_id',ids).order('created_at',{ascending:false}),supabase.from('cod_collections').select('id,order_id,amount_paise,method,collected_at').in('order_id',ids)]);setPayments((p.data??[]).reduce((a:any,x:any)=>({...a,[x.order_id]:[...(a[x.order_id]??[]),x]}),{}));setCodCollections((c.data??[]).reduce((a:any,x:any)=>({...a,[x.order_id]:[...(a[x.order_id]??[]),x]}),{}));const quoteRows=await Promise.all(rows.filter(o=>['submitted','quoted','quote_confirmed','matching','assigned','in_progress','ready_for_collection','out_for_delivery'].includes(o.status)).map(async o=>{const result=await supabase!.rpc('customer_order_quotes',{p_order_id:o.id});return [o.id,result.error?[]:result.data??[]] as const;}));setWriterQuotes(Object.fromEntries(quoteRows));};
- useEffect(()=>{void load();const refresh=window.setInterval(()=>void load(),30000);return()=>window.clearInterval(refresh);},[user]);
- const confirm=async(id:string)=>{if(!supabase)return;const {error}=await supabase.rpc('confirm_order_quote',{p_order_id:id});setMessage(error?.message||'Quote confirmed. You can now choose an available payment option.');if(!error)void load();};
- const selectWriter=async(orderId:string,quoteId:string)=>{if(!supabase)return;setQuoteLoading(quoteId);setMessage('');const {error}=await supabase.rpc('customer_select_writer_quote',{p_quote_id:quoteId});setQuoteLoading(null);setMessage(error?.message||'Writer selected. Review the confirmed price and payment options below.');if(!error){setWriterQuotes(q=>({...q,[orderId]:(q[orderId]||[]).filter(item=>item.quote_id===quoteId)}));void load();}};
- const money=(paise:number)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format((paise||0)/100);
- return <div className="section-wrap dashboard-wrap"><div className="eyebrow">CUSTOMER / REQUESTS & PAYMENTS</div><div className="dash-heading"><div><h1>Your<br/><span>requests.</span></h1><p>Review a confirmed quote, pay online, and track verified payments and the final handover.</p><Link className="button button-small" to="/app/orders/new">New request <ArrowUpRight/></Link></div><BookOpen/></div><section className="dashboard-list">{orders.length?orders.map(o=>{const orderPayments=payments[o.id]??[];const captured=orderPayments.filter(p=>p.status==='captured').reduce((sum,p)=>sum+Number(p.amount_paise),0);const codPaid=(codCollections[o.id]??[]).reduce((sum,p)=>sum+Number(p.amount_paise),0);const total=Number(o.total_amount_paise??Math.round(Number(o.final_quote||0)*100));const due=Math.max(total-captured-codPaid,0);return <article className="activity-row payment-order-card" key={o.id}><div><b>Order {o.id.slice(0,8)}</b><small>{o.page_count} pages · {o.status.replaceAll('_',' ')} · due {new Date(o.deadline_at).toLocaleString()}</small></div>{Number(o.service_subtotal_paise)>0&&<div className="customer-price-breakdown"><span>Service subtotal <b>{money(Number(o.service_subtotal_paise))}</b></span><span>Delivery <b>{money(Number(o.runner_fee_paise||0))}</b></span><span>Total <b>{money(total)}</b></span></div>}{['submitted','quoted','quote_confirmed','matching','assigned','in_progress','ready_for_collection','out_for_delivery'].includes(o.status)&&(writerQuotes[o.id]?.length??0)>0&&<div className="writer-quote-list"><b>Quotes from writers</b>{writerQuotes[o.id].map((q:any)=><article className="writer-quote-option" key={q.quote_id}><div><strong>{q.writer_name}</strong><small>{q.writer_college||'Campus writer'} · {q.expected_completion_hours} hours · {money(q.quote_paise)} + delivery</small></div>{q.status==='selected'&&<span className='pill'>Selected writer</span>}{o.status==='submitted'&&q.status==='pending'&&<button className="button button-small" disabled={quoteLoading===q.quote_id} onClick={()=>void selectWriter(o.id,q.quote_id)}>{quoteLoading===q.quote_id?'Selecting…':'Select writer'} <Check size={15}/></button>}</article>)}</div>}{o.status==='quoted'&&<div className="payment-actions"><div><b>Order total: {money(total)}</b></div><button className="subtle-button" onClick={()=>void confirm(o.id)}>Confirm quote</button></div>}{['quote_confirmed','matching','assigned','in_progress'].includes(o.status)&&due>0&&<div className="payment-actions"><b>Order total {money(total)} · paid {money(captured+codPaid)} · due {money(due)}</b>{o.payment_mode==='cod'&&o.cod_approved?<RazorpayCheckout order={o} paymentType="cod_advance" onResult={text=>{setMessage(text);void load();}}/>:<><RazorpayCheckout order={o} paymentType="advance" onResult={text=>{setMessage(text);void load();}}/><RazorpayCheckout order={o} paymentType="full" onResult={text=>{setMessage(text);void load();}}/></>}</div>}{['ready_for_collection','out_for_delivery'].includes(o.status)&&due>0&&o.payment_mode!=='cod'&&<div className="payment-actions"><b>Remaining payable {money(due)}</b><RazorpayCheckout order={o} paymentType="balance" onResult={text=>{setMessage(text);void load();}}/></div>}{o.payment_mode==='cod'&&o.cod_approved&&<p className="payment-note">Approved pay on delivery · online advance {money(captured)} · COD collected {money(codPaid)} · remaining {money(due)}. COD is marked collected only by an Admin after the actual collection.</p>}{orderPayments.length>0&&<div className="payment-history"><b>Payment history</b>{orderPayments.map(p=><div className='customer-receipt-row' key={p.id}><small>{p.payment_type.replaceAll('_',' ')} · {money(p.amount_paise)} · {p.status.replaceAll('_',' ')}{p.payment_method?` · ${p.payment_method}`:''}{p.captured_at?` · ${new Date(p.captured_at).toLocaleString()}`:''}</small>{p.status==='captured'&&<button className='subtle-button' onClick={()=>openPaymentReceipt(p,{full_name:user?.user_metadata?.full_name||user?.user_metadata?.name,email:user?.email,phone:user?.user_metadata?.phone},{...o,total_amount_paise:total,paid_amount_paise:captured+codPaid,balance_paise:due})}><ReceiptText size={15}/>View / print receipt</button>}</div>)}</div>}{(codCollections[o.id]??[]).length>0&&<div className="payment-history"><b>COD collection record</b>{codCollections[o.id].map(c=><small key={c.id}>{money(c.amount_paise)} · {c.method} · confirmed {new Date(c.collected_at).toLocaleString()}</small>)}</div>}<HandoverTimeline orderId={o.id}/></article>;}):<div className="empty-state"><h3>No requests yet</h3><Link className="button" to="/app/orders/new">Create a request <ArrowUpRight/></Link></div>}</section>{message&&<div className="inline-message" role="status">{message}</div>}</div>}
-function HandoverTimeline({orderId}:{orderId:string}){const [verified,setVerified]=useState<string[]>([]);useEffect(()=>{if(!supabase)return;supabase.from('handover_events').select('stage').eq('order_id',orderId).then(({data})=>setVerified((data??[]).map(x=>x.stage)));},[orderId]);return <div className="handover-timeline">{stages.map(stage=><span className={verified.includes(stage)?'verified':''} key={stage}><i>{verified.includes(stage)?'✓':'·'}</i>{stageLabels[stage]}</span>)}</div>}
+  const verify = async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase.rpc('verify_handover_code', { p_order_id: order, p_stage: stage, p_code: code });
+    setDone(Boolean(data));
+    setMessage(error?.message || (data ? 'Handover verified and recorded securely.' : 'The code is invalid or expired. Ask the sender for a new handover code.'));
+  };
+
+  return (
+    <div className="section-wrap page-frame">
+      <div className="eyebrow">ECHO HANDOVER / VERIFIED STEP</div>
+      <h1>Confirm this<br /><span>handover.</span></h1>
+      <p className="page-intro">{stageLabels[stage] || 'Campus handover'}</p>
+      <section className="dashboard-list">
+        <p>The one-time code expires after 10 minutes. Sign in as a participant in this order before confirming.</p>
+        <button className="button" disabled={!order || !code || done} onClick={() => void verify()}>
+          {done ? 'Handover recorded' : 'Verify handover'} <Check />
+        </button>
+        {message && <div className="inline-message" role="status">{message}</div>}
+      </section>
+    </div>
+  );
+}
+
+export function AdminWorkspace() {
+  const [allWriters, setAllWriters] = useState<any[]>([]);
+  const [allRunners, setAllRunners] = useState<any[]>([]);
+  const [runnerHistory, setRunnerHistory] = useState<any[]>([]);
+  const [orders, setOrders] = useState<any[]>([]);
+  const [payments, setPayments] = useState<any[]>([]);
+  const [payerProfiles, setPayerProfiles] = useState<Record<string, any>>({});
+  const [orderPaidTotals, setOrderPaidTotals] = useState<Record<string, number>>({});
+  const [paymentError, setPaymentError] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState('');
+  const [quotes, setQuotes] = useState<Record<string, string>>({});
+  const [offers, setOffers] = useState<Record<string, string>>({});
+  const [runnerIds, setRunnerIds] = useState<Record<string, string>>({});
+  const [orderStatusFilter, setOrderStatusFilter] = useState('all');
+  const [orderPage, setOrderPage] = useState(1);
+  const [ruleRows, setRuleRows] = useState<any[]>([]);
+  const [orderOffers, setOrderOffers] = useState<any[]>([]);
+  const [runnerJobs, setRunnerJobs] = useState<any[]>([]);
+  const [runnerTasks, setRunnerTasks] = useState<any[]>([]);
+  const [handovers, setHandovers] = useState<any[]>([]);
+  const [cancellationRequests, setCancellationRequests] = useState<any[]>([]);
+  const [timeline, setTimeline] = useState<any[]>([]);
+
+  const load = useCallback(async () => {
+    if (!supabase) return;
+    setLoading(true);
+    setLoadError('');
+    const [wAll, rAll, o, rHistory, p, fo, rj, rt, he, cr, paid] = await Promise.all([
+      supabase.from('writer_applications').select('*').order('created_at', { ascending: false }).limit(500),
+      supabase.from('delivery_partner_applications').select('*').order('created_at', { ascending: false }).limit(500),
+      supabase.from('orders').select('id,status,page_count,deadline_at,final_quote,total_amount_paise,payment_mode,cod_approved,customer_id,created_at,pickup_location').order('created_at', { ascending: false }).limit(500),
+      supabase.from('application_review_events').select('id,application_id,previous_status,new_status,reason,created_at,admin_id').order('created_at', { ascending: false }).limit(500),
+      supabase.from('pricing_rules').select('*').order('rule_key'),
+      supabase.from('order_offers').select('id,order_id,expires_at,status').in('status', ['offered', 'expired']).order('expires_at').limit(100),
+      supabase.from('runner_job_offers').select('id,order_id,runner_id,job_phase,status,created_at,claimed_at').order('created_at', { ascending: false }).limit(300),
+      supabase.from('runner_tasks').select('id,order_id,runner_id,stage,status,assigned_at,completed_at').order('assigned_at', { ascending: false }).limit(500),
+      supabase.from('handover_events').select('id,order_id,stage,actor_id,verification_method,verified_at').order('verified_at', { ascending: false }).limit(300),
+      supabase.from('cancellation_requests').select('id,order_id,reason,requested_at,status').eq('status', 'requested').order('requested_at').limit(50),
+      supabase.from('payments').select('id,order_id,customer_id,payment_type,amount_paise,currency,status,payment_method,receipt,razorpay_payment_id,captured_at,created_at').order('created_at', { ascending: false }).limit(100),
+    ]);
+
+    const failures = [wAll, rAll, o, rHistory, p, fo, rj, rt, he, cr, paid].filter(x => x.error);
+    if (failures.length) {
+      setLoadError(`Admin records could not all be loaded: ${failures.map(x => x.error?.message || 'Unknown query error').slice(0, 3).join(' · ')}`);
+    }
+
+    setAllWriters(wAll.data ?? []);
+    setAllRunners(rAll.data ?? []);
+    setOrders(o.data ?? []);
+    setRunnerHistory(rHistory.data ?? []);
+    setRuleRows(p.data ?? []);
+    setOrderOffers(fo.data ?? []);
+    setRunnerJobs(rj.data ?? []);
+    setRunnerTasks(rt.data ?? []);
+    setHandovers(he.data ?? []);
+    setCancellationRequests(cr.data ?? []);
+    setPayments(paid.data ?? []);
+
+    const customerIds = [...new Set([...(paid.data ?? []), ...(o.data ?? [])].map((x: any) => x.customer_id).filter(Boolean))];
+    const orderIds = (o.data ?? []).map((x: any) => x.id);
+
+    const [profiles, cod, orderPayments, events] = await Promise.all([
+      customerIds.length ? supabase.from('profiles').select('id,full_name,phone').in('id', customerIds) : Promise.resolve({ data: [], error: null }),
+      orderIds.length ? supabase.from('cod_collections').select('order_id,amount_paise').in('order_id', orderIds) : Promise.resolve({ data: [], error: null }),
+      orderIds.length ? supabase.from('payments').select('order_id,amount_paise,status').in('order_id', orderIds) : Promise.resolve({ data: [], error: null }),
+      orderIds.length
+        ? supabase.from('marketplace_order_events').select('id,order_id,actor_id,event_type,event_details,created_at').in('order_id', orderIds).order('created_at', { ascending: false }).limit(500)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+
+    const secondaryErrors = [profiles.error, cod.error, orderPayments.error, events.error].filter(Boolean);
+    if (secondaryErrors.length) {
+      setLoadError(`Admin details could not all be loaded: ${secondaryErrors.map((x: any) => x.message).slice(0, 3).join(' · ')}`);
+    }
+
+    setPaymentError(paid.error || profiles.error || cod.error || orderPayments.error ? 'Payment or payer details could not be loaded. Check administrator access and refresh.' : '');
+    setPayerProfiles((profiles.data ?? []).reduce((map: any, profile: any) => ({ ...map, [profile.id]: profile }), {}));
+
+    const paidTotals: Record<string, number> = {};
+    (orderPayments.data ?? [])
+      .filter((x: any) => x.status === 'captured')
+      .forEach((x: any) => { paidTotals[x.order_id] = (paidTotals[x.order_id] ?? 0) + Number(x.amount_paise || 0); });
+    (cod.data ?? []).forEach((x: any) => { paidTotals[x.order_id] = (paidTotals[x.order_id] ?? 0) + Number(x.amount_paise || 0); });
+    setOrderPaidTotals(paidTotals);
+    setTimeline(events.data ?? []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void load();
+    if (!supabase) return;
+    const client = supabase;
+    const channel = client
+      .channel('admin-marketplace-dashboard')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'delivery_partner_applications' }, () => void load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'writer_applications' }, () => void load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => void load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'runner_job_offers' }, () => void load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'runner_tasks' }, () => void load())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'handover_events' }, () => void load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, () => void load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cancellation_requests' }, () => void load())
+      .subscribe();
+    const poll = window.setInterval(() => void load(), 30000);
+    return () => {
+      window.clearInterval(poll);
+      void client.removeChannel(channel);
+    };
+  }, [load]);
+
+  const quote = async (id: string) => {
+    if (!supabase) return;
+    const { error } = await supabase.rpc('admin_quote_order', { p_order_id: id, p_quote: Number(quotes[id]) });
+    setMessage(error?.message || 'Quote saved. The customer can review and confirm it before work begins.');
+    if (!error) void load();
+  };
+
+  const offer = async (id: string) => {
+    if (!supabase) return;
+    const { data, error } = await supabase.rpc('admin_offer_order', {
+      p_order_id: id,
+      p_writer_id: offers[id],
+      p_expires_at: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+    });
+    setMessage(error?.message || `Offer ${String(data).slice(0, 8)} sent.`);
+    if (!error) void load();
+  };
+
+  const assignRunner = async (id: string, stage: string) => {
+    if (!supabase) return;
+    const { error } = await supabase.rpc('admin_assign_runner', { p_order_id: id, p_runner_id: runnerIds[id], p_stage: stage });
+    setMessage(error?.message || `${stageLabels[stage]} task assigned.`);
+    if (!error) void load();
+  };
+
+  const markDisputed = async (id: string) => {
+    if (!supabase) return;
+    const reason = window.prompt('Enter dispute reason:');
+    if (!reason || !reason.trim()) return;
+    const { error } = await supabase.rpc('admin_set_order_disputed', { p_order_id: id, p_reason: reason.trim() });
+    setMessage(error?.message || 'Order marked as disputed.');
+    if (!error) void load();
+  };
+
+  const setRunnerStatus = async (userId: string, status: 'active' | 'suspended') => {
+    if (!supabase) return;
+    const reason = status === 'suspended' ? window.prompt('Reason for suspending this runner?') : '';
+    if (status === 'suspended' && reason === null) return;
+    const { error } = await supabase.rpc('admin_set_runner_operational_status', {
+      p_runner_id: userId,
+      p_status: status,
+      p_reason: reason || null,
+    });
+    setMessage(error?.message || `Runner marked ${status}.`);
+    if (!error) void load();
+  };
+
+  const saveRule = async (r: any) => {
+    if (!supabase) return;
+    const { error } = await supabase
+      .from('pricing_rules')
+      .update({ amount_per_page: r.amount_per_page, min_percent: r.min_percent, max_percent: r.max_percent, active: r.active })
+      .eq('rule_key', r.rule_key);
+    setMessage(error?.message || 'Pricing rule saved.');
+  };
+
+  const approvedWriters = latestApplicationsByUser(allWriters.filter(x => x.status === 'approved'));
+  const approvedRunners = latestApplicationsByUser(allRunners.filter(x => x.status === 'approved'));
+  const pendingReviewCount =
+    allWriters.filter(x => ['pending_verification', 'pending_review'].includes(x.status)).length +
+    allRunners.filter(x => isRunnerPendingStatus(x.status)).length;
+
+  const activeOrders = orders.filter(o => !['completed', 'cancelled', 'expired'].includes(o.status)).length;
+  const completedOrders = orders.filter(o => o.status === 'completed').length;
+  const now = Date.now();
+  const urgentOrders = orders.filter(o => !['completed', 'cancelled', 'expired'].includes(o.status) && new Date(o.deadline_at).getTime() < now);
+  const urgentOffers = orderOffers.filter(o => o.status === 'expired' || new Date(o.expires_at).getTime() <= now + 24 * 60 * 60 * 1000);
+
+  const filteredOrders = useMemo(
+    () => (orderStatusFilter === 'all' ? orders : orders.filter(o => o.status === orderStatusFilter)),
+    [orders, orderStatusFilter],
+  );
+  useEffect(() => { setOrderPage(1); }, [orderStatusFilter]);
+  const orderPageSize = 15;
+  const orderPages = Math.max(1, Math.ceil(filteredOrders.length / orderPageSize));
+  const currentOrderPage = Math.min(orderPage, orderPages);
+  const visibleOrders = filteredOrders.slice((currentOrderPage - 1) * orderPageSize, currentOrderPage * orderPageSize);
+
+  return (
+    <div className="section-wrap dashboard-wrap admin-workspace">
+      <div className="eyebrow">RESTRICTED / ADMIN</div>
+      <div className="dash-heading">
+        <div>
+          <h1>Admin<br /><span>console.</span></h1>
+          <p>Application review, quotes, dispatch, payments, and campus operations.</p>
+        </div>
+        <LockKeyhole />
+      </div>
+
+      {loadError && (
+        <div className="inline-message" role="alert">
+          {loadError} <button className="subtle-button" type="button" onClick={() => void load()}>Retry dashboard data</button>
+        </div>
+      )}
+
+      <Link className="text-link admin-profile-link" to="/app/profile">
+        Admin profile and account settings <ArrowUpRight size={16} />
+      </Link>
+
+      <section className="metric-grid admin-overview">
+        <article className="metric"><span>NEEDS REVIEW</span><b>{pendingReviewCount}</b></article>
+        <article className="metric"><span>OPEN ORDERS</span><b>{activeOrders}</b></article>
+        <article className="metric"><span>COMPLETED ORDERS</span><b>{completedOrders}</b></article>
+      </section>
+
+      <section className="dashboard-list admin-board-section">
+        <h2>Order status board</h2>
+        <p>Track every order stage at a glance. Swipe sideways to see all stages.</p>
+        <div className="order-board">
+          {orderBoardStages.map(group => {
+            const rows = orders.filter(o => group.statuses.some(status => status === o.status));
+            return (
+              <article className="order-board-column" key={group.title}>
+                <div className="order-board-head">
+                  <b>{group.title}</b>
+                  <span>{rows.length}</span>
+                </div>
+                {rows.length ? (
+                  rows.map(o => (
+                    <div className="order-board-card" key={o.id}>
+                      <b>Order {o.id.slice(0, 8)}</b>
+                      <small>{o.page_count} pages · due {new Date(o.deadline_at).toLocaleDateString('en-IN')}</small>
+                    </div>
+                  ))
+                ) : (
+                  <small className="order-board-empty">No orders</small>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="dashboard-list urgent-section">
+        <h2>Urgent tasks</h2>
+        {urgentOrders.length || urgentOffers.length || cancellationRequests.length ? (
+          <div className="urgent-list">
+            {urgentOrders.map(o => (
+              <article className="urgent-row" key={`late-${o.id}`}>
+                <span className="urgent-tag">Overdue</span>
+                <div>
+                  <b>Order {o.id.slice(0, 8)}</b>
+                  <small>Deadline passed · {o.status.replaceAll('_', ' ')}</small>
+                </div>
+              </article>
+            ))}
+            {urgentOffers.map(o => (
+              <article className="urgent-row" key={`offer-${o.id}`}>
+                <span className="urgent-tag">{o.status === 'expired' ? 'Expired offer' : 'Offer expiring'}</span>
+                <div>
+                  <b>Order {o.order_id.slice(0, 8)}</b>
+                  <small>Offer expiry · {new Date(o.expires_at).toLocaleString('en-IN')}</small>
+                </div>
+              </article>
+            ))}
+            {cancellationRequests.map(r => (
+              <article className="urgent-row" key={`cancel-${r.id}`}>
+                <span className="urgent-tag">Cancellation</span>
+                <div>
+                  <b>Order {r.order_id.slice(0, 8)}</b>
+                  <small>{r.reason} · requested {new Date(r.requested_at).toLocaleDateString('en-IN')}</small>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p>No urgent items right now.</p>
+        )}
+      </section>
+
+      <AdminRunnerApplicationsPanel
+        applications={allRunners}
+        reviewHistory={runnerHistory}
+        loading={loading}
+        error={loadError}
+        onRetry={() => void load()}
+        onChanged={() => void load()}
+        onMessage={setMessage}
+      />
+
+      <AdminWriterApplicationsPanel
+        applications={allWriters}
+        loading={loading}
+        error={loadError}
+        onRetry={() => void load()}
+        onChanged={() => void load()}
+        onMessage={setMessage}
+      />
+
+      <section className="dashboard-list admin-team-section">
+        <div className="admin-section-heading">
+          <div>
+            <span className="eyebrow">PEOPLE / APPROVED</span>
+            <h2>Campus team (Approved Writers &amp; Runners)</h2>
+          </div>
+          <span className="pill">{approvedWriters.length + approvedRunners.length} ACTIVE</span>
+        </div>
+        <div className="admin-team-list">
+          {[
+            ...approvedWriters.map((person: any) => ({ ...person, kind: 'writer' as const })),
+            ...approvedRunners.map((person: any) => ({ ...person, kind: 'runner' as const })),
+          ].map(person => (
+            <TeamMemberCard
+              key={`${person.kind}-${person.user_id}`}
+              person={person}
+              kind={person.kind}
+              onOperationalStatusChange={setRunnerStatus}
+            />
+          ))}
+          {approvedWriters.length + approvedRunners.length === 0 && <p className="admin-empty">No approved campus team members yet.</p>}
+        </div>
+      </section>
+
+      <AdminStudentsPanel />
+
+      <section className="dashboard-list">
+        <div className="admin-section-heading">
+          <div>
+            <span className="eyebrow">ORDERS / ALL STAGES</span>
+            <h2>Orders &amp; quotes ({orders.length})</h2>
+          </div>
+          <select aria-label="Filter orders by status" value={orderStatusFilter} onChange={e => setOrderStatusFilter(e.target.value)}>
+            <option value="all">All statuses ({orders.length})</option>
+            {['submitted', 'quoted', 'quote_confirmed', 'matching', 'assigned', 'in_progress', 'ready_for_collection', 'out_for_delivery', 'completed', 'cancellation_requested', 'disputed', 'cancelled', 'expired'].map(st => (
+              <option key={st} value={st}>{st.replaceAll('_', ' ')}</option>
+            ))}
+          </select>
+        </div>
+
+        {visibleOrders.length ? (
+          visibleOrders.map(o => (
+            <article className="activity-row admin-order-row" key={o.id}>
+              <div className="admin-order-summary">
+                <b>Order {o.id.slice(0, 8)} · {o.status.replaceAll('_', ' ')}</b>
+                <small>
+                  Customer {payerProfiles[o.customer_id]?.full_name || String(o.customer_id).slice(0, 8)} · {o.page_count} pages · due{' '}
+                  {new Date(o.deadline_at).toLocaleString('en-IN')}
+                  {o.final_quote ? ` · quote ₹${o.final_quote}` : ''}
+                  {orderPaidTotals[o.id] ? ` · paid ${formatMoneyInr(orderPaidTotals[o.id])}` : ''}
+                </small>
+              </div>
+              <AdminCodControls order={o} onMessage={setMessage} onUpdate={() => void load()} />
+              {o.status === 'submitted' || o.status === 'quoted' ? (
+                <div className="handover-controls">
+                  <input
+                    aria-label="Final quote"
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    placeholder="Set final quote"
+                    value={quotes[o.id] || ''}
+                    onChange={e => setQuotes(q => ({ ...q, [o.id]: e.target.value }))}
+                  />
+                  <button className="subtle-button" type="button" onClick={() => void quote(o.id)}>Save quote</button>
+                </div>
+              ) : null}
+              {['quote_confirmed', 'matching'].includes(o.status) && (
+                <div className="handover-controls admin-writer-controls">
+                  <select aria-label="Approved writer" value={offers[o.id] || ''} onChange={e => setOffers(q => ({ ...q, [o.id]: e.target.value }))}>
+                    <option value="">Select writer</option>
+                    {approvedWriters.map(x => (
+                      <option key={x.user_id} value={x.user_id}>{x.full_name || x.user_id.slice(0, 8)}</option>
+                    ))}
+                  </select>
+                  <button className="subtle-button" type="button" disabled={!offers[o.id]} onClick={() => void offer(o.id)}>Offer to writer</button>
+                </div>
+              )}
+              {['assigned', 'in_progress', 'ready_for_collection', 'out_for_delivery'].includes(o.status) && (
+                <div className="handover-controls">
+                  <select aria-label="Approved runner" value={runnerIds[o.id] || ''} onChange={e => setRunnerIds(q => ({ ...q, [o.id]: e.target.value }))}>
+                    <option value="">Select active runner</option>
+                    {approvedRunners
+                      .filter(x => x.operational_status === 'active')
+                      .map(x => (
+                        <option key={x.user_id} value={x.user_id}>{x.full_name || x.user_id.slice(0, 8)}</option>
+                      ))}
+                  </select>
+                  {stages.map(s => (
+                    <button className="subtle-button" type="button" key={s} disabled={!runnerIds[o.id]} onClick={() => void assignRunner(o.id, s)}>
+                      {stageLabels[s]}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {['assigned', 'in_progress', 'ready_for_collection', 'out_for_delivery', 'completed'].includes(o.status) && (
+                <div className="handover-controls">
+                  <button className="subtle-button" type="button" onClick={() => void markDisputed(o.id)}>Flag dispute</button>
+                </div>
+              )}
+            </article>
+          ))
+        ) : (
+          <p>No orders match this status.</p>
+        )}
+
+        {orderPages > 1 && (
+          <div className="admin-pagination">
+            <button type="button" className="subtle-button" disabled={currentOrderPage <= 1} onClick={() => setOrderPage(p => Math.max(1, p - 1))}>
+              Previous
+            </button>
+            <span>Page {currentOrderPage} of {orderPages}</span>
+            <button type="button" className="subtle-button" disabled={currentOrderPage >= orderPages} onClick={() => setOrderPage(p => Math.min(orderPages, p + 1))}>
+              Next
+            </button>
+          </div>
+        )}
+      </section>
+
+      <AdminTasksOperationsPanel
+        runnerJobs={runnerJobs}
+        runnerTasks={runnerTasks}
+        handovers={handovers}
+        loading={loading}
+        error={loadError}
+        onRetry={() => void load()}
+      />
+
+      <AdminDisputesAndCancellationsPanel
+        orders={orders}
+        cancellations={cancellationRequests}
+        onChanged={() => void load()}
+        onMessage={setMessage}
+      />
+
+      <section className="dashboard-list admin-order-timeline">
+        <div className="admin-section-heading">
+          <div>
+            <span className="eyebrow">ORDERS / AUDIT</span>
+            <h2>Chronological order timeline</h2>
+          </div>
+          <span className="pill">{timeline.length} EVENTS</span>
+        </div>
+        {timeline.length ? (
+          timeline.map((event: any) => (
+            <article className="activity-row admin-timeline-row" key={event.id}>
+              <div>
+                <b>Order {String(event.order_id).slice(0, 8)} · {event.event_type.replaceAll('_', ' ').replaceAll('.', ' · ')}</b>
+                <small>Actor {event.actor_id ? String(event.actor_id).slice(0, 8) : 'System'} · {new Date(event.created_at).toLocaleString('en-IN')}</small>
+                <small>
+                  {Object.entries(event.event_details || {})
+                    .filter(([key]) => String(key) !== 'operation')
+                    .map(([key, value]) => `${String(key).replaceAll('_', ' ')}: ${String(value)}`)
+                    .join(' · ')}
+                </small>
+              </div>
+            </article>
+          ))
+        ) : (
+          <p>No workflow events recorded yet.</p>
+        )}
+      </section>
+
+      <section className="dashboard-list admin-payments-section">
+        <div className="admin-section-heading">
+          <div>
+            <span className="eyebrow">FINANCE / CUSTOMER COLLECTIONS</span>
+            <h2>Payment history</h2>
+          </div>
+          <button className="subtle-button" onClick={() => void load()}>Refresh payments</button>
+        </div>
+        {paymentError ? (
+          <p role="status">{paymentError}</p>
+        ) : payments.length ? (
+          payments.map(payment => (
+            <article className="activity-row admin-payment-row" key={payment.id}>
+              <div>
+                <b>
+                  Order {String(payment.order_id).slice(0, 8)} ·{' '}
+                  {new Intl.NumberFormat('en-IN', { style: 'currency', currency: payment.currency || 'INR' }).format(Number(payment.amount_paise || 0) / 100)}
+                </b>
+                <small>
+                  {String(payment.payment_type).replaceAll('_', ' ')} · {payment.status}
+                  {payment.payment_method ? ` · ${payment.payment_method}` : ''} ·{' '}
+                  {payment.captured_at
+                    ? `captured ${new Date(payment.captured_at).toLocaleString('en-IN')}`
+                    : `created ${new Date(payment.created_at).toLocaleString('en-IN')}`}
+                </small>
+                <small>
+                  Paid by {payerProfiles[payment.customer_id]?.full_name || 'Name not provided'} ·{' '}
+                  {payerProfiles[payment.customer_id]?.phone || 'Phone not provided'}
+                </small>
+              </div>
+              <div className="admin-payment-actions">
+                {payment.status === 'captured' && (
+                  <button
+                    className="subtle-button"
+                    onClick={() => {
+                      const receiptOrder = orders.find((item: any) => item.id === payment.order_id);
+                      const fullTotal = Number(receiptOrder?.total_amount_paise ?? Math.round(Number(receiptOrder?.final_quote || 0) * 100));
+                      const paidToDate = orderPaidTotals[payment.order_id] ?? Number(payment.amount_paise || 0);
+                      openPaymentReceipt(payment, payerProfiles[payment.customer_id], {
+                        ...receiptOrder,
+                        paid_amount_paise: paidToDate,
+                        balance_paise: Math.max(fullTotal - paidToDate, 0),
+                      });
+                    }}
+                  >
+                    <ReceiptText size={15} /> Generate receipt
+                  </button>
+                )}
+                <span className="pill">{payment.status.toUpperCase()}</span>
+              </div>
+            </article>
+          ))
+        ) : (
+          <p>No customer payment records yet.</p>
+        )}
+      </section>
+
+      <RazorpayAdminStatus />
+      <AdminFinanceControlRoom />
+      <AdminPayoutManagement />
+      <AdminAuditLogsPanel />
+
+      <section className="dashboard-list">
+        <h2>Configured pricing rules</h2>
+        <p>Only configured values appear here; ECHO’s final customer quote is confirmed separately.</p>
+        {ruleRows.map((r, i) => (
+          <div className="pricing-admin-row" key={r.rule_key}>
+            <b>{r.rule_key}</b>
+            <input
+              aria-label="Amount per page"
+              type="number"
+              step="0.01"
+              value={r.amount_per_page ?? ''}
+              onChange={e =>
+                setRuleRows(rows => rows.map((x, j) => (i === j ? { ...x, amount_per_page: e.target.value === '' ? null : Number(e.target.value) } : x)))
+              }
+            />
+            <input
+              aria-label="Minimum percent"
+              type="number"
+              value={r.min_percent ?? ''}
+              onChange={e =>
+                setRuleRows(rows => rows.map((x, j) => (i === j ? { ...x, min_percent: e.target.value === '' ? null : Number(e.target.value) } : x)))
+              }
+            />
+            <input
+              aria-label="Maximum percent"
+              type="number"
+              value={r.max_percent ?? ''}
+              onChange={e =>
+                setRuleRows(rows => rows.map((x, j) => (i === j ? { ...x, max_percent: e.target.value === '' ? null : Number(e.target.value) } : x)))
+              }
+            />
+            <label>
+              <input
+                type="checkbox"
+                checked={r.active}
+                onChange={e => setRuleRows(rows => rows.map((x, j) => (i === j ? { ...x, active: e.target.checked } : x)))}
+              />{' '}
+              Active
+            </label>
+            <button className="subtle-button" onClick={() => void saveRule(r)}>Save</button>
+          </div>
+        ))}
+      </section>
+
+      {message && <div className="inline-message" role="status">{message}</div>}
+    </div>
+  );
+}
+
+export function ProfileWorkspace() {
+  const { user, roles } = useAuth();
+  const navigate = useNavigate();
+  const [profile, setProfile] = useState<any>({});
+  const [details, setDetails] = useState<any>({ saved_addresses: [], writer_accepts_rush: false, writer_diagram_capability: false });
+  const [writerApplication, setWriterApplication] = useState<any>(null);
+  const [runnerApplication, setRunnerApplication] = useState<any>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoUrl, setPhotoUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState('');
+  const [signingOut, setSigningOut] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+
+  const isAdmin = roles.includes('admin');
+  const hasWriter = roles.includes('writer') || Boolean(writerApplication);
+  const hasRunner = roles.includes('runner') || Boolean(runnerApplication);
+  const hasStudent = roles.includes('customer') || (!isAdmin && !hasWriter && !hasRunner);
+
+  const setDetail = (key: string, value: any) => setDetails((d: any) => ({ ...d, [key]: value }));
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    setLogoutError('');
+    try {
+      await signOut(navigate);
+    } catch {
+      setLogoutError('Unable to log out. Please try again.');
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!supabase || !user) return;
+    let active = true;
+    void (async () => {
+      const [p, d, w, r] = await Promise.all([
+        supabase.from('profiles').select('full_name,phone,avatar_path').eq('id', user.id).maybeSingle(),
+        supabase.from('account_profile_details').select('*').eq('user_id', user.id).maybeSingle(),
+        supabase.from('writer_applications').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+        supabase.from('delivery_partner_applications').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(20),
+      ]);
+      if (!active) return;
+      setProfile({ ...p.data, full_name: p.data?.full_name || String(user.user_metadata?.full_name || ''), phone: p.data?.phone || '' });
+      setDetails((current: any) => ({ ...current, ...(d.data ?? {}) }));
+      setWriterApplication(w.data);
+      setRunnerApplication(pickPreferredRunnerApplication(r.data));
+      if (p.data?.avatar_path) {
+        const { data } = await supabase.storage.from('profile-photos').createSignedUrl(p.data.avatar_path, 300);
+        if (active) setPhotoUrl(data?.signedUrl || '');
+      }
+      setLoading(false);
+    })();
+    return () => { active = false; };
+  }, [user]);
+
+  const field = (label: string, key: string, type = 'text', hint?: string) => {
+    const value = key === 'saved_addresses' ? (Array.isArray(details.saved_addresses) ? details.saved_addresses.join('\n') : details.saved_addresses || '') : details[key] ?? '';
+    const change = (next: string) =>
+      setDetail(
+        key,
+        key === 'saved_addresses' ? next.split('\n').map(x => x.trim()).filter(Boolean) : next,
+      );
+    return (
+      <label className="field" key={key}>
+        <span>{label}</span>
+        {type === 'textarea' ? (
+          <textarea rows={3} maxLength={3000} value={value} onChange={e => change(e.target.value)} />
+        ) : (
+          <input type={type} value={value} onChange={e => change(e.target.value)} maxLength={type === 'date' ? undefined : 300} />
+        )}
+        {hint && <small>{hint}</small>}
+      </label>
+    );
+  };
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supabase || !user) return;
+    setBusy(true);
+    setMessage('');
+    let avatarPath = profile.avatar_path || null;
+    if (photoFile) {
+      const path = `${user.id}/${crypto.randomUUID()}-${photoFile.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+      const upload = await supabase.storage.from('profile-photos').upload(path, photoFile, { upsert: false });
+      if (upload.error) {
+        setBusy(false);
+        setMessage(`Photo upload failed: ${upload.error.message}`);
+        return;
+      }
+      avatarPath = path;
+    }
+    const [savedProfile, savedDetails] = await Promise.all([
+      supabase
+        .from('profiles')
+        .update({
+          full_name: String(profile.full_name || user.user_metadata?.full_name || '').trim(),
+          phone: String(profile.phone || '').trim(),
+          avatar_path: avatarPath,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', user.id),
+      supabase.from('account_profile_details').upsert(
+        {
+          ...details,
+          user_id: user.id,
+          date_of_birth: details.date_of_birth || null,
+          student_course: details.student_course || null,
+          student_branch: details.student_course === 'B.Tech' ? details.student_branch || null : null,
+          transport_mode: details.transport_mode || null,
+          saved_addresses: Array.isArray(details.saved_addresses)
+            ? details.saved_addresses
+            : String(details.saved_addresses || '').split('\n').map((x: string) => x.trim()).filter(Boolean),
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id' },
+      ),
+    ]);
+    setBusy(false);
+    if (savedProfile.error || savedDetails.error) {
+      setMessage(`Could not save profile: ${savedProfile.error?.message || savedDetails.error?.message}`);
+      return;
+    }
+    if (profile.avatar_path && avatarPath !== profile.avatar_path) {
+      await supabase.storage.from('profile-photos').remove([profile.avatar_path]);
+    }
+    setProfile((p: any) => ({ ...p, avatar_path: avatarPath }));
+    setPhotoFile(null);
+    if (avatarPath) {
+      const { data } = await supabase.storage.from('profile-photos').createSignedUrl(avatarPath, 300);
+      setPhotoUrl(data?.signedUrl || '');
+    }
+    setMessage('Profile saved securely.');
+  };
+
+  const roleName = isAdmin
+    ? 'Admin'
+    : roles.includes('writer')
+      ? 'Manual writer'
+      : roles.includes('runner')
+        ? 'ECHO runner'
+        : writerApplication
+          ? `Writer applicant · ${writerApplication.status.replaceAll('_', ' ')}`
+          : runnerApplication
+            ? `Runner applicant · ${runnerApplication.status.replaceAll('_', ' ')}`
+            : 'Student / customer';
+
+  if (loading) return <div className="state-screen">Loading your private profile…</div>;
+
+  return (
+    <div id="account-settings" className="section-wrap dashboard-wrap role-profile">
+      <div className="eyebrow">ACCOUNT / ROLE-BASED PROFILE</div>
+      <div className="dash-heading">
+        <div>
+          <h1>Your<br /><span>profile.</span></h1>
+          <p>One account, with profile details tailored to each active ECHO role.</p>
+        </div>
+        <UserRound />
+      </div>
+
+      <form className="form-card profile-form" onSubmit={save}>
+        <div className="profile-card-head">
+          <div className="profile-avatar">{photoUrl ? <img src={photoUrl} alt="Your private profile" /> : <UserRound size={30} />}</div>
+          <label className="subtle-button profile-photo-pick">
+            <Camera size={16} /> Add photo
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setPhotoFile(e.target.files?.[0] || null)} />
+          </label>
+          <span className="pill">{roleName.toUpperCase()}</span>
+        </div>
+
+        <section className="profile-section">
+          <div className="eyebrow">ACCOUNT / SIGNED IN</div>
+          <div className="form-grid">
+            <label className="field">
+              <span>Full name</span>
+              <input required maxLength={120} value={profile.full_name || String(user?.user_metadata?.full_name || '')} onChange={e => setProfile((p: any) => ({ ...p, full_name: e.target.value }))} />
+            </label>
+            <label className="field">
+              <span>Email address</span>
+              <div className="read-only">{user?.email || '—'}</div>
+            </label>
+            <label className="field">
+              <span>Mobile number</span>
+              <input type="tel" maxLength={24} value={profile.phone || ''} onChange={e => setProfile((p: any) => ({ ...p, phone: e.target.value }))} />
+            </label>
+          </div>
+        </section>
+
+        {hasStudent && (
+          <section className="profile-section">
+            <div className="eyebrow">STUDENT / ACADEMICS &amp; PICKUP</div>
+            <div className="form-grid">
+              {field('Date of birth (optional)', 'date_of_birth', 'date')}
+              <label className="field">
+                <span>Gender (optional)</span>
+                <select value={details.gender || ''} onChange={e => setDetail('gender', e.target.value)}>
+                  <option value="">Prefer not to say</option>
+                  <option>Woman</option>
+                  <option>Man</option>
+                  <option>Non-binary</option>
+                  <option>Self describe</option>
+                </select>
+              </label>
+              {field('College / institution', 'institution_name')}
+              <label className="field">
+                <span>Course</span>
+                <select value={details.student_course || ''} onChange={e => setDetails((d: any) => ({ ...d, student_course: e.target.value, student_branch: e.target.value === 'B.Tech' ? d.student_branch : '' }))}>
+                  <option value="">Select course</option>
+                  <option>B.Pharm</option>
+                  <option>D.Pharm</option>
+                  <option>B.Tech</option>
+                </select>
+              </label>
+              {details.student_course === 'B.Tech' && field('Branch / department', 'student_branch')}
+              {field('Current year / semester', 'study_term')}
+              {field('PRN / roll number (optional)', 'prn')}
+              {field('Campus name', 'campus_name')}
+              {field('Hostel / building', 'hostel_building')}
+              {field('Pickup location', 'pickup_location')}
+              {field('Saved delivery addresses (one per line)', 'saved_addresses', 'textarea', 'Private to your account; maximum 10 addresses.')}
+              {field('City', 'city')}
+            </div>
+          </section>
+        )}
+
+        {hasWriter && (
+          <section className="profile-section">
+            <div className="eyebrow">MANUAL WRITER / WORK PROFILE</div>
+            <div className="profile-readonly-grid">
+              <ProfileValue label="Application / approval" value={writerApplication?.status || 'Approved role'} />
+              <ProfileValue label="College" value={writerApplication?.college_name} />
+              <ProfileValue label="Course / year" value={[writerApplication?.course, writerApplication?.current_year, writerApplication?.semester].filter(Boolean).join(' · ')} />
+              <ProfileValue label="Branch / department" value={writerApplication?.department} />
+              <ProfileValue label="Subjects" value={writerApplication?.subject_names?.join(', ')} />
+              <ProfileValue label="Languages" value={writerApplication?.languages} />
+              <ProfileValue label="Experience" value={writerApplication?.writing_experience} />
+              <ProfileValue label="Pages per week" value={writerApplication?.weekly_page_capacity} />
+              <ProfileValue label="Availability" value={writerApplication?.availability} />
+            </div>
+            <div className="form-grid profile-extra">
+              {field('Handwriting type', 'writer_handwriting_type')}
+              <label className="field">
+                <span>Preferred work categories</span>
+                <input maxLength={300} value={details.writer_preferred_categories || ''} onChange={e => setDetail('writer_preferred_categories', e.target.value)} placeholder="e.g. theory, practical journals" />
+              </label>
+              <label className="field profile-check">
+                <input type="checkbox" checked={Boolean(details.writer_accepts_rush)} onChange={e => setDetail('writer_accepts_rush', e.target.checked)} /> Accept rush orders
+              </label>
+              <label className="field profile-check">
+                <input type="checkbox" checked={Boolean(details.writer_diagram_capability)} onChange={e => setDetail('writer_diagram_capability', e.target.checked)} /> Can draw diagrams / practical work
+              </label>
+            </div>
+            <Link className="text-link" to="/app/writer">Open writer dashboard <ArrowUpRight size={16} /></Link>
+          </section>
+        )}
+
+        {hasRunner && (
+          <section className="profile-section">
+            <div className="eyebrow">ECHO RUNNER / DELIVERY PROFILE</div>
+            <div className="profile-readonly-grid">
+              <ProfileValue label="Approval status" value={runnerApplication?.status || 'Approved role'} />
+              <ProfileValue label="Operational status" value={runnerApplication?.operational_status || 'pending'} />
+              <ProfileValue label="College / organisation" value={runnerApplication?.college_name} />
+              <ProfileValue label="Service areas" value={runnerApplication?.coverage_areas} />
+              <ProfileValue label="Arrangement" value={runnerApplication?.partner_type} />
+            </div>
+            <div className="form-grid profile-extra">
+              {field('City', 'city')}
+              <label className="field">
+                <span>Transport mode</span>
+                <select value={details.transport_mode || ''} onChange={e => setDetail('transport_mode', e.target.value)}>
+                  <option value="">Choose mode</option>
+                  <option>Own vehicle</option>
+                  <option>Walking</option>
+                  <option>Other</option>
+                </select>
+              </label>
+              {details.transport_mode === 'Own vehicle' && field('Vehicle type', 'vehicle_type')}
+              {field('Availability schedule', 'availability_schedule')}
+              {field('Emergency contact (optional)', 'emergency_contact', 'tel')}
+            </div>
+            <Link className="text-link" to="/app/runner">Open runner dashboard <ArrowUpRight size={16} /></Link>
+          </section>
+        )}
+
+        {isAdmin && (
+          <section className="profile-section">
+            <div className="eyebrow">ADMIN / ACCOUNT SECURITY</div>
+            <div className="profile-readonly-grid">
+              <ProfileValue label="Official email" value={user?.email} />
+              <ProfileValue label="Permission source" value="Database role assignment" />
+              <ProfileValue label="Last sign-in" value={user?.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString() : 'Not available'} />
+              <ProfileValue label="Email verification" value={user?.email_confirmed_at ? 'Verified' : 'Not verified'} />
+            </div>
+            <p className="fine-print"><ShieldCheck size={16} /> Roles are read from the secured database role table. Profile fields and user metadata never grant admin access.</p>
+            <Link className="button button-small" to="/admin">Open admin console <ArrowUpRight size={16} /></Link>
+          </section>
+        )}
+
+        <div className="profile-actions">
+          <button className="button" disabled={busy}>{busy ? 'Saving…' : 'Save profile'} <ArrowUpRight /></button>
+          <button className="subtle-button profile-logout" type="button" disabled={signingOut} onClick={() => void handleSignOut()}>
+            <LogOut size={18} />{signingOut ? 'Logging out…' : 'Log out'}
+          </button>
+        </div>
+        {message && <div className="inline-message" role="status">{message}</div>}
+        {logoutError && <div className="logout-error" role="alert">{logoutError}</div>}
+      </form>
+
+      <section className="dashboard-list profile-shortcuts">
+        <h2>Your ECHO spaces</h2>
+        <div className="profile-role-links">
+          {hasStudent && <Link to="/app/orders"><BookOpen /><span><b>Student / customer</b><small>My orders, active requests and order history</small></span><ArrowUpRight /></Link>}
+          {hasWriter && <Link to="/app/writer"><UserRound /><span><b>Manual writer</b><small>Offers, assignments, work status and earnings</small></span><ArrowUpRight /></Link>}
+          {hasRunner && <Link to="/app/runner"><Truck /><span><b>ECHO runner</b><small>Assigned handovers and delivery tasks</small></span><ArrowUpRight /></Link>}
+          {isAdmin && <Link to="/admin"><ShieldCheck /><span><b>Admin</b><small>Applications, orders, catalogue and platform operations</small></span><ArrowUpRight /></Link>}
+        </div>
+        <p>Only account data available in the connected system is shown. Worker payout history is available in Writer and Runner dashboards. Customer payments use verified Razorpay checkout when server credentials are configured.</p>
+      </section>
+    </div>
+  );
+}
+
+function ProfileValue({ label, value }: { label: string; value: any }) {
+  return (
+    <div className="profile-value">
+      <small>{label}</small>
+      <b>{value === null || value === undefined || value === '' ? 'Not added' : String(value)}</b>
+    </div>
+  );
+}
+
+export function CustomerOrders() {
+  const { user } = useAuth();
+  const [orders, setOrders] = useState<any[]>([]);
+  const [payments, setPayments] = useState<Record<string, any[]>>({});
+  const [codCollections, setCodCollections] = useState<Record<string, any[]>>({});
+  const [writerQuotes, setWriterQuotes] = useState<Record<string, any[]>>({});
+  const [assignments, setAssignments] = useState<Record<string, any>>({});
+  const [runnerAssignments, setRunnerAssignments] = useState<Record<string, any[]>>({});
+  const [orderEvents, setOrderEvents] = useState<Record<string, any[]>>({});
+  const [handoversByOrder, setHandoversByOrder] = useState<Record<string, string[]>>({});
+  const [orderFiles, setOrderFiles] = useState<Record<string, any[]>>({});
+  const [selectedWriterConfirmation, setSelectedWriterConfirmation] = useState<{ orderId: string; writerName: string; totalPaise: number } | null>(null);
+  const [quoteLoading, setQuoteLoading] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [message, setMessage] = useState('');
+
+  const load = useCallback(async () => {
+    if (!supabase || !user) return;
+    setLoadError('');
+    const { data, error } = await supabase
+      .from('orders')
+      .select(
+        'id,status,page_count,deadline_at,final_quote,total_amount_paise,service_subtotal_paise,platform_commission_paise,runner_fee_paise,writer_earning_paise,advance_percent,commercial_terms_snapshot,payment_mode,cod_approved,financially_cleared_at,created_at,pickup_location',
+      )
+      .eq('customer_id', user.id)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      setLoading(false);
+      setLoadError(`Could not load your orders: ${error.message}`);
+      return;
+    }
+
+    const rows = data ?? [];
+    setOrders(rows);
+    const ids = rows.map(o => o.id);
+    if (!ids.length) {
+      setPayments({});
+      setCodCollections({});
+      setWriterQuotes({});
+      setAssignments({});
+      setRunnerAssignments({});
+      setOrderEvents({});
+      setHandoversByOrder({});
+      setOrderFiles({});
+      setLoading(false);
+      return;
+    }
+
+    const [p, c, a, rt, ev, ho, ofiles] = await Promise.all([
+      supabase.from('payments').select('id,order_id,payment_type,amount_paise,currency,status,payment_method,receipt,razorpay_payment_id,captured_at,created_at').in('order_id', ids).order('created_at', { ascending: false }),
+      supabase.from('cod_collections').select('id,order_id,amount_paise,method,collected_at').in('order_id', ids),
+      supabase.from('order_assignments').select('order_id,writer_id,assigned_at').in('order_id', ids),
+      supabase.from('runner_tasks').select('id,order_id,runner_id,stage,status,assigned_at,completed_at').in('order_id', ids),
+      supabase.from('marketplace_order_events').select('id,order_id,event_type,event_details,created_at').in('order_id', ids).order('created_at', { ascending: false }),
+      supabase.from('handover_events').select('order_id,stage').in('order_id', ids),
+      supabase.from('order_files').select('id,order_id,object_path,original_name,mime_type,byte_size').in('order_id', ids),
+    ]);
+
+    setPayments((p.data ?? []).reduce((acc: any, x: any) => ({ ...acc, [x.order_id]: [...(acc[x.order_id] ?? []), x] }), {}));
+    setCodCollections((c.data ?? []).reduce((acc: any, x: any) => ({ ...acc, [x.order_id]: [...(acc[x.order_id] ?? []), x] }), {}));
+    setAssignments(Object.fromEntries((a.data ?? []).map((x: any) => [x.order_id, x])));
+    setRunnerAssignments((rt.data ?? []).reduce((acc: any, x: any) => ({ ...acc, [x.order_id]: [...(acc[x.order_id] ?? []), x] }), {}));
+    setOrderEvents((ev.data ?? []).reduce((acc: any, x: any) => ({ ...acc, [x.order_id]: [...(acc[x.order_id] ?? []), x] }), {}));
+    setHandoversByOrder((ho.data ?? []).reduce((acc: any, x: any) => ({ ...acc, [x.order_id]: [...(acc[x.order_id] ?? []), x.stage] }), {}));
+    setOrderFiles((ofiles.data ?? []).reduce((acc: any, x: any) => ({ ...acc, [x.order_id]: [...(acc[x.order_id] ?? []), x] }), {}));
+
+    const quoteRows = await Promise.all(
+      rows
+        .filter(o => ['submitted', 'quoted', 'quote_confirmed', 'matching', 'assigned', 'in_progress', 'ready_for_collection', 'out_for_delivery'].includes(o.status))
+        .map(async o => {
+          const result = await supabase!.rpc('customer_order_quotes', { p_order_id: o.id });
+          return [o.id, result.error ? [] : result.data ?? []] as const;
+        }),
+    );
+    setWriterQuotes(Object.fromEntries(quoteRows));
+    setLoading(false);
+  }, [user?.id]);
+
+  useEffect(() => {
+    void load();
+    const refresh = window.setInterval(() => void load(), 30000);
+    if (!supabase || !user?.id) return () => window.clearInterval(refresh);
+    const client = supabase;
+    const channel = client
+      .channel(`student-orders-${user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: `customer_id=eq.${user.id}` }, () => void load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'payments', filter: `customer_id=eq.${user.id}` }, () => void load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'runner_tasks', filter: `customer_id=eq.${user.id}` }, () => void load())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'handover_events', filter: `customer_id=eq.${user.id}` }, () => void load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'writer_quotes' }, () => void load())
+      .subscribe();
+    return () => {
+      window.clearInterval(refresh);
+      void client.removeChannel(channel);
+    };
+  }, [load, user?.id]);
+
+  const confirm = async (id: string) => {
+    if (!supabase) return;
+    const { error } = await supabase.rpc('confirm_order_quote', { p_order_id: id });
+    setMessage(error?.message || 'Quote confirmed. You can now choose an available payment option.');
+    if (!error) void load();
+  };
+
+  const selectWriter = async (orderId: string, quote: any) => {
+    if (!supabase) return;
+    setQuoteLoading(quote.quote_id);
+    setMessage('');
+    const { error } = await supabase.rpc('customer_select_writer_quote', { p_quote_id: quote.quote_id });
+    setQuoteLoading(null);
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
+    setSelectedWriterConfirmation({
+      orderId,
+      writerName: quote.writer_name || 'Verified writer',
+      totalPaise: Number(quote.quote_paise || 0),
+    });
+    setMessage('Writer selected and confirmed. Complete payment below to dispatch a Runner.');
+    setWriterQuotes(q => ({ ...q, [orderId]: (q[orderId] || []).filter(item => item.quote_id === quote.quote_id) }));
+    void load();
+  };
+
+  const requestCancellation = async (orderId: string) => {
+    if (!supabase) return;
+    const reason = window.prompt('Why would you like to cancel this request?');
+    if (!reason || !reason.trim()) return;
+    const { error } = await supabase.rpc('customer_request_cancellation', { p_order_id: orderId, p_reason: reason.trim() });
+    setMessage(error?.message || 'Cancellation request submitted for Admin review.');
+    if (!error) void load();
+  };
+
+  const money = formatMoneyInr;
+
+  return (
+    <div className="section-wrap dashboard-wrap">
+      <div className="eyebrow">CUSTOMER / REQUESTS &amp; PAYMENTS</div>
+      <div className="dash-heading">
+        <div>
+          <h1>Your<br /><span>requests.</span></h1>
+          <p>Review a confirmed quote, pay online, and track verified payments and every handover.</p>
+          <Link className="button button-small" to="/app/orders/new">New request <ArrowUpRight /></Link>
+        <button className="subtle-button" type="button" onClick={() => void load()}><RefreshCw size={15} /> Refresh</button>
+        </div>
+        <BookOpen />
+      </div>
+
+      {loadError && (
+        <div className="inline-message" role="alert">
+          {loadError} <button className="subtle-button" type="button" onClick={() => void load()}>Retry</button>
+        </div>
+      )}
+
+      {selectedWriterConfirmation && (
+        <section className="dashboard-list confirmation-summary" role="status">
+          <div className="eyebrow">STUDENT / WRITER SELECTED</div>
+          <h2>Writer confirmed</h2>
+          <p><b>Order reference ID:</b> <code>{selectedWriterConfirmation.orderId}</code></p>
+          <p><b>Confirmed writer:</b> {selectedWriterConfirmation.writerName}</p>
+          <p><b>Next action:</b> Complete your advance or full payment below on the order card to trigger Runner pickup.</p>
+          <button className="subtle-button" type="button" onClick={() => setSelectedWriterConfirmation(null)}>Dismiss</button>
+        </section>
+      )}
+
+      <section className="dashboard-list">
+        {loading && orders.length === 0 ? (
+          <p>Loading your orders…</p>
+        ) : orders.length ? (
+          orders.map(o => {
+            const orderPayments = payments[o.id] ?? [];
+            const captured = orderPayments.filter(p => p.status === 'captured').reduce((sum, p) => sum + Number(p.amount_paise), 0);
+            const codPaid = (codCollections[o.id] ?? []).reduce((sum, p) => sum + Number(p.amount_paise), 0);
+            const total = Number(o.total_amount_paise ?? Math.round(Number(o.final_quote || 0) * 100));
+            const due = Math.max(total - captured - codPaid, 0);
+            const verified = handoversByOrder[o.id] ?? [];
+            const hasWriter = Boolean(assignments[o.id]);
+            const assignedRunner = (runnerAssignments[o.id] ?? []).find(t => t.status !== 'cancelled');
+            const timelineEvents = orderEvents[o.id] ?? [];
+            const lifecycleLabel = formatOrderLifecycleLabel(o, captured + codPaid, verified, hasWriter);
+
+            return (
+              <article className="activity-row payment-order-card" key={o.id}>
+                <div>
+                  <b>Order {o.id.slice(0, 8)} · {lifecycleLabel}</b>
+                  <small>
+                    {o.page_count} pages · due {new Date(o.deadline_at).toLocaleString('en-IN')} · pickup {o.pickup_location || 'Campus'}
+                  </small>
+                  {hasWriter && <small>Writer assigned · {assignedRunner ? `Runner assigned (${assignedRunner.runner_id.slice(0, 8)})` : 'Runner pending dispatch'}</small>}
+                </div>
+
+                {Number(o.service_subtotal_paise) > 0 && (
+                  <div className="customer-price-breakdown">
+                    <span>Service subtotal <b>{money(Number(o.service_subtotal_paise))}</b></span>
+                    <span>Delivery <b>{money(Number(o.runner_fee_paise || 0))}</b></span>
+                    <span>Total <b>{money(total)}</b></span>
+                  </div>
+                )}
+
+                {['submitted', 'quoted', 'quote_confirmed', 'matching', 'assigned', 'in_progress', 'ready_for_collection', 'out_for_delivery'].includes(o.status) &&
+                  (writerQuotes[o.id]?.length ?? 0) > 0 && (
+                    <div className="writer-quote-list">
+                      <b>Quotes from writers</b>
+                      {writerQuotes[o.id].map((q: any) => (
+                        <article className="writer-quote-option" key={q.quote_id}>
+                          <div>
+                            <strong>{q.writer_name}</strong>
+                            <small>{q.writer_college || 'Campus writer'} · {q.expected_completion_hours} hours · {money(q.quote_paise)} + delivery</small>
+                          </div>
+                          {q.status === 'selected' && <span className="pill">Selected writer</span>}
+                          {o.status === 'submitted' && q.status === 'pending' && (
+                            <button className="button button-small" disabled={quoteLoading === q.quote_id} onClick={() => void selectWriter(o.id, q)}>
+                              {quoteLoading === q.quote_id ? 'Selecting…' : 'Select writer'} <Check size={15} />
+                            </button>
+                          )}
+                        </article>
+                      ))}
+                    </div>
+                  )}
+
+                {o.status === 'quoted' && (
+                  <div className="payment-actions">
+                    <div><b>Order total: {money(total)}</b></div>
+                    <button className="subtle-button" onClick={() => void confirm(o.id)}>Confirm quote</button>
+                  </div>
+                )}
+
+                {['quote_confirmed', 'matching', 'assigned', 'in_progress'].includes(o.status) && due > 0 && (
+                  <div className="payment-actions">
+                    <b>Order total {money(total)} · paid {money(captured + codPaid)} · due {money(due)}</b>
+                    {o.payment_mode === 'cod' && o.cod_approved ? (
+                      <RazorpayCheckout order={o} paymentType="cod_advance" onResult={text => { setMessage(text); void load(); }} />
+                    ) : (
+                      <>
+                        <RazorpayCheckout order={o} paymentType="advance" onResult={text => { setMessage(text); void load(); }} />
+                        <RazorpayCheckout order={o} paymentType="full" onResult={text => { setMessage(text); void load(); }} />
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {['ready_for_collection', 'out_for_delivery'].includes(o.status) && due > 0 && o.payment_mode !== 'cod' && (
+                  <div className="payment-actions">
+                    <b>Remaining payable {money(due)}</b>
+                    <RazorpayCheckout order={o} paymentType="balance" onResult={text => { setMessage(text); void load(); }} />
+                  </div>
+                )}
+
+                {o.payment_mode === 'cod' && o.cod_approved && (
+                  <p className="payment-note">
+                    Approved pay on delivery · online advance {money(captured)} · COD collected {money(codPaid)} · remaining {money(due)}. COD is marked collected only by an Admin after the actual collection.
+                  </p>
+                )}
+
+                {o.status === 'completed' && (
+                  <div className="confirmation-banner confirmation-approved" style={{ width: '100%' }}>
+                    <p><strong>Delivery completed!</strong></p>
+                    <p>All verified handovers are complete for order {o.id.slice(0, 8)}. Download your verified payment receipt below.</p>
+                  </div>
+                )}
+
+                {orderPayments.length > 0 && (
+                  <div className="payment-history">
+                    <b>Payment history</b>
+                    {orderPayments.map(p => (
+                      <div className="customer-receipt-row" key={p.id}>
+                        <small>
+                          {p.payment_type.replaceAll('_', ' ')} · {money(p.amount_paise)} · {p.status.replaceAll('_', ' ')}
+                          {p.payment_method ? ` · ${p.payment_method}` : ''}
+                          {p.captured_at ? ` · ${new Date(p.captured_at).toLocaleString('en-IN')}` : ''}
+                        </small>
+                        {p.status === 'captured' && (
+                          <button
+                            className="subtle-button"
+                            onClick={() =>
+                              openPaymentReceipt(
+                                p,
+                                {
+                                  full_name: user?.user_metadata?.full_name || user?.user_metadata?.name,
+                                  email: user?.email,
+                                  phone: user?.user_metadata?.phone,
+                                },
+                                {
+                                  ...o,
+                                  total_amount_paise: total,
+                                  paid_amount_paise: captured + codPaid,
+                                  balance_paise: due,
+                                },
+                              )
+                            }
+                          >
+                            <ReceiptText size={15} /> View / print receipt
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {(codCollections[o.id] ?? []).length > 0 && (
+                  <div className="payment-history">
+                    <b>COD collection record</b>
+                    {codCollections[o.id].map(c => (
+                      <small key={c.id}>{money(c.amount_paise)} · {c.method} · confirmed {new Date(c.collected_at).toLocaleString('en-IN')}</small>
+                    ))}
+                  </div>
+                )}
+
+                <HandoverTimeline verified={verified} />
+
+                <OrderReferenceFilesList files={orderFiles[o.id] ?? []} />
+
+                {timelineEvents.length > 0 && (
+                  <details className="runner-application-details" style={{ width: '100%' }}>
+                    <summary>Order status timeline ({timelineEvents.length})</summary>
+                    {timelineEvents.map((ev: any) => (
+                      <p className="fine-print" key={ev.id}>
+                        {ev.event_type.replaceAll('_', ' ').replaceAll('.', ' · ')} · {new Date(ev.created_at).toLocaleString('en-IN')}
+                      </p>
+                    ))}
+                  </details>
+                )}
+
+                {['submitted', 'quoted', 'quote_confirmed', 'matching', 'assigned'].includes(o.status) && verified.length === 0 && (
+                  <button className="subtle-button" type="button" onClick={() => void requestCancellation(o.id)}>
+                    Request cancellation
+                  </button>
+                )}
+              </article>
+            );
+          })
+        ) : (
+          <div className="empty-state">
+            <h3>No requests yet</h3>
+            <Link className="button" to="/app/orders/new">Create a request <ArrowUpRight /></Link>
+          </div>
+        )}
+      </section>
+
+      {message && <div className="inline-message" role="status">{message}</div>}
+    </div>
+  );
+}
+
+function HandoverTimeline({ verified }: { verified: string[] }) {
+  return (
+    <div className="handover-timeline">
+      {stages.map(stage => (
+        <span className={verified.includes(stage) ? 'verified' : ''} key={stage}>
+          <i>{verified.includes(stage) ? '✓' : '·'}</i>
+          {stageLabels[stage]}
+        </span>
+      ))}
+    </div>
+  );
+}

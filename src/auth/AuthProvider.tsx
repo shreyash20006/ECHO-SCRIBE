@@ -40,5 +40,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }).catch(() => { if (active) { setSession(null); setRoles([]); setLoading(false); } });
     return () => { active = false; listener.subscription.unsubscribe(); };
   }, [refreshRoles]);
+
+  const userId = session?.user?.id ?? null;
+  useEffect(() => {
+    if (!supabase || !userId) return;
+    const client = supabase;
+    const channel = client
+      .channel(`auth-role-sync-${userId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'application_review_events', filter: `user_id=eq.${userId}` }, () => {
+        void refreshRoles();
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'delivery_partner_applications', filter: `user_id=eq.${userId}` }, () => {
+        void refreshRoles();
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'writer_applications', filter: `user_id=eq.${userId}` }, () => {
+        void refreshRoles();
+      })
+      .subscribe();
+    return () => { void client.removeChannel(channel); };
+  }, [userId, refreshRoles]);
+
   return <AuthContext.Provider value={{ session, user: session?.user ?? null, roles, loading, refreshRoles }}>{children}</AuthContext.Provider>;
 }

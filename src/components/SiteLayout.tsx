@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
-import { ArrowUpRight, Bell, ChevronDown, LogOut, Menu, Settings, UserRound, X } from 'lucide-react';
+import { ArrowUpRight, Bell, ChevronDown, Instagram, LogOut, Mail, Menu, Settings, UserRound, X } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { signOutAndRedirect } from '../auth/signOut.js';
 import { supabase } from '../lib/supabase';
+import { INSTAGRAM_URL, InstagramFollowSection } from './InstagramFollowSection';
 import { SeoHead } from './SeoHead';
 
 const publicLinks = [['How it works', '/how-it-works'], ['Pricing', '/pricing'], ['Become a writer', '/join/writer']];
@@ -17,7 +18,7 @@ function getRoleLabel(roles: string[]) {
 }
 
 function NotificationInbox() {
-  const { user, roles } = useAuth();
+  const { user, roles, refreshRoles } = useAuth();
   const navigate = useNavigate();
   const [items, setItems] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
@@ -35,18 +36,30 @@ function NotificationInbox() {
     const refresh = window.setInterval(() => void load(), 30000);
     const channel = supabase?.channel(`marketplace-notifications-${user.id}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'marketplace_notifications', filter: `user_id=eq.${user.id}` }, () => void load())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'application_review_events', filter: `user_id=eq.${user.id}` }, () => { void refreshRoles(); void load(); })
       .subscribe();
     return () => { window.clearInterval(refresh); if (channel && supabase) void supabase.removeChannel(channel); };
-  }, [user?.id]);
-  const target = roles.includes('admin') ? '/admin' : roles.includes('writer') ? '/app/writer' : roles.includes('runner') ? '/app/runner' : '/app/orders';
+  }, [user?.id, refreshRoles]);
   const unread = items.filter(item => !item.read_at).length;
+  const resolveTarget = (item: any) => {
+    const title = String(item.title || '').toLowerCase();
+    if (!item.order_id && title.includes('runner')) return '/app/runner';
+    if (title.includes('pickup task') || title.includes('runner assigned')) {
+      if (roles.includes('runner') && !roles.includes('admin')) return '/app/runner';
+    }
+    if (roles.includes('admin')) return '/admin';
+    if (roles.includes('writer')) return '/app/writer';
+    if (roles.includes('runner')) return '/app/runner';
+    return '/app/orders';
+  };
   const openNotification = async (item: any) => {
     if (supabase && !item.read_at) {
       const { error: readError } = await supabase.rpc('mark_marketplace_notification_read', { p_notification_id: item.notification_id });
       if (!readError) setItems(current => current.map(entry => entry.notification_id === item.notification_id ? { ...entry, read_at: new Date().toISOString() } : entry));
     }
+    if (!item.order_id) void refreshRoles();
     setOpen(false);
-    navigate(target);
+    navigate(resolveTarget(item));
   };
   if (!user) return null;
   return <div className="notification-center">
@@ -55,7 +68,7 @@ function NotificationInbox() {
     </button>
     {open&&<div className="notification-popover" role="region" aria-label="Notifications">
       <div className="notification-popover-head"><b>Notifications</b><span>{unread} unread</span></div>
-      {error?<p className="notification-empty" role="status">{error}</p>:items.length?items.map(item=><button className={`notification-item${item.read_at?' read':''}`} type="button" key={item.notification_id} onClick={()=>void openNotification(item)}><b>{item.title}</b><span>{item.body}</span><small>Order {String(item.order_id).slice(0,8)} · {new Date(item.created_at).toLocaleString()}</small></button>):<p className="notification-empty">No order updates yet.</p>}
+       {error?<p className="notification-empty" role="status">{error}</p>:items.length?items.map(item=><button className={`notification-item${item.read_at?' read':''}`} type="button" key={item.notification_id} onClick={()=>void openNotification(item)}><b>{item.title}</b><span>{item.body}</span><small>{item.order_id?`Order ${String(item.order_id).slice(0,8)}`:'Application update'} · {new Date(item.created_at).toLocaleString()}</small></button>):<p className="notification-empty">No updates yet.</p>}
     </div>}
   </div>;
 }
@@ -67,7 +80,9 @@ export function SiteLayout() {
   const [logoutError, setLogoutError] = useState('');
   const accountMenu = useRef<HTMLDivElement>(null);
   const { user, roles } = useAuth();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
+  const showInstagramSection = !pathname.startsWith('/app') && !pathname.startsWith('/admin');
 
   useEffect(() => {
     if (!accountOpen) return;
@@ -143,7 +158,53 @@ export function SiteLayout() {
     </header>
     {logoutError && <div className="site-logout-error" role="alert">{logoutError}</div>}
     <main><Outlet /></main>
-    <footer className="footer"><div className="footer-main"><div><Link to="/" className="wordmark footer-wordmark"><img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" /></Link><p>Student-powered campus services, made simpler.</p></div><div className="footer-links"><Link to="/how-it-works">How it works</Link><Link to="/pricing">Pricing</Link><Link to="/terms">Terms</Link><Link to="/privacy">Privacy</Link></div><div className="footer-join"><span>YOUR NEXT MOVE</span><Link to="/join/writer">Write with us ↗</Link><Link to="/join/delivery-partner">Deliver with us ↗</Link></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} ECHO SCRIBE</span><div className="credit"><span>Crafted with creativity by</span><img src="/brand/echo-media-team.jpeg" alt="ECHO Media Team" /></div></div></footer>
+    {showInstagramSection && <InstagramFollowSection />}
+    <footer className="footer">
+      <div className="footer-main">
+        <div className="footer-brand">
+          <Link to="/" className="wordmark footer-wordmark" aria-label="ECHO SCRIBE home">
+            <img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" />
+          </Link>
+          <p className="footer-tagline">Student to student. On campus.</p>
+          <p className="footer-sub">Independent student-powered handwritten manuals and coordinated campus handovers.</p>
+        </div>
+        <div className="footer-links">
+          <span className="footer-col-label">NAVIGATION</span>
+          <Link to="/">Home</Link>
+          <Link to="/how-it-works">How it works</Link>
+          <Link to="/pricing">Pricing</Link>
+          <Link to="/terms">Terms</Link>
+          <Link to="/privacy">Privacy</Link>
+        </div>
+        <div className="footer-join">
+          <span className="footer-col-label">OPPORTUNITIES</span>
+          <Link to="/join/writer">Become a Writer <ArrowUpRight size={15} aria-hidden="true" /></Link>
+          <Link to="/join/delivery-partner">Become a Runner <ArrowUpRight size={15} aria-hidden="true" /></Link>
+        </div>
+        <div className="footer-connect">
+          <span className="footer-col-label">SUPPORT &amp; SOCIAL</span>
+          <a className="footer-contact-link" href="mailto:support@echoscribe.shop">
+            <Mail size={16} aria-hidden="true" /> Contact / Support · support@echoscribe.shop
+          </a>
+          <a
+            className="footer-social-link"
+            href={INSTAGRAM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="ECHO SCRIBE Instagram (opens in a new tab)"
+          >
+            <Instagram size={16} aria-hidden="true" /> Instagram · @echoscribe.shop
+          </a>
+        </div>
+      </div>
+      <div className="footer-bottom">
+        <span>© {new Date().getFullYear()} ECHO SCRIBE. All rights reserved.</span>
+        <div className="credit">
+          <span>Crafted with creativity by</span>
+          <img src="/brand/echo-media-team.jpeg" alt="ECHO Media Team" />
+        </div>
+      </div>
+    </footer>
   </>;
 }
 

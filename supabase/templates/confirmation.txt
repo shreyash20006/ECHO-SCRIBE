@@ -1,0 +1,21 @@
+ECHO SCRIBE — STUDENT TO STUDENT. ON CAMPUS.
+
+Your verification code is here.
+
+Use the secure one-time password below to verify your ECHO SCRIBE account:
+
+{{ .Token }}
+
+Enter this code on the ECHO SCRIBE website to continue.
+This verification code is single-use and expires in 1 hour (60 minutes).
+
+Security notice:
+- Never share this code with anyone.
+- ECHO SCRIBE will never ask you to share your OTP.
+- If you did not request this code, you can safely ignore this email.
+
+ECHO SCRIBE — Student to student. On campus.
+Website: https://www.echoscribe.shop
+Instagram: https://www.instagram.com/echoscribe.shop/
+Support: support@echoscribe.shop
+© ECHO SCRIBE. All rights reserved.

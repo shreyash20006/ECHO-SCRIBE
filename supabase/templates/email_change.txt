@@ -1,0 +1,20 @@
+ECHO SCRIBE — STUDENT TO STUDENT. ON CAMPUS.
+
+Confirm your new email address.
+
+Confirm changing your ECHO SCRIBE account email to {{ .NewEmail }} by opening the link below:
+
+{{ .ConfirmationURL }}
+
+This confirmation link is single-use and expires in 1 hour (60 minutes).
+
+Security notice:
+- Never share this confirmation link with anyone.
+- ECHO SCRIBE will never ask you to share verification links or codes.
+- If you did not request this email change, ignore this email and contact support@echoscribe.shop.
+
+ECHO SCRIBE — Student to student. On campus.
+Website: https://www.echoscribe.shop
+Instagram: https://www.instagram.com/echoscribe.shop/
+Support: support@echoscribe.shop
+© ECHO SCRIBE. All rights reserved.
