@@ -6,6 +6,15 @@ declare global {
 }
 
 let checkoutScript: Promise<void> | null = null;
+async function functionErrorMessage(error: unknown, fallback: string) {
+  const context = error && typeof error === 'object' && 'context' in error ? error.context : null;
+  if (context instanceof Response) {
+    const payload = await context.clone().json().catch(() => null) as { error?: unknown } | null;
+    if (typeof payload?.error === 'string' && payload.error.trim()) return payload.error;
+  }
+  return error instanceof Error && error.message && !error.message.includes('non-2xx') ? error.message : fallback;
+}
+
 function loadRazorpay() {
   if (window.Razorpay) return Promise.resolve();
   checkoutScript ??= new Promise((resolve, reject) => {
@@ -32,7 +41,8 @@ export function RazorpayCheckout({ order, paymentType, onResult }: { order: any;
       const { data, error } = await client.functions.invoke('create-razorpay-order', {
         body: { order_id: order.id, payment_type: paymentType, idempotency_key: crypto.randomUUID().replaceAll('-', '') },
       });
-      if (error || !data?.razorpay_order_id) throw new Error(data?.error || error?.message || 'Could not prepare checkout.');
+      if (error) throw new Error(await functionErrorMessage(error, 'Could not prepare checkout.'));
+      if (!data?.razorpay_order_id) throw new Error(data?.error || 'Could not prepare checkout.');
       await loadRazorpay();
       if (!window.Razorpay) throw new Error('Secure checkout could not be loaded.');
       const checkout = new window.Razorpay({
@@ -45,7 +55,8 @@ export function RazorpayCheckout({ order, paymentType, onResult }: { order: any;
         handler: async (response: Record<string, string>) => {
           onResult('Verifying payment with Razorpay…');
           const verified = await client.functions.invoke('verify-razorpay-payment', { body: { payment_id: data.payment_id, razorpay_payment_id: response.razorpay_payment_id, razorpay_signature: response.razorpay_signature } });
-          if (verified.error || !verified.data) onResult('Payment verification is pending. Refresh payment history before retrying.');
+          if (verified.error) onResult(await functionErrorMessage(verified.error, 'Payment verification is pending. Refresh payment history before retrying.'));
+          else if (!verified.data) onResult('Payment verification is pending. Refresh payment history before retrying.');
           else onResult(verified.data.message || 'Payment status updated.');
           setBusy(false);
         },
