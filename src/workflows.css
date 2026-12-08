@@ -103,3 +103,17 @@
  .catalogue-admin .field input,.catalogue-admin .field select{font-size:16px;min-height:54px}
  .pricing-admin-row input{font-size:16px;min-height:48px}
 }
+.payment-order-card{align-items:flex-start;flex-direction:column}
+.payment-actions,.payment-history{display:flex;align-items:flex-start;gap:9px;flex-wrap:wrap;width:100%;padding:12px;border:1px solid var(--line,#d9d9d1);background:#fff}
+.payment-actions>b,.payment-history>b{flex-basis:100%;font-size:15px}
+.payment-history small,.payment-note{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.payment-note{width:100%;margin:0;padding:10px;background:#f4f4ed}
+.admin-cod-controls{justify-content:flex-start;border-top:1px solid #ddd;padding-top:10px}
+.admin-cod-controls label{display:grid;gap:5px;font-size:13px;font-weight:700}
+.admin-cod-controls input,.admin-cod-controls select{max-width:210px}
+.gateway-status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.gateway-status-grid>div{display:grid;gap:6px;padding:12px;border:1px solid #ddd;background:#fff;overflow-wrap:anywhere}
+.gateway-status-grid small{font-size:12px;color:#62635d}
+.gateway-status-grid b{font-size:14px}
+.gateway-status-card>p{display:flex;align-items:flex-start;gap:8px;font-size:14px;line-height:1.6}
+@media(max-width:680px){.payment-actions,.payment-history{padding:10px}.payment-actions>*{width:100%}.admin-cod-controls label,.admin-cod-controls input,.admin-cod-controls select{width:100%;max-width:none}}
