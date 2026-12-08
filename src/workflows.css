@@ -125,3 +125,16 @@
 .admin-writer-controls select{width:min(100%,360px);max-width:none}
 .admin-writer-controls button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:680px){.payment-actions,.payment-history{padding:10px}.payment-actions>*{width:100%}.customer-receipt-row button,.admin-payment-row>div:first-child,.admin-payment-actions,.admin-payment-actions button{width:100%}.admin-cod-controls label,.admin-cod-controls input,.admin-cod-controls select{width:100%;max-width:none}}
+
+/* Compact single-list layout for the admin campus team */
+.admin-team-list{display:flex;flex-direction:column;border:1px solid var(--line);background:#fff}
+.admin-team-list .team-member-card{display:grid;grid-template-columns:minmax(190px,.8fr) minmax(0,2fr);align-items:center;gap:14px;margin:0;padding:12px 14px;background:#fff;border:0;border-bottom:1px solid var(--line);box-shadow:none}
+.admin-team-list .team-member-card:last-of-type{border-bottom:0}
+.admin-team-list .team-member-top{align-items:center;margin:0}
+.admin-team-list .team-member-top h3{font-size:16px;margin:3px 0 0}
+.admin-team-list .team-role-tag{font-size:9px}
+.admin-team-list .team-detail-grid{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}
+.admin-team-list .team-detail{display:flex;flex-direction:row;align-items:baseline;gap:5px;padding:0;background:transparent;border:0}
+.admin-team-list .team-detail small{font-size:9px;white-space:nowrap}
+.admin-team-list .team-detail b,.admin-team-list .team-detail a{font-size:12px}
+@media(max-width:680px){.admin-team-list .team-member-card{grid-template-columns:1fr;gap:8px;padding:12px}.admin-team-list .team-member-top{align-items:center}.admin-team-list .team-detail-grid{gap:5px 12px}.admin-team-list .team-detail{max-width:100%;overflow-wrap:anywhere}}
