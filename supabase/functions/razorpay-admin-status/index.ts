@@ -19,15 +19,21 @@ Deno.serve(async (req: Request) => {
       providerConnection = response.ok ? "reachable" : "error";
       await response.body?.cancel();
     }
-    const [payments, events, reconciliation] = await Promise.all([
-      serviceRest("payments?status=eq.captured&select=captured_at&order=captured_at.desc&limit=1"),
+    const [payments, events, verifiedCaptures, reconciliation] = await Promise.all([
+      serviceRest("payments?status=eq.captured&select=captured_at,razorpay_payment_id&order=captured_at.desc&limit=1"),
       serviceRest("payment_webhook_events?select=received_at,processing_status,event_type&order=received_at.desc&limit=1"),
+      serviceRest("payment_webhook_events?event_type=eq.payment.captured&processing_status=eq.processed&select=razorpay_payment_id,received_at&order=received_at.desc&limit=1"),
       serviceRest("settlement_records?select=created_at&order=created_at.desc&limit=1"),
     ]);
     const lastPayment = Array.isArray(payments) ? payments[0] : null;
     const lastEvent = Array.isArray(events) ? events[0] : null;
+    const verifiedCapture = Array.isArray(verifiedCaptures) ? verifiedCaptures[0] : null;
     const lastRecon = Array.isArray(reconciliation) ? reconciliation[0] : null;
-    const status = !credentialsConfigured || !webhookConfigured ? "Missing" : providerConnection === "error" ? "Error" : "Verification pending";
+    const operational = Boolean(
+      credentialsConfigured && webhookConfigured && providerConnection === "reachable" &&
+      lastPayment?.razorpay_payment_id && verifiedCapture?.razorpay_payment_id === lastPayment.razorpay_payment_id,
+    );
+    const status = !credentialsConfigured || !webhookConfigured ? "Missing" : providerConnection === "error" ? "Error" : operational ? "Operational" : "Verification pending";
     return json({
       gateway: "Razorpay",
       status,
@@ -38,7 +44,7 @@ Deno.serve(async (req: Request) => {
       last_webhook_received_at: lastEvent?.received_at ?? null,
       last_webhook_status: lastEvent?.processing_status ?? null,
       last_reconciliation_at: lastRecon?.created_at ?? null,
-      operational: false,
+      operational,
     }, 200, corsFor(req));
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
