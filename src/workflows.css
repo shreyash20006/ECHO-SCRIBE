@@ -119,7 +119,8 @@
 .admin-order-row{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:10px}
 .admin-order-row>.admin-order-summary{display:flex;flex-direction:column;gap:5px;flex:none;width:100%;padding:6px 0 12px;border-bottom:1px solid var(--line)}
 .admin-order-row>.handover-controls{display:flex;flex-direction:row;flex:none;align-items:flex-end;justify-content:flex-start;width:100%;padding:12px;background:#fff;border:1px solid var(--line)}
+.admin-payment-row{align-items:flex-start;gap:14px;flex-wrap:wrap}.admin-payment-row>div:first-child{display:grid;gap:5px;flex:1 1 280px}.admin-payment-row small{font-size:14px;line-height:1.5;overflow-wrap:anywhere}.admin-payment-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.admin-payment-actions button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
 .admin-writer-controls:before{content:'WRITER ASSIGNMENT';flex-basis:100%;font:18px 'Anton',sans-serif;text-transform:uppercase}
 .admin-writer-controls select{width:min(100%,360px);max-width:none}
 .admin-writer-controls button:disabled{opacity:.45;cursor:not-allowed}
-@media(max-width:680px){.payment-actions,.payment-history{padding:10px}.payment-actions>*{width:100%}.admin-cod-controls label,.admin-cod-controls input,.admin-cod-controls select{width:100%;max-width:none}}
+@media(max-width:680px){.payment-actions,.payment-history{padding:10px}.payment-actions>*{width:100%}.admin-payment-row>div:first-child,.admin-payment-actions,.admin-payment-actions button{width:100%}.admin-cod-controls label,.admin-cod-controls input,.admin-cod-controls select{width:100%;max-width:none}}
