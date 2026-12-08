@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
-import { ArrowUpRight, ChevronDown, LogOut, Menu, Settings, UserRound, X } from 'lucide-react';
+import { ArrowUpRight, Bell, ChevronDown, LogOut, Menu, Settings, UserRound, X } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { signOutAndRedirect } from '../auth/signOut.js';
 import { supabase } from '../lib/supabase';
@@ -14,6 +14,50 @@ function getRoleLabel(roles: string[]) {
   if (roles.includes('writer')) return 'Manual Writer';
   if (roles.includes('runner')) return 'ECHO Runner';
   return 'Student / Customer';
+}
+
+function NotificationInbox() {
+  const { user, roles } = useAuth();
+  const navigate = useNavigate();
+  const [items, setItems] = useState<any[]>([]);
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState('');
+  const load = async () => {
+    if (!user || !supabase) return;
+    const { data, error: loadError } = await supabase.rpc('my_marketplace_notifications');
+    if (loadError) { setError('Notifications could not be loaded.'); return; }
+    setError('');
+    setItems(data ?? []);
+  };
+  useEffect(() => {
+    if (!user) { setItems([]); return; }
+    void load();
+    const refresh = window.setInterval(() => void load(), 30000);
+    const channel = supabase?.channel(`marketplace-notifications-${user.id}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'marketplace_notifications', filter: `user_id=eq.${user.id}` }, () => void load())
+      .subscribe();
+    return () => { window.clearInterval(refresh); if (channel && supabase) void supabase.removeChannel(channel); };
+  }, [user?.id]);
+  const target = roles.includes('admin') ? '/admin' : roles.includes('writer') ? '/app/writer' : roles.includes('runner') ? '/app/runner' : '/app/orders';
+  const unread = items.filter(item => !item.read_at).length;
+  const openNotification = async (item: any) => {
+    if (supabase && !item.read_at) {
+      const { error: readError } = await supabase.rpc('mark_marketplace_notification_read', { p_notification_id: item.notification_id });
+      if (!readError) setItems(current => current.map(entry => entry.notification_id === item.notification_id ? { ...entry, read_at: new Date().toISOString() } : entry));
+    }
+    setOpen(false);
+    navigate(target);
+  };
+  if (!user) return null;
+  return <div className="notification-center">
+    <button className="notification-trigger" type="button" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} aria-expanded={open} onClick={() => { setOpen(value => !value); if (!open) void load(); }}>
+      <Bell size={19}/>{unread>0&&<span>{unread>9?'9+':unread}</span>}
+    </button>
+    {open&&<div className="notification-popover" role="region" aria-label="Notifications">
+      <div className="notification-popover-head"><b>Notifications</b><span>{unread} unread</span></div>
+      {error?<p className="notification-empty" role="status">{error}</p>:items.length?items.map(item=><button className={`notification-item${item.read_at?' read':''}`} type="button" key={item.notification_id} onClick={()=>void openNotification(item)}><b>{item.title}</b><span>{item.body}</span><small>Order {String(item.order_id).slice(0,8)} · {new Date(item.created_at).toLocaleString()}</small></button>):<p className="notification-empty">No order updates yet.</p>}
+    </div>}
+  </div>;
 }
 
 export function SiteLayout() {
@@ -78,6 +122,7 @@ export function SiteLayout() {
         </>}
       </nav>
       <div className="top-actions">
+        <NotificationInbox />
         {user ? <div className="account-menu" ref={accountMenu}>
           <button className="account-trigger" type="button" aria-label="Open profile and account menu" aria-haspopup="menu" aria-expanded={accountOpen} onClick={() => { setAccountOpen(value => !value); setLogoutError(''); }}>
             <span className="account-avatar">{avatarUrl ? <img src={avatarUrl} alt="" referrerPolicy="no-referrer" /> : initials || <UserRound size={18} />}</span>
