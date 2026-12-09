@@ -48,7 +48,7 @@ test('All HTML and text templates enforce ECHO SCRIBE Neo Brutalist palette, log
     assert.match(html, /https:\/\/www\.echoscribe\.shop\/brand\/echo-scribe-logo\.jpeg/, `${name} HTTPS original logo`);
     assert.match(html, /STUDENT TO STUDENT\. ON CAMPUS\./i, `${name} tagline`);
     assert.match(html, /https:\/\/www\.echoscribe\.shop/, `${name} website URL`);
-    assert.match(html, /https:\/\/www\.instagram\.com\/echoscribe\.shop\//, `${name} Instagram URL`);
+    assert.match(html, /https:\/\/www\.instagram\.com\/echoscribe\.shop\?utm_source=ig_web_button_share_sheet&amp;evlk=ZDNlZDc0MzIxNw==/, `${name} Instagram URL`);
     assert.match(html, /support@echoscribe\.shop/, `${name} support email`);
     assert.match(html, /ECHO SCRIBE\. All rights reserved\./, `${name} copyright`);
     assert.match(html, /@media only screen and \(max-width:\s*620px\)/, `${name} mobile responsive rules`);
@@ -60,7 +60,7 @@ test('All HTML and text templates enforce ECHO SCRIBE Neo Brutalist palette, log
     assert.match(txt, /ECHO SCRIBE/);
     assert.match(txt, /Student to student\. On campus\./i);
     assert.match(txt, /https:\/\/www\.echoscribe\.shop/);
-    assert.match(txt, /https:\/\/www\.instagram\.com\/echoscribe\.shop\//);
+    assert.match(txt, /https:\/\/www\.instagram\.com\/echoscribe\.shop\?utm_source=ig_web_button_share_sheet&evlk=ZDNlZDc0MzIxNw==/);
   }
 });
 
@@ -88,7 +88,7 @@ test('Website integrates Instagram CTA section, expanded footer links, and OTP r
   assert.match(instagramTsx, /Follow our journey\./);
   assert.match(instagramTsx, /Campus stories, updates, student opportunities and everything happening at ECHO SCRIBE\.\s+Join our Instagram community\./);
   assert.match(instagramTsx, /FOLLOW US ON INSTAGRAM/);
-  assert.match(instagramTsx, /https:\/\/www\.instagram\.com\/echoscribe\.shop\//);
+  assert.match(instagramTsx, /https:\/\/www\.instagram\.com\/echoscribe\.shop\?utm_source=ig_web_button_share_sheet&evlk=ZDNlZDc0MzIxNw==/);
   assert.match(instagramTsx, /target="_blank"/);
   assert.match(instagramTsx, /rel="noopener noreferrer"/);
 

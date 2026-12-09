@@ -1,6 +1,6 @@
 import { ArrowUpRight, Instagram } from 'lucide-react';
 
-export const INSTAGRAM_URL = 'https://www.instagram.com/echoscribe.shop/';
+export const INSTAGRAM_URL = 'https://www.instagram.com/echoscribe.shop?utm_source=ig_web_button_share_sheet&evlk=ZDNlZDc0MzIxNw==';
 
 export function InstagramFollowSection() {
   return (
