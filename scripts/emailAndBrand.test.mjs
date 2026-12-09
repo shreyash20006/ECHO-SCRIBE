@@ -45,7 +45,8 @@ test('All HTML and text templates enforce ECHO SCRIBE Neo Brutalist palette, log
     assert.match(html, /#ffffff/i, `${name} card color`);
     assert.match(html, /#b6f20d/i, `${name} lime color`);
     assert.match(html, /#0a0a0a/i, `${name} ink color`);
-    assert.match(html, /https:\/\/www\.echoscribe\.shop\/brand\/echo-scribe-logo\.jpeg/, `${name} HTTPS original logo`);
+    assert.match(html, /class="echo-logo"[^>]*aria-label="Echo Scribe"/, `${name} HTML/CSS ECHO SCRIBE logo`);
+    assert.match(html, /data-t="Echo"[\s\S]*data-t="Scribe"/, `${name} ECHO SCRIBE 3D wordmark layers`);
     assert.match(html, /STUDENT TO STUDENT\. ON CAMPUS\./i, `${name} tagline`);
     assert.match(html, /https:\/\/www\.echoscribe\.shop/, `${name} website URL`);
     assert.match(html, /https:\/\/www\.instagram\.com\/echoscribe\.shop\?utm_source=ig_web_button_share_sheet&amp;evlk=ZDNlZDc0MzIxNw==/, `${name} Instagram URL`);

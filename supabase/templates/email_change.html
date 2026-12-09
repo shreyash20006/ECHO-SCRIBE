@@ -7,12 +7,51 @@
     <meta name="color-scheme" content="light" />
     <meta name="supported-color-schemes" content="light" />
     <title>Confirm your new email address</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet" />
     <style>
+      .echo-logo {
+        --size: 28px;
+        font-family: 'Anton', Impact, 'Arial Narrow Bold', sans-serif;
+        font-size: var(--size);
+        line-height: 0.86;
+        text-transform: uppercase;
+        text-align: center;
+        letter-spacing: 0.01em;
+        display: inline-block;
+        transform: rotate(-2deg);
+      }
+      .echo-logo .word { position: relative; display: block; isolation: isolate; z-index: 1; }
+      .echo-logo .word::before,
+      .echo-logo .word::after { content: attr(data-t); position: absolute; inset: 0; }
+      .echo-logo .word::before {
+        z-index: -2; color: #0f0f0f;
+        -webkit-text-stroke: 0.11em #0f0f0f;
+        text-shadow:
+          0.02em 0.02em #0f0f0f, 0.04em 0.04em #0f0f0f, 0.06em 0.06em #0f0f0f,
+          0.08em 0.08em #0f0f0f, 0.10em 0.10em #0f0f0f, 0.12em 0.12em #0f0f0f,
+          0.14em 0.14em #0f0f0f, 0.16em 0.16em #0f0f0f;
+      }
+      .echo-logo .echo { color: #ffffff; }
+      .echo-logo .echo::after { display: none; }
+      .echo-logo .scribe {
+        color: #b8f20f;
+        -webkit-text-stroke: 0.012em #0f0f0f;
+        margin-top: -0.04em;
+        margin-left: -0.03em;
+        transform: rotate(1.5deg);
+      }
+      .echo-logo .scribe::after {
+        z-index: -1; color: #ffffff;
+        -webkit-text-stroke: 0.06em #ffffff;
+      }
       @media only screen and (max-width: 620px) {
         .es-outer { padding: 16px 10px !important; }
         .es-card-pad { padding: 24px 18px !important; }
         .es-h1 { font-size: 26px !important; line-height: 1.15 !important; }
         .es-cta-btn { display: block !important; width: 100% !important; box-sizing: border-box !important; text-align: center !important; }
+        .echo-logo { --size: 24px !important; font-size: 24px !important; }
       }
     </style>
   </head>
@@ -36,9 +75,12 @@
                     <td style="padding-bottom:18px;border-bottom:2px solid #0a0a0a;">
                       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                         <tr>
-                          <td align="left" valign="middle" width="76">
-                            <a href="https://www.echoscribe.shop" target="_blank" style="text-decoration:none;display:inline-block;">
-                              <img src="https://www.echoscribe.shop/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" width="64" height="64" style="display:block;width:64px;height:64px;object-fit:contain;background-color:#b6f20d;border:2px solid #0a0a0a;" />
+                          <td align="left" valign="middle" width="112">
+                            <a href="https://www.echoscribe.shop" target="_blank" style="text-decoration:none;display:inline-block;background-color:#b8f20f;border:2px solid #0a0a0a;padding:10px 14px;box-shadow:3px 3px 0 #0a0a0a;">
+                              <div class="echo-logo" role="img" aria-label="Echo Scribe" style="font-family:'Anton',Impact,'Arial Narrow Bold',sans-serif;font-size:28px;line-height:0.86;text-transform:uppercase;text-align:center;letter-spacing:0.01em;display:inline-block;">
+                                <span class="word echo" data-t="Echo" style="display:block;color:#ffffff;font-weight:900;-webkit-text-stroke:1.5px #0f0f0f;text-shadow:2px 2px 0 #0f0f0f;">Echo</span>
+                                <span class="word scribe" data-t="Scribe" style="display:block;color:#b8f20f;font-weight:900;-webkit-text-stroke:1.2px #0f0f0f;text-shadow:-1px -1px 0 #0f0f0f,1px -1px 0 #0f0f0f,-1px 1px 0 #0f0f0f,2px 2px 0 #0f0f0f;">Scribe</span>
+                              </div>
                             </a>
                           </td>
                           <td align="left" valign="middle" style="padding-left:14px;">
