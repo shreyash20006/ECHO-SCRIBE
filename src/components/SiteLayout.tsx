@@ -4,6 +4,7 @@ import { ArrowUpRight, Bell, ChevronDown, Instagram, LogOut, Mail, Menu, Setting
 import { useAuth } from '../auth/AuthProvider';
 import { signOutAndRedirect } from '../auth/signOut.js';
 import { supabase } from '../lib/supabase';
+import { initNativeAppListeners } from '../lib/nativeBridge';
 import { INSTAGRAM_URL, InstagramFollowSection } from './InstagramFollowSection';
 import { SeoHead } from './SeoHead';
 
@@ -83,6 +84,8 @@ export function SiteLayout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const showInstagramSection = !pathname.startsWith('/app') && !pathname.startsWith('/admin');
+
+  useEffect(() => initNativeAppListeners(to => navigate(to)), [navigate]);
 
   useEffect(() => {
     if (!accountOpen) return;

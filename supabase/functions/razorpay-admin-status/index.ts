@@ -3,7 +3,7 @@ import { corsFor, json, razorpayAuthorization, razorpayConfig, requireUser, serv
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsFor(req) });
   if (req.method !== "GET") return json({ error: "Method not allowed" }, 405, corsFor(req));
-  if (req.headers.get("Origin") && !["https://echoscribe.shop", "https://www.echoscribe.shop", "http://localhost:5173"].includes(req.headers.get("Origin")!)) return json({ error: "Origin not allowed" }, 403, corsFor(req));
+  if (req.headers.get("Origin") && !["https://echoscribe.shop", "https://www.echoscribe.shop", "http://localhost:5173", "https://localhost", "capacitor://localhost"].includes(req.headers.get("Origin")!)) return json({ error: "Origin not allowed" }, 403, corsFor(req));
   try {
     const { user } = await requireUser(req);
     const admin = await serviceRpc("finance_actor_is_admin", { p_actor_id: user.id });

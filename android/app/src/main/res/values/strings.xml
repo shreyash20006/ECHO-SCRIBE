@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ECHO SCRIBE</string>
+    <string name="title_activity_main">ECHO SCRIBE</string>
+    <string name="package_name">shop.echoscribe.app</string>
+    <string name="custom_url_scheme">shop.echoscribe.app</string>
+</resources>

@@ -2504,6 +2504,22 @@ export function ProfileWorkspace() {
           <button className="subtle-button profile-logout" type="button" disabled={signingOut} onClick={() => void handleSignOut()}>
             <LogOut size={18} />{signingOut ? 'Logging out…' : 'Log out'}
           </button>
+          <button
+            className="subtle-button"
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              if (!supabase) return;
+              if (!window.confirm('Request account deletion? Your active worker availability will be disabled and your profile closure logged. Active orders must be completed first.')) return;
+              const reason = window.prompt('Optional reason for closing your account:') ?? '';
+              setBusy(true);
+              const { error } = await supabase.rpc('request_account_deletion', { p_reason: reason.trim() || null });
+              setBusy(false);
+              setMessage(error ? error.message : 'Account deletion request submitted. Our support team will finalize account removal while preserving required ledger records.');
+            }}
+          >
+            Request account deletion
+          </button>
         </div>
         {message && <div className="inline-message" role="status">{message}</div>}
         {logoutError && <div className="logout-error" role="alert">{logoutError}</div>}

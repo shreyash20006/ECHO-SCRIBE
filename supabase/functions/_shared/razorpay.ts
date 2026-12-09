@@ -101,5 +101,11 @@ export function constantTimeEqual(a: string, b: string) {
 }
 
 export function allowedOrigin(origin: string | null) {
-  return origin === "https://echoscribe.shop" || origin === "https://www.echoscribe.shop" || origin === "http://localhost:5173";
+  return (
+    origin === "https://echoscribe.shop" ||
+    origin === "https://www.echoscribe.shop" ||
+    origin === "http://localhost:5173" ||
+    origin === "https://localhost" ||
+    origin === "capacitor://localhost"
+  );
 }

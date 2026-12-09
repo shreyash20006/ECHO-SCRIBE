@@ -1,6 +1,12 @@
 // This Edge Function is deployed as a standalone entrypoint, so keep its small
 // server helpers here instead of relying on an uploader-specific shared path.
-const allowedOrigins = new Set(["https://echoscribe.shop", "https://www.echoscribe.shop", "http://localhost:5173"]);
+const allowedOrigins = new Set([
+  "https://echoscribe.shop",
+  "https://www.echoscribe.shop",
+  "http://localhost:5173",
+  "https://localhost",
+  "capacitor://localhost",
+]);
 function corsFor(req: Request): HeadersInit {
   const origin = req.headers.get("Origin");
   return { "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Origin": origin && allowedOrigins.has(origin) ? origin : "https://echoscribe.shop", Vary: "Origin" };
@@ -52,7 +58,7 @@ function razorpayAuthorization(keyId: string, keySecret: string) { return `Basic
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsFor(req) });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, corsFor(req));
-  if (req.headers.get("Origin") && !["https://echoscribe.shop", "https://www.echoscribe.shop", "http://localhost:5173"].includes(req.headers.get("Origin")!)) return json({ error: "Origin not allowed" }, 403, corsFor(req));
+  if (req.headers.get("Origin") && !allowedOrigins.has(req.headers.get("Origin")!)) return json({ error: "Origin not allowed" }, 403, corsFor(req));
 
   try {
     const { user } = await requireUser(req);

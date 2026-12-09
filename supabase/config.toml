@@ -1,5 +1,14 @@
 project_id = "wabtndxxhjhxarvvisyz"
 
+[auth]
+site_url = "https://www.echoscribe.shop"
+additional_redirect_urls = [
+  "https://echo-scribe-seven.vercel.app/",
+  "https://www.echoscribe.shop/",
+  "https://wabtndxxhjhxarvvisyz.supabase.co/auth/v1/callback",
+  "shop.echoscribe.app://auth-callback",
+]
+
 [auth.email.template.confirmation]
 subject = "Verify your ECHO SCRIBE account"
 content_path = "./supabase/templates/confirmation.html"
