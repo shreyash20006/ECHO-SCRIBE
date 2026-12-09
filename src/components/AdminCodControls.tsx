@@ -6,7 +6,7 @@ export function AdminCodControls({ order, onUpdate, onMessage }: { order: any; o
   const [method, setMethod] = useState('cash');
   const [reference, setReference] = useState('');
   const [busy, setBusy] = useState(false);
-  if (!supabase || !order.final_quote || !['quote_confirmed','matching','ready_for_collection','out_for_delivery'].includes(order.status)) return null;
+  if (!supabase || !order.final_quote || !['quote_confirmed','matching','assigned','ready_for_collection','out_for_delivery'].includes(order.status)) return null;
   const approve = async () => {
     setBusy(true);
     const { error } = await supabase!.rpc('admin_approve_order_cod', { p_order_id: order.id });

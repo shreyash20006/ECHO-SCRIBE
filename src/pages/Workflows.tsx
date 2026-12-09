@@ -2765,7 +2765,11 @@ export function CustomerOrders() {
                   <div className="payment-actions">
                     <b>Order total {money(total)} · paid {money(captured + codPaid)} · due {money(due)}</b>
                     {o.payment_mode === 'cod' && o.cod_approved ? (
-                      <RazorpayCheckout order={o} paymentType="cod_advance" onResult={text => { setMessage(text); void load(); }} />
+                      captured === 0 ? (
+                        <RazorpayCheckout order={o} paymentType="cod_advance" onResult={text => { setMessage(text); void load(); }} />
+                      ) : (
+                        <small>Advance verified · remaining {money(due)} is payable via approved Pay on Delivery.</small>
+                      )
                     ) : (
                       <>
                         <RazorpayCheckout order={o} paymentType="advance" onResult={text => { setMessage(text); void load(); }} />

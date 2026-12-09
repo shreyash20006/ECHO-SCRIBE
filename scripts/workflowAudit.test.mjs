@@ -17,6 +17,10 @@ const migrationSql = fs.readFileSync(
   path.join(root, 'supabase', 'migrations', '20261209120000_end_to_end_workflow_repair.sql'),
   'utf8',
 );
+const notifAndCodMigrationSql = fs.readFileSync(
+  path.join(root, 'supabase', 'migrations', '20261209140000_order_notifications_and_cod_fixes.sql'),
+  'utf8',
+);
 const workflowsTsx = fs.readFileSync(path.join(root, 'src', 'pages', 'Workflows.tsx'), 'utf8');
 const adminRunnerTsx = fs.readFileSync(path.join(root, 'src', 'components', 'AdminRunnerApplications.tsx'), 'utf8');
 const adminOpsTsx = fs.readFileSync(path.join(root, 'src', 'components', 'AdminOperationsSections.tsx'), 'utf8');
@@ -237,4 +241,11 @@ test('Uploader and preview modal expose progress, retry, zoom/fit, PDF paginatio
   assert.match(previewModalTsx, /Next PDF page/);
   assert.match(previewModalTsx, /Minimize/);
   assert.match(previewModalTsx, /Close/);
+});
+
+test('Order notification, writer wildcard, COD on assigned order, and Razorpay ambiguity fixes stay intact', () => {
+  assert.match(notifAndCodMigrationSql, /'everything'/i);
+  assert.match(notifAndCodMigrationSql, /order_offers f/);
+  assert.match(notifAndCodMigrationSql, /status in \('quote_confirmed', 'matching', 'assigned'\)/);
+  assert.match(notifAndCodMigrationSql, /sum\(p\.amount_paise\)/);
 });
