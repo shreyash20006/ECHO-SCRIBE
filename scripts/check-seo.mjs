@@ -7,6 +7,7 @@ const read = (path) => readFile(resolve(root, path), 'utf8');
 const expectedPaths = [
   '/',
   '/how-it-works',
+  '/about',
   '/pricing',
   '/join/writer',
   '/join/delivery-partner',
@@ -53,6 +54,7 @@ assert.equal(schema['@type'], 'Organization');
 assert.equal(schema.name, 'ECHO SCRIBE');
 assert.equal(schema.url, 'https://echoscribe.shop/');
 assert.equal(schema.logo, 'https://echoscribe.shop/brand/echo-scribe-logo.png');
+assert.equal(schema.founder?.name, 'SHREYASH UMEDKUMAR BORKAR');
 assert.equal((html.match(/rel="canonical"/g) ?? []).length, 1, 'Expected one default canonical link');
 assert.match(html, /og:image:width" content="1200"/);
 assert.match(html, /og:image:height" content="630"/);

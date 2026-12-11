@@ -19,7 +19,10 @@ const emailChangeTxt = read('supabase/templates/email_change.txt');
 
 const siteLayoutTsx = read('src/components/SiteLayout.tsx');
 const instagramTsx = read('src/components/InstagramFollowSection.tsx');
+const founderTsx = read('src/components/FounderSection.tsx');
 const pagesTsx = read('src/pages/Pages.tsx');
+const appTsx = read('src/App.tsx');
+const indexHtml = read('index.html');
 const indexCss = read('src/index.css');
 
 test('Supabase config.toml configures distinct subjects and paths for all 4 auth templates', () => {
@@ -110,4 +113,18 @@ test('Website integrates Instagram CTA section, expanded footer links, and OTP r
   assert.match(pagesTsx, /Resend code/);
   assert.match(pagesTsx, /invalid or has expired/);
   assert.doesNotMatch(pagesTsx, /console\.log\([^)]*(otp|token)/i);
+});
+
+test('Founder & About compliance section displays legal name, portrait, and verified contact info', () => {
+  assert.ok(fs.existsSync(path.join(root, 'public', 'brand', 'founder-shreyash-borkar.jpg')));
+  assert.match(founderTsx, /SHREYASH UMEDKUMAR BORKAR/);
+  assert.match(founderTsx, /\/brand\/founder-shreyash-borkar\.jpg/);
+  assert.match(founderTsx, /support@echoscribe\.shop/);
+  assert.match(founderTsx, /https:\/\/www\.echoscribe\.shop/);
+  assert.match(pagesTsx, /<FounderSection/);
+  assert.match(pagesTsx, /export function AboutPage/);
+  assert.match(appTsx, /path="about"/);
+  assert.match(siteLayoutTsx, /to="\/about"/);
+  assert.match(siteLayoutTsx, /FOUNDER_LEGAL_NAME/);
+  assert.match(indexHtml, /"name":\s*"SHREYASH UMEDKUMAR BORKAR"/);
 });

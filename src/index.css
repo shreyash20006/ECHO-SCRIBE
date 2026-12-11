@@ -213,3 +213,36 @@
  .instagram-cta,.instagram-icon-badge,.instagram-cta-arrow,.footer-connect a{transition:none!important}
  .instagram-cta:hover,.instagram-cta:active,.instagram-cta:hover .instagram-icon-badge,.instagram-cta:hover .instagram-cta-arrow{transform:none!important}
 }
+
+/* Founder identity & Cashfree compliance section */
+.founder-band{padding-top:16px;padding-bottom:84px}
+.founder-card{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:34px;align-items:center;background:#fff;color:var(--ink);border:2px solid var(--ink);box-shadow:8px 8px 0 var(--lime);padding:32px}
+.founder-media{display:flex;justify-content:center}
+.founder-frame{display:grid;gap:10px;width:100%;max-width:290px;padding:12px;background:#f3f3ed;border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+.founder-portrait{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;object-position:center top;border:2px solid var(--ink);background:#fff}
+.founder-badge{display:inline-flex;align-items:center;justify-content:center;padding:8px 10px;background:var(--lime);color:var(--ink);border:1.5px solid var(--ink);font-size:10px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;text-align:center}
+.founder-content{display:grid;gap:12px;min-width:0}
+.founder-content h2{font:clamp(34px,4.5vw,54px)/.96 'Anton',sans-serif;text-transform:uppercase;margin:2px 0 0;color:var(--ink)}
+.founder-content h2 span{color:#83b400}
+.founder-legal-name{margin:4px 0 0;font:clamp(22px,2.5vw,28px)/1.15 'Anton',sans-serif;letter-spacing:.03em;color:var(--ink);overflow-wrap:anywhere}
+.founder-role-line{margin:0;display:inline-flex;align-items:center;gap:7px;font-size:12px!important;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#3d4036}
+.founder-bio{margin:2px 0 4px;font-size:13px;line-height:1.75;color:#4f5149;max-width:620px}
+.founder-contact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:4px}
+.founder-contact-item{display:grid;gap:5px;padding:12px 14px;background:#f7f7f2;border:1.5px solid var(--ink);color:var(--ink);transition:transform .14s ease,box-shadow .14s ease;overflow-wrap:anywhere}
+.founder-contact-item:hover{transform:translate(1px,1px);box-shadow:3px 3px 0 var(--lime)}
+.founder-contact-item small{font-size:9px;font-weight:800;letter-spacing:.12em;color:var(--muted)}
+.founder-contact-item b{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:800;line-height:1.4;word-break:break-word}
+.founder-actions{margin-top:4px}
+.footer-founder{margin:12px 0 0!important;font-size:12px!important;line-height:1.5;color:#f5f5ed!important;letter-spacing:.03em}
+.footer-founder b{color:var(--lime);letter-spacing:.04em}
+@media(max-width:800px){
+ .founder-band{padding-bottom:64px}
+ .founder-card{grid-template-columns:1fr;gap:22px;padding:24px 20px;box-shadow:6px 6px 0 var(--lime)}
+ .founder-frame{max-width:250px}
+ .founder-contact-grid{grid-template-columns:1fr}
+}
+@media(max-width:620px){
+ .founder-card{padding:20px 16px}
+ .founder-legal-name{font-size:24px}
+ .founder-contact-item{min-height:56px}
+}

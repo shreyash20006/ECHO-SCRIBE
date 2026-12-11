@@ -6,9 +6,10 @@ import { signOutAndRedirect } from '../auth/signOut.js';
 import { supabase } from '../lib/supabase';
 import { initNativeAppListeners } from '../lib/nativeBridge';
 import { INSTAGRAM_URL, InstagramFollowSection } from './InstagramFollowSection';
+import { BUSINESS_WEBSITE_URL, FOUNDER_LEGAL_NAME } from './FounderSection';
 import { SeoHead } from './SeoHead';
 
-const publicLinks = [['How it works', '/how-it-works'], ['Pricing', '/pricing'], ['Become a writer', '/join/writer']];
+const publicLinks = [['How it works', '/how-it-works'], ['About us', '/about'], ['Pricing', '/pricing'], ['Become a writer', '/join/writer']];
 
 function getRoleLabel(roles: string[]) {
   if (roles.includes('admin')) return 'Admin';
@@ -170,11 +171,13 @@ export function SiteLayout() {
           </Link>
           <p className="footer-tagline">Student to student. On campus.</p>
           <p className="footer-sub">Independent student-powered handwritten manuals and coordinated campus handovers.</p>
+          <p className="footer-founder">Founder: <b>{FOUNDER_LEGAL_NAME}</b></p>
         </div>
         <div className="footer-links">
           <span className="footer-col-label">NAVIGATION</span>
           <Link to="/">Home</Link>
           <Link to="/how-it-works">How it works</Link>
+          <Link to="/about">About Us</Link>
           <Link to="/pricing">Pricing</Link>
           <Link to="/terms">Terms</Link>
           <Link to="/privacy">Privacy</Link>
@@ -189,6 +192,9 @@ export function SiteLayout() {
           <a className="footer-contact-link" href="mailto:support@echoscribe.shop">
             <Mail size={16} aria-hidden="true" /> Contact / Support · support@echoscribe.shop
           </a>
+          <a className="footer-contact-link" href={BUSINESS_WEBSITE_URL} target="_blank" rel="noopener noreferrer">
+            <ArrowUpRight size={16} aria-hidden="true" /> {BUSINESS_WEBSITE_URL}
+          </a>
           <a
             className="footer-social-link"
             href={INSTAGRAM_URL}
@@ -201,7 +207,7 @@ export function SiteLayout() {
         </div>
       </div>
       <div className="footer-bottom">
-        <span>© {new Date().getFullYear()} ECHO SCRIBE. All rights reserved.</span>
+        <span>© {new Date().getFullYear()} ECHO SCRIBE · Founder: {FOUNDER_LEGAL_NAME}. All rights reserved.</span>
         <div className="credit">
           <span>Crafted with creativity by</span>
           <img src="/brand/echo-media-team.jpeg" alt="ECHO Media Team" />

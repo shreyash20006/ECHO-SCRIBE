@@ -9,6 +9,11 @@
     "description": "See how ECHO SCRIBE reviews manual requests, confirms quotes, coordinates student writers and arranges campus handovers.",
     "path": "/how-it-works"
   },
+  "/about": {
+    "title": "About ECHO SCRIBE — Founder & Campus Service",
+    "description": "Learn about ECHO SCRIBE, founded by SHREYASH UMEDKUMAR BORKAR to connect students needing handwritten manuals with student writers and campus delivery partners.",
+    "path": "/about"
+  },
   "/pricing": {
     "title": "ECHO SCRIBE Pricing — Handwritten Manual Services",
     "description": "Learn how ECHO SCRIBE estimates handwritten manual services from course, page count, timing and campus delivery needs.",
