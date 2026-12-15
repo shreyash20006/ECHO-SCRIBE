@@ -1,0 +1,299 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ECHO SCRIBE — Order Tracking</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="abd5e1e0e261cbca===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#4D6600',
+        'light-on-primary': '#FFFFFF',
+        'light-background': '#F5F5F0',
+        'light-on-background': '#0A0A0A',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0A0A0A',
+        'light-on-surface-variant': '#525750',
+        'light-outline': '#737870',
+        'light-outline-variant': '#D4D8D0',
+        'dark-primary': '#B6F20D',
+        'dark-on-primary': '#0A0A0A',
+        'dark-primary-container': '#9FD60A',
+        'dark-on-primary-container': '#0A0A0A',
+        'dark-secondary': '#292D28',
+        'dark-on-secondary': '#F5F5F0',
+        'dark-secondary-container': '#222522',
+        'dark-on-secondary-container': '#F5F5F0',
+        'dark-tertiary': '#3B82F6',
+        'dark-on-tertiary': '#1E1E1E',
+        'dark-tertiary-container': '#1E3A8A',
+        'dark-on-tertiary-container': '#DBEAFE',
+        'dark-success': '#22C55E',
+        'dark-on-success': '#052E16',
+        'dark-warning': '#F59E0B',
+        'dark-on-warning': '#451A03',
+        'dark-error': '#EF4444',
+        'dark-on-error': '#1C1C1C',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FEE2E2',
+        'dark-info': '#3B82F6',
+        'dark-on-info': '#1E1E1E',
+        'dark-background': '#0A0A0A',
+        'dark-on-background': '#F5F5F0',
+        'dark-surface': '#171817',
+        'dark-surface-dim': '#0A0A0A',
+        'dark-surface-bright': '#292D28',
+        'dark-surface-container-lowest': '#0A0A0A',
+        'dark-surface-container-low': '#171817',
+        'dark-surface-container': '#222522',
+        'dark-surface-container-high': '#292D28',
+        'dark-surface-container-highest': '#343834',
+        'dark-on-surface': '#F5F5F0',
+        'dark-surface-variant': '#292D28',
+        'dark-on-surface-variant': '#92978F',
+        'dark-outline': '#92978F',
+        'dark-outline-variant': '#343834',
+        'dark-inverse-surface': '#F5F5F0',
+        'dark-inverse-on-surface': '#0A0A0A',
+        'dark-inverse-primary': '#4D6600',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '800' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body antialiased selection:bg-dark-primary selection:text-dark-on-primary">
+  <div class="min-h-screen w-full max-w-[412px] mx-auto bg-dark-background flex flex-col pb-8">
+
+    <!-- Contextual Header -->
+    <header class="px-4 pt-5 pb-4 border-b border-dark-outline-variant flex items-center justify-between gap-3">
+      <a href="../student-home/StudentHome.html" aria-label="Back to Student Home" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface hover:bg-dark-surface-container-high transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+      </a>
+      <div class="text-center">
+        <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Order Tracking</h1>
+        <span data-design-text-token="mono-md" class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums">DEMO-ORD-01</span>
+      </div>
+      <button type="button" id="support-btn" aria-label="Contact support" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface hover:bg-dark-surface-container-high transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">support_agent</span>
+      </button>
+    </header>
+
+    <main class="px-4 py-5 flex flex-col gap-6">
+      <!-- Current Status Summary Card -->
+      <!-- COMPONENT: card-elevated -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-dark-surface-container border border-dark-outline-variant p-4 flex flex-col gap-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Sample demonstration order</span>
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Sample Engineering Lab Manual</h2>
+          </div>
+          <span data-design-text-token="label-sm" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-dark-surface-container-high text-dark-primary font-label text-label-sm shrink-0">
+            In Progress
+          </span>
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-2 border-t border-dark-outline-variant">
+          <div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant block">Handover Location</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Main Campus Desk</span>
+          </div>
+          <div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant block">Expected Completion</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Scheduled per quote</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Writer & Runner Assignment Cards -->
+      <section class="grid grid-cols-2 gap-3 items-stretch">
+        <article class="h-full rounded-lg bg-dark-surface-container border border-dark-outline-variant p-3.5 flex flex-col justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-dark-primary text-[18px]" aria-hidden="true">edit</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Writer</span>
+          </div>
+          <div>
+            <p data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Verified Writer</p>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-success">Assigned (Demo)</span>
+          </div>
+        </article>
+        <article class="h-full rounded-lg bg-dark-surface-container border border-dark-outline-variant p-3.5 flex flex-col justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-dark-primary text-[18px]" aria-hidden="true">directions_run</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Runner</span>
+          </div>
+          <div>
+            <p data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Campus Runner</p>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-tertiary-container">Assigned (Demo)</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- 7-Stage Vertical Delivery Timeline (Backend Workflow) -->
+      <section class="flex flex-col gap-3">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Delivery Timeline</h2>
+        <div class="rounded-lg bg-dark-surface-container border border-dark-outline-variant p-4 flex flex-col gap-4">
+          <div class="flex items-start gap-3">
+            <div class="w-6 h-6 rounded-full bg-dark-primary text-dark-on-primary flex items-center justify-center shrink-0 mt-0.5">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+            </div>
+            <div>
+              <p data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Pickup pending</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">Blank manual pickup scheduled on campus.</p>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-3">
+            <div class="w-6 h-6 rounded-full bg-dark-primary text-dark-on-primary flex items-center justify-center shrink-0 mt-0.5">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+            </div>
+            <div>
+              <p data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Collected</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">Student → Runner handover verified.</p>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-3">
+            <div class="w-6 h-6 rounded-full bg-dark-primary text-dark-on-primary flex items-center justify-center shrink-0 mt-0.5">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">bolt</span>
+            </div>
+            <div>
+              <p data-design-text-token="title-md" class="font-title text-title-md text-dark-primary">Handed to writer</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">Runner → Writer handover verified. Preparation active.</p>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-3">
+            <div class="w-6 h-6 rounded-full bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center shrink-0 mt-0.5">
+              <span class="w-2 h-2 rounded-full bg-dark-outline" aria-hidden="true"></span>
+            </div>
+            <div>
+              <p data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Manual ready</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">Writer marks manual ready for pickup.</p>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-3">
+            <div class="w-6 h-6 rounded-full bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center shrink-0 mt-0.5">
+              <span class="w-2 h-2 rounded-full bg-dark-outline" aria-hidden="true"></span>
+            </div>
+            <div>
+              <p data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Collected from writer</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">Writer → Runner handover verified.</p>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-3">
+            <div class="w-6 h-6 rounded-full bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center shrink-0 mt-0.5">
+              <span class="w-2 h-2 rounded-full bg-dark-outline" aria-hidden="true"></span>
+            </div>
+            <div>
+              <p data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Out for delivery</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">Runner en route to campus drop-off point.</p>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-3">
+            <div class="w-6 h-6 rounded-full bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center shrink-0 mt-0.5">
+              <span class="w-2 h-2 rounded-full bg-dark-outline" aria-hidden="true"></span>
+            </div>
+            <div>
+              <p data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Delivered</p>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">Runner → Student handover verified.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Support Notice Sheet (Toggleable) -->
+      <div id="support-sheet" hidden class="rounded-lg bg-dark-surface-container-high border border-dark-outline-variant p-4 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Campus Order Support</span>
+          <button type="button" id="close-support-btn" class="min-h-[44px] px-2 font-label text-label-sm text-dark-primary">Close</button>
+        </div>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">Reach support@echoscribe.shop with your Order ID for handover or quote help.</p>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var supportBtn = document.getElementById('support-btn');
+      var supportSheet = document.getElementById('support-sheet');
+      var closeBtn = document.getElementById('close-support-btn');
+      supportBtn.addEventListener('click', function () {
+        supportSheet.hidden = !supportSheet.hidden;
+      });
+      closeBtn.addEventListener('click', function () {
+        supportSheet.hidden = true;
+      });
+    })();
+  </script>
+
+
+</body></html>

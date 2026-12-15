@@ -1,0 +1,384 @@
+package com.example.ui
+
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.data.InMemorySessionStorage
+import com.example.data.OAuthCallbackParseResult
+import com.example.data.PkceUtils
+import com.example.data.SessionStorage
+import com.example.data.SupabaseClient
+import com.example.data.SupabaseSession
+import com.example.model.DeliveryStage
+import com.example.model.ManualOrder
+import com.example.model.OrderAssignment
+import com.example.model.OrderFilter
+import com.example.model.SampleOrders
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+sealed interface AuthState {
+    data object SignedOut : AuthState
+    data object SigningIn : AuthState
+    data object DemoMode : AuthState
+    data class SignedIn(val session: SupabaseSession) : AuthState
+}
+
+data class OrdersUiState(
+    val authState: AuthState = AuthState.SignedOut,
+    val authError: String? = null,
+    val isSupabaseConfigured: Boolean = false,
+    val isSyncingOrders: Boolean = false,
+    val syncNotice: String? = null,
+    val orders: List<ManualOrder> = SampleOrders.initialOrders,
+    val activeFilter: OrderFilter = OrderFilter.ALL,
+    val isSupportSheetVisible: Boolean = false,
+    val isDarkTheme: Boolean = true,
+    val expandedStageIndex: Int? = null,
+    val isNewRequestSheetOpen: Boolean = false,
+) {
+    val filteredOrders: List<ManualOrder>
+        get() = when (activeFilter) {
+            OrderFilter.ALL -> orders
+            OrderFilter.IN_PROGRESS -> orders.filter { !it.isDelivered }
+            OrderFilter.DELIVERED -> orders.filter { it.isDelivered }
+        }
+
+    fun findOrder(orderId: String): ManualOrder {
+        return orders.firstOrNull { it.id == orderId }
+            ?: orders.firstOrNull()
+            ?: SampleOrders.initialOrders.first()
+    }
+}
+
+class OrdersViewModel(
+    private val supabaseClient: SupabaseClient = SupabaseClient(),
+    private val sessionStorage: SessionStorage = InMemorySessionStorage(),
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(
+        OrdersUiState(
+            isSupabaseConfigured = supabaseClient.isConfigured,
+        ),
+    )
+    val uiState: StateFlow<OrdersUiState> = _uiState.asStateFlow()
+
+    private var nextOrderNumber = 205
+
+    init {
+        restoreSavedSession()
+    }
+
+    private fun restoreSavedSession() {
+        val saved = sessionStorage.loadSession() ?: return
+        _uiState.update {
+            it.copy(
+                authState = AuthState.SignedIn(saved),
+                authError = null,
+            )
+        }
+        viewModelScope.launch {
+            refreshOrdersForSession(saved)
+        }
+    }
+
+    fun prepareGoogleSignInUrl(): Result<String> {
+        val verifier = PkceUtils.generateCodeVerifier()
+        val challenge = PkceUtils.generateCodeChallenge(verifier)
+        val urlResult = supabaseClient.buildGoogleAuthorizeUrl(challenge)
+        return urlResult.onSuccess {
+            sessionStorage.savePendingPkceVerifier(verifier)
+            _uiState.update {
+                it.copy(
+                    authState = AuthState.SigningIn,
+                    authError = null,
+                )
+            }
+        }.onFailure { err ->
+            _uiState.update {
+                it.copy(
+                    authState = AuthState.SignedOut,
+                    authError = err.message ?: "Unable to start Google Sign-In.",
+                )
+            }
+        }
+    }
+
+    fun cancelPendingSignIn() {
+        _uiState.update { state ->
+            if (state.authState is AuthState.SigningIn) {
+                state.copy(authState = AuthState.SignedOut)
+            } else {
+                state
+            }
+        }
+    }
+
+    fun handleAuthCallbackUri(uri: Uri?) {
+        when (val parsed = supabaseClient.parseAuthCallback(uri)) {
+            OAuthCallbackParseResult.Ignored -> Unit
+            is OAuthCallbackParseResult.Error -> {
+                sessionStorage.consumePendingPkceVerifier()
+                _uiState.update {
+                    it.copy(
+                        authState = AuthState.SignedOut,
+                        authError = parsed.message,
+                    )
+                }
+            }
+
+            is OAuthCallbackParseResult.AuthorizationCode -> {
+                val verifier = sessionStorage.consumePendingPkceVerifier()
+                if (verifier.isNullOrBlank()) {
+                    _uiState.update {
+                        it.copy(
+                            authState = AuthState.SignedOut,
+                            authError = "Sign-in session expired. Please tap Continue with Google again.",
+                        )
+                    }
+                    return
+                }
+                _uiState.update { it.copy(authState = AuthState.SigningIn, authError = null) }
+                viewModelScope.launch {
+                    val result = supabaseClient.exchangePkceCode(parsed.code, verifier)
+                    result.onSuccess { session ->
+                        sessionStorage.saveSession(session)
+                        _uiState.update {
+                            it.copy(
+                                authState = AuthState.SignedIn(session),
+                                authError = null,
+                            )
+                        }
+                        refreshOrdersForSession(session)
+                    }.onFailure { err ->
+                        _uiState.update {
+                            it.copy(
+                                authState = AuthState.SignedOut,
+                                authError = err.message ?: "Google Sign-In failed. Please try again.",
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun enterDemoMode() {
+        _uiState.update {
+            it.copy(
+                authState = AuthState.DemoMode,
+                authError = null,
+                orders = SampleOrders.initialOrders,
+                syncNotice = null,
+            )
+        }
+    }
+
+    fun returnToLogin() {
+        _uiState.update {
+            it.copy(
+                authState = AuthState.SignedOut,
+                authError = null,
+                isSupportSheetVisible = false,
+                expandedStageIndex = null,
+            )
+        }
+    }
+
+    fun refreshSupabaseOrders() {
+        val current = (_uiState.value.authState as? AuthState.SignedIn)?.session ?: return
+        viewModelScope.launch {
+            refreshOrdersForSession(current)
+        }
+    }
+
+    private suspend fun refreshOrdersForSession(initialSession: SupabaseSession) {
+        _uiState.update { it.copy(isSyncingOrders = true, syncNotice = null) }
+
+        val activeSession = if (initialSession.isExpiredOrExpiringSoon() && initialSession.refreshToken.isNotBlank()) {
+            supabaseClient.refreshSession(initialSession.refreshToken)
+                .onSuccess { refreshed ->
+                    sessionStorage.saveSession(refreshed)
+                    _uiState.update { it.copy(authState = AuthState.SignedIn(refreshed)) }
+                }
+                .getOrElse { initialSession }
+        } else {
+            initialSession
+        }
+
+        val result = supabaseClient.fetchCustomerOrders(activeSession)
+        result.onSuccess { liveOrders ->
+            _uiState.update {
+                it.copy(
+                    isSyncingOrders = false,
+                    orders = liveOrders,
+                    syncNotice = if (liveOrders.isEmpty()) {
+                        "Connected to Supabase. No orders placed on this account yet."
+                    } else {
+                        null
+                    },
+                )
+            }
+        }.onFailure { err ->
+            _uiState.update {
+                it.copy(
+                    isSyncingOrders = false,
+                    syncNotice = err.message ?: "Could not sync orders from Supabase.",
+                )
+            }
+        }
+    }
+
+    fun signOut() {
+        val currentSession = (_uiState.value.authState as? AuthState.SignedIn)?.session
+        sessionStorage.clearSession()
+        _uiState.update {
+            it.copy(
+                authState = AuthState.SignedOut,
+                authError = null,
+                isSyncingOrders = false,
+                syncNotice = null,
+                orders = SampleOrders.initialOrders,
+                isSupportSheetVisible = false,
+                expandedStageIndex = null,
+            )
+        }
+        if (currentSession != null) {
+            viewModelScope.launch {
+                supabaseClient.signOut(currentSession.accessToken)
+            }
+        }
+    }
+
+    fun clearAuthError() {
+        _uiState.update { it.copy(authError = null) }
+    }
+
+    fun toggleSupportSheet() {
+        _uiState.update { it.copy(isSupportSheetVisible = !it.isSupportSheetVisible) }
+    }
+
+    fun hideSupportSheet() {
+        _uiState.update { it.copy(isSupportSheetVisible = false) }
+    }
+
+    fun setFilter(filter: OrderFilter) {
+        _uiState.update { it.copy(activeFilter = filter) }
+    }
+
+    fun toggleTheme() {
+        _uiState.update { it.copy(isDarkTheme = !it.isDarkTheme) }
+    }
+
+    fun toggleStageDetail(stageIndex: Int) {
+        _uiState.update { state ->
+            val next = if (state.expandedStageIndex == stageIndex) null else stageIndex
+            state.copy(expandedStageIndex = next)
+        }
+    }
+
+    fun clearStageDetail() {
+        _uiState.update { it.copy(expandedStageIndex = null) }
+    }
+
+    fun openNewRequestSheet() {
+        _uiState.update { it.copy(isNewRequestSheetOpen = true) }
+    }
+
+    fun closeNewRequestSheet() {
+        _uiState.update { it.copy(isNewRequestSheetOpen = false) }
+    }
+
+    fun advanceOrderStage(orderId: String) {
+        _uiState.update { state ->
+            val updated = state.orders.map { order ->
+                if (order.id == orderId && order.currentStageIndex < DeliveryStage.entries.lastIndex) {
+                    val nextStage = order.currentStageIndex + 1
+                    val updatedTimestamps = order.stageTimestamps.toMutableMap().apply {
+                        put(nextStage, "Just now")
+                    }
+                    order.copy(
+                        currentStageIndex = nextStage,
+                        expectedCompletion = if (nextStage == DeliveryStage.entries.lastIndex) {
+                            "Delivered"
+                        } else {
+                            order.expectedCompletion
+                        },
+                        stageTimestamps = updatedTimestamps,
+                    )
+                } else {
+                    order
+                }
+            }
+            state.copy(orders = updated)
+        }
+    }
+
+    fun resetDemoOrder(orderId: String) {
+        _uiState.update { state ->
+            val demoOrder = SampleOrders.initialOrders.firstOrNull { it.id == orderId }
+            val updated = if (demoOrder != null) {
+                state.orders.map { if (it.id == orderId) demoOrder else it }
+            } else {
+                state.orders.map {
+                    if (it.id == orderId) {
+                        it.copy(
+                            currentStageIndex = 0,
+                            stageTimestamps = mapOf(0 to "Just now"),
+                        )
+                    } else {
+                        it
+                    }
+                }
+            }
+            state.copy(orders = updated, expandedStageIndex = null)
+        }
+    }
+
+    fun createOrder(
+        title: String,
+        categoryLabel: String,
+        handoverLocation: String,
+    ): String {
+        val cleanTitle = title.trim().ifEmpty { "Campus Engineering Manual" }
+        val cleanSubtitle = categoryLabel.trim().ifEmpty { "Custom manual request" }
+        val newId = "ORD-${nextOrderNumber++}"
+        val handoverCode = "ES-${(400..999).random()}"
+
+        val newOrder = ManualOrder(
+            id = newId,
+            subtitle = cleanSubtitle,
+            title = cleanTitle,
+            handoverLocation = handoverLocation,
+            expectedCompletion = "Scheduled per quote",
+            currentStageIndex = 0,
+            writer = OrderAssignment(
+                roleLabel = "Writer",
+                assigneeName = "Verified Writer",
+                statusBadge = "Assigned",
+                badgeCode = "WR-${(300..499).random()}",
+            ),
+            runner = OrderAssignment(
+                roleLabel = "Runner",
+                assigneeName = "Campus Runner",
+                statusBadge = "Pickup Queued",
+                badgeCode = "RN-${(100..299).random()}",
+            ),
+            handoverCode = handoverCode,
+            stageTimestamps = mapOf(0 to "Just now"),
+        )
+
+        _uiState.update { state ->
+            state.copy(
+                orders = listOf(newOrder) + state.orders,
+                isNewRequestSheetOpen = false,
+                activeFilter = OrderFilter.ALL,
+                expandedStageIndex = null,
+            )
+        }
+        return newId
+    }
+}

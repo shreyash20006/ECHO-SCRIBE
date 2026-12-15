@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EchoScribe</string>
+    <string name="brand_echo_scribe">ECHO SCRIBE</string>
+    <string name="student_home_subtitle">Campus Manual Desk</string>
+
+    <!-- Order Tracking Header -->
+    <string name="order_tracking_title">Order Tracking</string>
+    <string name="cd_back_to_student_home">Back to Student Home</string>
+    <string name="cd_contact_support">Contact support</string>
+
+    <!-- Order Summary Card -->
+    <string name="label_handover_location">Handover Location</string>
+    <string name="label_expected_completion">Expected Completion</string>
+    <string name="status_in_progress">In Progress</string>
+    <string name="status_delivered">Delivered</string>
+    <string name="status_scheduled">Scheduled</string>
+
+    <!-- Assignment Cards -->
+    <string name="label_writer">Writer</string>
+    <string name="label_runner">Runner</string>
+    <string name="cd_writer_icon">Writer assignment</string>
+    <string name="cd_runner_icon">Runner assignment</string>
+
+    <!-- Delivery Timeline -->
+    <string name="section_delivery_timeline">Delivery Timeline</string>
+    <string name="cd_stage_completed">Stage completed</string>
+    <string name="cd_stage_active">Stage in progress</string>
+    <string name="cd_stage_pending">Stage upcoming</string>
+    <string name="action_advance_stage">Advance Stage</string>
+    <string name="action_reset_demo">Reset</string>
+    <string name="label_handover_code">Handover Code</string>
+    <string name="action_copy_order_id">Copy Order ID</string>
+    <string name="copied_order_id_feedback">Order ID copied</string>
+
+    <!-- Support Sheet -->
+    <string name="support_sheet_title">Campus Order Support</string>
+    <string name="support_sheet_close">Close</string>
+    <string name="support_sheet_body">Reach support@echoscribe.shop with your Order ID for handover or quote help.</string>
+    <string name="action_email_support">Email Support</string>
+
+    <!-- Student Home -->
+    <string name="student_home_greeting">Active Manuals</string>
+    <string name="student_home_caption">Track blank manual pickups, writer handovers, and campus returns.</string>
+    <string name="action_new_order">New Request</string>
+    <string name="filter_all">All</string>
+    <string name="filter_in_progress">In Progress</string>
+    <string name="filter_delivered">Delivered</string>
+    <string name="empty_orders_title">No matching orders</string>
+    <string name="empty_orders_subtitle">Create a new campus manual request or switch filter tabs.</string>
+    <string name="label_stage_progress">%1$d of %2$d stages</string>
+    <string name="cd_toggle_theme">Toggle dark or light theme</string>
+
+    <!-- New Request Sheet -->
+    <string name="new_request_title">New Manual Request</string>
+    <string name="new_request_manual_label">Manual or Workbook Title</string>
+    <string name="new_request_manual_hint">e.g. Digital Electronics Lab Manual</string>
+    <string name="new_request_category_label">Order Label</string>
+    <string name="new_request_category_hint">e.g. Lab Manual · 48 pages</string>
+    <string name="new_request_location_label">Campus Handover Point</string>
+    <string name="action_submit_request">Schedule Pickup</string>
+    <string name="action_cancel">Cancel</string>
+
+    <!-- Google Sign-In & Supabase Auth -->
+    <string name="login_headline">Welcome to EchoScribe</string>
+    <string name="login_subtitle">Sign in with your Google account to sync your campus manuals, live writer updates, and 7-stage runner handovers.</string>
+    <string name="action_continue_with_google">Continue with Google</string>
+    <string name="action_signing_in">Completing Google Sign-In…</string>
+    <string name="action_open_web_login">Open echoscribe.shop/login</string>
+    <string name="action_preview_demo">Preview Demo Order</string>
+    <string name="login_supabase_ready">Connected to EchoScribe Supabase</string>
+    <string name="login_supabase_setup_hint">Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in AI Studio Secrets, and allow echoscribe://auth-callback in Supabase Auth Redirect URLs.</string>
+    <string name="label_signed_in_as">Signed in</string>
+    <string name="label_demo_session">Demo Mode</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="action_sign_in">Sign In</string>
+    <string name="cd_refresh_orders">Refresh orders from Supabase</string>
+    <string name="cd_sign_out">Sign out of Google account</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "EchoScribe",
+  "description": "Campus manual writing and runner handover order tracking app.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
