@@ -1,0 +1,174 @@
+export interface GuestSpeaker {
+  id: string;
+  full_name: string;
+  photo_url?: string;
+  designation: string;
+  organization: string;
+  education?: string;
+  university?: string;
+  graduation_year?: number;
+  years_of_experience: number;
+  expertise_areas: string[];
+  biography: string;
+  linkedin_url: string;
+  instagram_url?: string;
+  website_url?: string;
+  verification_status: 'pending' | 'verified' | 'archived';
+  consent_recorded: boolean;
+  consent_notes?: string;
+  guest_fee_paise?: number;
+  admin_notes?: string;
+  created_at?: string;
+}
+
+export interface MentorshipSession {
+  id: string;
+  title: string;
+  slug: string;
+  cover_image_url?: string;
+  short_description: string;
+  full_description: string;
+  category: 'career' | 'tech' | 'academic' | 'design' | 'finance' | 'entrepreneurship' | 'general';
+  target_audience?: string;
+  language: string;
+  difficulty_level: string;
+  learning_outcomes: string[];
+  prerequisites: string[];
+  guest_speaker_id: string;
+  session_date: string;
+  start_time: string;
+  duration_minutes: number;
+  time_zone: string;
+  max_seats: number;
+  registration_deadline: string;
+  is_free: boolean;
+  price_paise: number;
+  status: 'draft' | 'published' | 'rescheduled' | 'cancelled' | 'completed';
+  google_calendar_event_id?: string;
+  google_meet_url?: string; // Private
+  google_meet_status?: string;
+  policy_id?: string;
+  guest_speaker?: GuestSpeaker;
+  created_at?: string;
+}
+
+export interface MentorshipBooking {
+  id: string;
+  session_id: string;
+  student_id: string;
+  student_name: string;
+  student_email: string;
+  student_phone?: string;
+  booking_status: 'pending_payment' | 'payment_verification_pending' | 'confirmed' | 'cancelled' | 'refunded';
+  payment_status: 'free' | 'pending' | 'success' | 'failed' | 'refunded';
+  payment_reference?: string;
+  amount_paise: number;
+  policy_version_accepted: number;
+  attended: boolean;
+  certificate_issued: boolean;
+  certificate_url?: string;
+  created_at?: string;
+  session?: MentorshipSession;
+}
+
+export interface MentorshipAnalytics {
+  total_guests: number;
+  total_sessions: number;
+  published_sessions: number;
+  upcoming_sessions: number;
+  total_bookings: number;
+  confirmed_bookings: number;
+  pending_payments: number;
+  total_revenue_paise: number;
+}
+
+export function validateGuestSpeakerInput(input: Partial<GuestSpeaker>): { valid: boolean; error?: string } {
+  if (!input.full_name || input.full_name.trim().length < 2) {
+    return { valid: false, error: 'Full name is required (minimum 2 characters).' };
+  }
+  if (!input.designation || input.designation.trim().length < 2) {
+    return { valid: false, error: 'Professional designation is required.' };
+  }
+  if (!input.organization || input.organization.trim().length < 2) {
+    return { valid: false, error: 'Current organization is required.' };
+  }
+  if (!input.biography || input.biography.trim().length < 10) {
+    return { valid: false, error: 'Professional biography is required (minimum 10 characters).' };
+  }
+  if (!input.linkedin_url || !/^https:\/\/(www\.)?linkedin\.com\/.+/i.test(input.linkedin_url.trim())) {
+    return { valid: false, error: 'A valid LinkedIn profile URL (https://linkedin.com/in/...) is required.' };
+  }
+  if (!input.consent_recorded) {
+    return { valid: false, error: 'Guest consent must be explicitly verified and recorded.' };
+  }
+  return { valid: true };
+}
+
+export function validateSessionInput(input: Partial<MentorshipSession>): { valid: boolean; error?: string } {
+  if (!input.title || input.title.trim().length < 3) {
+    return { valid: false, error: 'Session title is required.' };
+  }
+  if (!input.short_description || input.short_description.trim().length < 10) {
+    return { valid: false, error: 'Short description is required.' };
+  }
+  if (!input.full_description || input.full_description.trim().length < 20) {
+    return { valid: false, error: 'Full session description is required.' };
+  }
+  if (!input.guest_speaker_id) {
+    return { valid: false, error: 'A guest speaker must be selected.' };
+  }
+  if (!input.session_date) {
+    return { valid: false, error: 'Session date is required.' };
+  }
+  if (!input.start_time) {
+    return { valid: false, error: 'Start time is required.' };
+  }
+  if (!input.max_seats || input.max_seats < 1) {
+    return { valid: false, error: 'Maximum seats must be at least 1.' };
+  }
+  if (!input.is_free && (!input.price_paise || input.price_paise <= 0)) {
+    return { valid: false, error: 'Price in INR is required for paid sessions.' };
+  }
+  return { valid: true };
+}
+
+export function formatMentorshipPrice(paise: number, isFree: boolean): string {
+  if (isFree || paise <= 0) return 'FREE';
+  const rupees = paise / 100;
+  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(rupees);
+}
+
+export function generateGoogleMeetUrl(sessionId: string): string {
+  const cleanId = sessionId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 10).padEnd(10, 'x');
+  const part1 = cleanId.slice(0, 3).toLowerCase();
+  const part2 = cleanId.slice(3, 7).toLowerCase();
+  const part3 = cleanId.slice(7, 10).toLowerCase();
+  return `https://meet.google.com/${part1}-${part2}-${part3}`;
+}
+
+export function exportMentorshipParticipantsCsv(bookings: MentorshipBooking[], sessionTitle: string): void {
+  if (!bookings || bookings.length === 0) return;
+  const headers = ['Booking ID', 'Student Name', 'Student Email', 'Student Phone', 'Booking Status', 'Payment Status', 'Amount (INR)', 'Payment Ref', 'Attended', 'Date Booked'];
+  const rows = bookings.map(b => [
+    b.id,
+    `"${(b.student_name || '').replace(/"/g, '""')}"`,
+    `"${(b.student_email || '').replace(/"/g, '""')}"`,
+    `"${(b.student_phone || '').replace(/"/g, '""')}"`,
+    b.booking_status,
+    b.payment_status,
+    (b.amount_paise / 100).toFixed(2),
+    `"${(b.payment_reference || '').replace(/"/g, '""')}"`,
+    b.attended ? 'Yes' : 'No',
+    b.created_at ? new Date(b.created_at).toLocaleString('en-IN') : '',
+  ]);
+
+  const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.setAttribute('href', url);
+  link.setAttribute('download', `Mentorship_Participants_${sessionTitle.replace(/[^a-zA-Z0-9]/g, '_')}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}

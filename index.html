@@ -1,9 +1,33 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
+      <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#b6f20d" />
+    <meta name="theme-color" content="#f7f7f2" />
+    <script>
+      (function () {
+        try {
+          var key = 'echo_theme_preference';
+          var raw = '';
+          try { raw = window.localStorage.getItem(key) || ''; } catch (e) {}
+          var pref = (raw === 'light' || raw === 'dark' || raw === 'system') ? raw : 'system';
+          var prefersDark = false;
+          try {
+            prefersDark = Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          } catch (e) {}
+          var resolved = pref === 'system' ? (prefersDark ? 'dark' : 'light') : pref;
+          var bg = resolved === 'dark' ? '#0A0A0A' : '#F5F5F0';
+          var root = document.documentElement;
+          root.dataset.theme = resolved;
+          root.dataset.themePreference = pref;
+          if (resolved === 'dark') root.classList.add('dark'); else root.classList.remove('dark');
+          root.style.colorScheme = resolved;
+          root.style.backgroundColor = bg;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', bg);
+        } catch (e) {}
+      })();
+    </script>
     <meta name="description" content="ECHO SCRIBE connects students who need handwritten academic manuals with student writers and campus delivery partners. Order, track and arrange campus delivery." />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://echoscribe.shop/" />
@@ -34,7 +58,8 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400;500;600;700;800&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Montserrat:wght@500;600;700;800&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Code+Pro:wght@500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
     <title>ECHO SCRIBE — Handwritten Manuals &amp; Campus Delivery</title>
   </head>
   <body>

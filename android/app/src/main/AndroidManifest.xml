@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -15,6 +15,7 @@
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
             android:exported="true">
 
             <intent-filter>
@@ -31,6 +32,20 @@
                     android:host="auth-callback" />
             </intent-filter>
 
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="www.echoscribe.shop" android:pathPrefix="/app" />
+                <data android:scheme="https" android:host="www.echoscribe.shop" android:pathPrefix="/admin" />
+                <data android:scheme="https" android:host="www.echoscribe.shop" android:pathPrefix="/login" />
+                <data android:scheme="https" android:host="www.echoscribe.shop" android:pathPrefix="/join" />
+                <data android:scheme="https" android:host="echoscribe.shop" android:pathPrefix="/app" />
+                <data android:scheme="https" android:host="echoscribe.shop" android:pathPrefix="/admin" />
+                <data android:scheme="https" android:host="echoscribe.shop" android:pathPrefix="/login" />
+                <data android:scheme="https" android:host="echoscribe.shop" android:pathPrefix="/join" />
+            </intent-filter>
+
         </activity>
 
         <provider
@@ -42,10 +57,21 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_echo_scribe" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/echoNotificationAccent" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="echo_orders" />
     </application>
 
     <!-- Permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Android 11+ package visibility for UPI apps and external browser tabs -->
     <queries>

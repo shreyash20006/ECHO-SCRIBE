@@ -1,16 +1,91 @@
 package shop.echoscribe.app;
 
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
+import java.util.Arrays;
 
 public class MainActivity extends BridgeActivity {
 
     private boolean webViewClientConfigured = false;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(ProfilePhotoPickerPlugin.class);
+        registerPlugin(EchoPushConfigPlugin.class);
+        registerPlugin(EchoAppUpdatePlugin.class);
+        registerPlugin(EchoSystemUiPlugin.class);
+        super.onCreate(savedInstanceState);
+        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        EchoSystemUiPlugin.applyInitialTheme(this, webView);
+        EchoPushConfigPlugin.captureNotificationIntent(getIntent());
+        createEchoNotificationChannels();
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        EchoSystemUiPlugin.applyInitialTheme(this, webView);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        EchoPushConfigPlugin.captureNotificationIntent(intent);
+        super.onNewIntent(intent);
+    }
+
+    private void createEchoNotificationChannels() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return;
+        }
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager == null) {
+            return;
+        }
+        NotificationChannel orders = new NotificationChannel(
+            "echo_orders",
+            "Orders",
+            NotificationManager.IMPORTANCE_HIGH
+        );
+        orders.setDescription("Order placements, writer quotes, assignments, and completions");
+        orders.setShowBadge(true);
+
+        NotificationChannel payments = new NotificationChannel(
+            "echo_payments",
+            "Payments",
+            NotificationManager.IMPORTANCE_HIGH
+        );
+        payments.setDescription("Payment confirmations and worker payout updates");
+        payments.setShowBadge(true);
+
+        NotificationChannel delivery = new NotificationChannel(
+            "echo_delivery",
+            "Delivery & Handovers",
+            NotificationManager.IMPORTANCE_HIGH
+        );
+        delivery.setDescription("Runner tasks, campus pickups, and manual deliveries");
+        delivery.setShowBadge(true);
+
+        NotificationChannel announcements = new NotificationChannel(
+            "echo_announcements",
+            "Announcements",
+            NotificationManager.IMPORTANCE_DEFAULT
+        );
+        announcements.setDescription("Platform notices and broadcasts from ECHO Admin");
+        announcements.setShowBadge(true);
+
+        manager.createNotificationChannels(Arrays.asList(orders, payments, delivery, announcements));
+    }
 
     @Override
     public void onStart() {

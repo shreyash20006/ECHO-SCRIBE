@@ -10,6 +10,13 @@ android/.gradle/
 android/build/
 android/app/build/
 android/local.properties
+**/keystore.properties
+**/direct-keystore.properties
+**/play-keystore.properties
 *.jks
 *.keystore
-
+*.p12
+*.pfx
+*.pepk
+*.pk8
+*.pem

@@ -460,7 +460,6 @@ export function AdminDisputesAndCancellationsPanel({
     const { error: rpcError } = await supabase.rpc('admin_resolve_cancellation_request', {
       p_request_id: reqId,
       p_approve: approve,
-      p_restore_status: 'submitted',
       p_note: note.trim() || null,
     });
     setBusyId(null);
@@ -468,7 +467,7 @@ export function AdminDisputesAndCancellationsPanel({
       onMessage(`Cancellation decision failed: ${rpcError.message}`);
       return;
     }
-    onMessage(approve ? 'Order cancellation approved.' : 'Cancellation rejected and order restored.');
+    onMessage(approve ? 'Order cancellation approved.' : 'Cancellation rejected and order restored to its previous status.');
     onChanged();
   };
 

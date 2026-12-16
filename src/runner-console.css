@@ -1,0 +1,320 @@
+/* ============================================================================
+   ECHO SCRIBE — Runner Workspace (Stitch Design System, Strictly Scoped)
+   Applies only inside `.echo-runner-console` on `/app/runner`.
+   ============================================================================ */
+
+.echo-runner-console {
+  --run-primary: #b6f20d;
+  --run-on-primary: #141f00;
+  --run-primary-container: #263500;
+  --run-on-primary-container: #d7ff81;
+  --run-surface: #0a0a0a;
+  --run-surface-low: #171817;
+  --run-surface-container: #222522;
+  --run-surface-high: #292d28;
+  --run-on-surface: #f5f5f0;
+  --run-on-surface-variant: #92978f;
+  --run-outline: #343834;
+  --run-outline-variant: #292d28;
+
+  /* Locally override CSS vars for shared PayoutPanel / buttons */
+  --surface: #171817;
+  --paper: #0a0a0a;
+  --surface-alt: #222522;
+  --surface-tint: #1d201d;
+  --surface-hover: #292d28;
+  --surface-field: #171817;
+  --surface-approved: #143520;
+  --text: #f5f5f0;
+  --text-secondary: #c8cdc4;
+  --muted: #92978f;
+  --border: #343834;
+  --line: #292d28;
+  --line-strong: #464b46;
+  --lime: #b6f20d;
+  --lime-ink: #141f00;
+  --shadow-hard: rgba(0, 0, 0, 0.55);
+  --shadow-card: rgba(0, 0, 0, 0.4);
+  --danger-bg: #3b1214;
+  --danger-fg: #fca5a5;
+  --danger-border: #7f1d1d;
+
+  min-height: 100vh;
+  background: var(--run-surface);
+  color: var(--run-on-surface);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.echo-runner-console .font-display,
+.echo-runner-console .font-headline {
+  font-family: 'Outfit', 'Inter', sans-serif;
+}
+
+.echo-runner-console .font-mono-code {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Override square Neo-Brutalist defaults only inside Runner Console */
+.echo-runner-console .dashboard-list {
+  padding: 24px;
+  margin-bottom: 0;
+  border-radius: 16px;
+  background: var(--run-surface-container);
+  border: 1px solid var(--run-outline);
+  box-shadow: none;
+}
+
+.echo-runner-console .dashboard-list h2 {
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: -0.01em;
+  color: var(--run-on-surface);
+  margin: 0;
+}
+
+.echo-runner-console .list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.echo-runner-console .eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--run-primary);
+}
+
+.echo-runner-console .pill,
+.echo-runner-console .status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--run-outline);
+  background: var(--run-surface-high);
+  color: var(--run-on-surface);
+  box-shadow: none;
+}
+
+.echo-runner-console .button,
+.echo-runner-console .button-small {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: var(--run-primary);
+  color: var(--run-on-primary);
+  border: 1px solid var(--run-primary);
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+  text-decoration: none;
+  transition: filter 120ms ease;
+}
+
+.echo-runner-console .button:hover:not(:disabled),
+.echo-runner-console .button-small:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: none;
+}
+
+.echo-runner-console .button:disabled,
+.echo-runner-console .button-small:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.echo-runner-console .subtle-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--run-surface-high);
+  color: var(--run-on-surface);
+  border: 1px solid var(--run-outline);
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.echo-runner-console .subtle-button:hover:not(:disabled) {
+  border-color: var(--run-primary);
+}
+
+.echo-runner-console .subtle-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.echo-runner-console input,
+.echo-runner-console select,
+.echo-runner-console textarea {
+  border-radius: 12px;
+  background: var(--run-surface-low);
+  color: var(--run-on-surface);
+  border: 1px solid var(--run-outline);
+  font-family: inherit;
+  font-size: 13px;
+  padding: 9px 12px;
+  min-height: 42px;
+  box-shadow: none;
+}
+
+.echo-runner-console input:focus,
+.echo-runner-console select:focus,
+.echo-runner-console textarea:focus {
+  outline: none;
+  border-color: var(--run-primary);
+}
+
+.echo-runner-console .activity-row {
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: var(--run-surface-low);
+  border: 1px solid var(--run-outline);
+}
+
+.echo-runner-console .activity-row b {
+  color: var(--run-on-surface);
+  font-size: 14px;
+}
+
+.echo-runner-console .activity-row small {
+  color: var(--run-on-surface-variant);
+  font-size: 12px;
+}
+
+.echo-runner-console .handover-qr {
+  border-radius: 12px;
+  background: var(--run-surface-high);
+  border: 1px solid var(--run-primary);
+  box-shadow: none;
+}
+
+.echo-runner-console .handover-qr-box {
+  border-radius: 10px;
+}
+
+.echo-runner-console .confirmation-banner {
+  margin: 0;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: var(--run-surface-container);
+  border: 1px solid var(--run-outline);
+  box-shadow: none;
+  color: var(--run-on-surface);
+}
+
+.echo-runner-console .confirmation-approved {
+  background: rgba(20, 53, 32, 0.72);
+  border-color: rgba(34, 197, 94, 0.4);
+}
+
+.echo-runner-console .confirmation-summary {
+  margin: 0;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--run-primary-container);
+  border: 1px solid rgba(182, 242, 13, 0.45);
+  box-shadow: none;
+  color: var(--run-on-surface);
+}
+
+.echo-runner-console .confirmation-summary h2 {
+  font-family: 'Outfit', 'Inter', sans-serif;
+  text-transform: none;
+  font-size: 20px;
+}
+
+.echo-runner-console .inline-message {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--run-primary-container);
+  color: var(--run-on-primary-container);
+  border: 1px solid rgba(182, 242, 13, 0.4);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.echo-runner-console .inline-message[role='alert'] {
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+  border-color: var(--danger-border);
+}
+
+.echo-runner-console .metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.echo-runner-console .metric {
+  border-radius: 12px;
+  background: var(--run-surface-low);
+  border: 1px solid var(--run-outline);
+  padding: 14px;
+  box-shadow: none;
+}
+
+.echo-runner-console .metric span {
+  font-size: 12px;
+  color: var(--run-on-surface-variant);
+}
+
+.echo-runner-console .metric b {
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-size: 22px;
+  color: var(--run-on-surface);
+}
+
+.echo-runner-console .notification-trigger {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: var(--run-surface-container);
+  border: 1px solid var(--run-outline);
+  box-shadow: none;
+  color: var(--run-on-surface);
+}
+
+.echo-runner-console .notification-trigger > span {
+  border-color: var(--run-on-primary);
+  background: var(--run-primary);
+  color: var(--run-on-primary);
+}
+
+.echo-runner-console .notification-popover {
+  background: var(--run-surface-low);
+  border: 1px solid var(--run-outline);
+  border-radius: 16px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.7);
+}

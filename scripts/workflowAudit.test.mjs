@@ -11,6 +11,14 @@ import {
   pickPreferredRunnerApplication,
   validateRunnerApplicationInput,
 } from '../src/lib/workflowState.js';
+import {
+  buildSecureHandoverQrValue,
+  extractOpaqueHandoverRef,
+  isOpaqueHandoverRef,
+  isStudentHandoverStage,
+  mapHandoverErrorMessage,
+  normalizeHandoverOtpInput,
+} from '../src/lib/handoverQr.js';
 
 const root = process.cwd();
 const migrationSql = fs.readFileSync(
@@ -21,6 +29,11 @@ const notifAndCodMigrationSql = fs.readFileSync(
   path.join(root, 'supabase', 'migrations', '20261209140000_order_notifications_and_cod_fixes.sql'),
   'utf8',
 );
+const day1MigrationSql = fs.readFileSync(
+  path.join(root, 'supabase', 'migrations', '20261209160000_day1_cancellation_and_qr_handover_hardening.sql'),
+  'utf8',
+);
+const indexCss = fs.readFileSync(path.join(root, 'src', 'index.css'), 'utf8');
 const workflowsTsx = fs.readFileSync(path.join(root, 'src', 'pages', 'Workflows.tsx'), 'utf8');
 const adminRunnerTsx = fs.readFileSync(path.join(root, 'src', 'components', 'AdminRunnerApplications.tsx'), 'utf8');
 const adminOpsTsx = fs.readFileSync(path.join(root, 'src', 'components', 'AdminOperationsSections.tsx'), 'utf8');
@@ -248,4 +261,120 @@ test('Order notification, writer wildcard, COD on assigned order, and Razorpay a
   assert.match(notifAndCodMigrationSql, /order_offers f/);
   assert.match(notifAndCodMigrationSql, /status in \('quote_confirmed', 'matching', 'assigned'\)/);
   assert.match(notifAndCodMigrationSql, /sum\(p\.amount_paise\)/);
+});
+
+test('Day 1 opaque QR helpers never embed raw OTPs or location.origin and block writer-only stages for students', () => {
+  const validRef = 'echohv_0123456789abcdef0123456789abcdef';
+  assert.equal(isOpaqueHandoverRef(validRef), true);
+  assert.equal(isOpaqueHandoverRef('123456'), false);
+  assert.throws(() => buildSecureHandoverQrValue('123456'), /opaque/);
+
+  const qr = buildSecureHandoverQrValue(validRef);
+  assert.equal(qr, `https://www.echoscribe.shop/app/handover?ref=${validRef}`);
+  assert.doesNotMatch(qr, /localhost/);
+  assert.doesNotMatch(qr, /code=/);
+
+  assert.equal(extractOpaqueHandoverRef(qr), validRef);
+  assert.equal(extractOpaqueHandoverRef('https://www.echoscribe.shop/app/handover?order=o1&stage=runner_to_customer&code=654321'), '');
+  assert.equal(extractOpaqueHandoverRef(validRef.toUpperCase()), validRef);
+
+  assert.equal(isStudentHandoverStage('customer_to_runner'), true);
+  assert.equal(isStudentHandoverStage('runner_to_customer'), true);
+  assert.equal(isStudentHandoverStage('runner_to_writer'), false);
+  assert.equal(isStudentHandoverStage('writer_to_runner'), false);
+
+  assert.equal(normalizeHandoverOtpInput(' 12-34 56 '), '123456');
+  assert.match(mapHandoverErrorMessage('Handover expired'), /10-minute window/);
+  assert.match(mapHandoverErrorMessage('already been used'), /already been used/);
+});
+
+test('Day 1 cancellation restore, student handover UI, no-OTP-in-URL QR, and safe-area CSS rules hold', () => {
+  assert.doesNotMatch(adminOpsTsx, /p_restore_status:\s*'submitted'/);
+  assert.doesNotMatch(workflowsTsx, /\$\{location\.origin\}\/app\/handover/);
+  assert.doesNotMatch(workflowsTsx, /verify_handover_code[^\n]*params\.get/);
+  assert.match(workflowsTsx, /For your security, one-time codes are never read from URL parameters/);
+  assert.match(workflowsTsx, /createStudentHandover/);
+  assert.match(workflowsTsx, /verifyStudentHandover/);
+  assert.match(day1MigrationSql, /add column if not exists previous_status/i);
+  assert.match(day1MigrationSql, /create_handover_challenge/i);
+  assert.match(day1MigrationSql, /verify_handover_reference/i);
+  assert.match(day1MigrationSql, /ref_hash/i);
+  assert.match(indexCss, /--safe-top:env\(safe-area-inset-top,0px\)/);
+  assert.match(indexCss, /--safe-bottom:env\(safe-area-inset-bottom,0px\)/);
+});
+
+const day16SqlTestHarness = fs.readFileSync(
+  path.join(root, 'scripts', 'day1_6_db_security_test.sql'),
+  'utf8',
+);
+
+test('Day 1.6 P0 ACL hardening revokes PUBLIC and anon on every migration RPC', () => {
+  const requiredFns = [
+    'public.customer_request_cancellation(uuid, text)',
+    'public.admin_resolve_cancellation_request(uuid, boolean, public.order_status, text)',
+    'public.create_handover_challenge(uuid, public.handover_stage)',
+    'public.create_handover_code(uuid, public.handover_stage)',
+    'public.verify_handover_reference(text)',
+    'public.verify_handover_code(uuid, public.handover_stage, text)',
+  ];
+  for (const sig of requiredFns) {
+    const escaped = sig.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    assert.match(day1MigrationSql, new RegExp(`revoke all on function ${escaped} from public, anon;`, 'i'));
+    assert.match(day1MigrationSql, new RegExp(`grant execute on function ${escaped} to authenticated;`, 'i'));
+  }
+  assert.match(
+    day1MigrationSql,
+    /revoke all on function public\.create_marketplace_event_notifications\(\) from public, anon, authenticated;/i,
+  );
+  assert.doesNotMatch(day1MigrationSql, /grant execute on function public\.create_marketplace_event_notifications\(\) to authenticated/i);
+});
+
+test('Day 1.6 P0/P1 verify_handover_reference fixes attempt persistence, zero-leakage, expiry boundary, state guards, and lock order', () => {
+  // Attempts increment must commit via `return query select false, null::uuid, null::public.handover_stage, null::public.order_status`
+  // and MUST NOT be followed immediately by `raise exception`.
+  assert.match(
+    day1MigrationSql,
+    /if not v_is_authorized then[\s\S]*?set attempts = attempts \+ 1[\s\S]*?return query select false, null::uuid, null::public\.handover_stage, null::public\.order_status;/i,
+  );
+  assert.doesNotMatch(
+    day1MigrationSql,
+    /set attempts = attempts \+ 1 where id = v_challenge\.id;\s*raise exception/i,
+  );
+
+  // Expiry boundary must use <= now()
+  assert.match(day1MigrationSql, /v_challenge\.expires_at <= now\(\)/i);
+  assert.doesNotMatch(day1MigrationSql, /v_challenge\.expires_at < now\(\)/i);
+
+  // Blocked order statuses & duplicate stage verification enforced on backend
+  assert.match(
+    day1MigrationSql,
+    /v_order\.status in \('cancellation_requested', 'cancelled', 'disputed', 'expired', 'completed'\)/i,
+  );
+  assert.match(day1MigrationSql, /This handover stage has already been verified/i);
+
+  // Canonical lock ordering in verify_handover_reference: orders FOR UPDATE before handover_challenges FOR UPDATE
+  const verifyRefSection = day1MigrationSql.slice(
+    day1MigrationSql.indexOf('create or replace function public.verify_handover_reference'),
+    day1MigrationSql.indexOf('create or replace function public.verify_handover_code'),
+  );
+  const lockOrdersIdx = verifyRefSection.indexOf('from public.orders o');
+  const lockChallengeIdx = verifyRefSection.indexOf('from public.handover_challenges hc\n  where hc.ref_hash = v_ref_hash\n  for update');
+  assert.ok(lockOrdersIdx > 0 && lockChallengeIdx > lockOrdersIdx);
+});
+
+test('Day 1.6 P1 cancellation integrity avoids duplicate events/notifications, flags unverified backfill, and guards disputed orders', () => {
+  const custCancelSection = day1MigrationSql.slice(
+    day1MigrationSql.indexOf('create or replace function public.customer_request_cancellation'),
+    day1MigrationSql.indexOf('create or replace function public.admin_resolve_cancellation_request'),
+  );
+  assert.doesNotMatch(custCancelSection, /insert into public\.marketplace_order_events/i);
+
+  assert.match(day1MigrationSql, /idx_cancellation_requests_one_pending_per_order/i);
+  assert.match(day1MigrationSql, /needs_status_review/i);
+  assert.match(day1MigrationSql, /'matching'/i);
+  assert.match(day1MigrationSql, /'in_progress'/i);
+  assert.match(day1MigrationSql, /v_order\.status <> 'cancellation_requested'/i);
+  assert.match(day1MigrationSql, /if new\.event_type = 'order\.cancellation_approved' then\s*return new;/i);
+  assert.match(day16SqlTestHarness, /TEST 15 FAILED/);
+  assert.match(day16SqlTestHarness, /TEST 16 FAILED/);
 });

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, ExternalLink, Maximize2, Minimize2, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { formatBytes, formatFileTypeLabel, isImageFile, isPdfFile } from '../lib/referenceUpload';
+import { registerBackOverlayHandler } from '../lib/nativeBridge';
 
 export type PreviewFileItem = {
   id: string;
@@ -39,7 +40,14 @@ export function FilePreviewModal({
       if (event.key === 'Escape') onClose();
     };
     document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    const unregisterBack = registerBackOverlayHandler(() => {
+      onClose();
+      return true;
+    });
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      unregisterBack();
+    };
   }, [file, onClose]);
 
   if (!file) return null;

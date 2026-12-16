@@ -1,26 +1,150 @@
 apply plugin: 'com.android.application'
 
+def loadChannelSigningSpec = { String propertiesFilename, String envPrefix ->
+    def propsFile = rootProject.file(propertiesFilename)
+    def props = new java.util.Properties()
+    if (propsFile.exists()) {
+        propsFile.withInputStream { stream ->
+            props.load(stream)
+        }
+    }
+
+    def rawStoreFile = (props.getProperty('storeFile') ?: System.getenv("${envPrefix}_KEYSTORE_PATH") ?: '').trim()
+    def storePassword = (props.getProperty('storePassword') ?: System.getenv("${envPrefix}_KEYSTORE_PASSWORD") ?: '').trim()
+    def keyAlias = (props.getProperty('keyAlias') ?: System.getenv("${envPrefix}_KEY_ALIAS") ?: '').trim()
+    def keyPassword = (props.getProperty('keyPassword') ?: System.getenv("${envPrefix}_KEY_PASSWORD") ?: '').trim()
+
+    File resolvedStoreFile = null
+    if (rawStoreFile) {
+        def candidate = new File(rawStoreFile)
+        resolvedStoreFile = candidate.isAbsolute() ? candidate : rootProject.file(rawStoreFile)
+    }
+
+    boolean hasAllFields = Boolean.valueOf(rawStoreFile && storePassword && keyAlias && keyPassword)
+    boolean storeFileExists = resolvedStoreFile != null && resolvedStoreFile.isFile()
+
+    return [
+        propertiesFilename: propertiesFilename,
+        envPrefix: envPrefix,
+        hasAllFields: hasAllFields,
+        storeFileExists: storeFileExists,
+        isReady: (hasAllFields && storeFileExists),
+        storeFile: resolvedStoreFile,
+        storePassword: storePassword,
+        keyAlias: keyAlias,
+        keyPassword: keyPassword,
+    ]
+}
+
+def directReleaseSigning = loadChannelSigningSpec('direct-keystore.properties', 'ECHO_DIRECT')
+def playReleaseSigning = loadChannelSigningSpec('play-keystore.properties', 'ECHO_PLAY')
+
 android {
     namespace "shop.echoscribe.app"
     compileSdk rootProject.ext.compileSdkVersion
+    buildFeatures {
+        buildConfig true
+    }
     defaultConfig {
         applicationId "shop.echoscribe.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.0.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
-             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    flavorDimensions "distribution"
+    productFlavors {
+        play {
+            dimension "distribution"
+            buildConfigField "String", "DISTRIBUTION_CHANNEL", "\"play\""
+        }
+        direct {
+            dimension "distribution"
+            buildConfigField "String", "DISTRIBUTION_CHANNEL", "\"direct\""
+        }
+    }
+    signingConfigs {
+        if (directReleaseSigning.isReady) {
+            directRelease {
+                storeFile directReleaseSigning.storeFile
+                storePassword directReleaseSigning.storePassword
+                keyAlias directReleaseSigning.keyAlias
+                keyPassword directReleaseSigning.keyPassword
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
+            }
+        }
+        if (playReleaseSigning.isReady) {
+            playRelease {
+                storeFile playReleaseSigning.storeFile
+                storePassword playReleaseSigning.storePassword
+                keyAlias playReleaseSigning.keyAlias
+                keyPassword playReleaseSigning.keyPassword
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
+            }
         }
     }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // Never assign a shared fallback signingConfig or fall back to debug signing.
+            // Release variants are strictly bound per flavor via androidComponents below.
+            signingConfig null
         }
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType('release')) { variant ->
+        if (variant.flavorName == 'direct' && directReleaseSigning.isReady) {
+            variant.signingConfig.setConfig(android.signingConfigs.getByName('directRelease'))
+        } else if (variant.flavorName == 'play' && playReleaseSigning.isReady) {
+            variant.signingConfig.setConfig(android.signingConfigs.getByName('playRelease'))
+        }
+    }
+}
+
+def assertChannelReleaseSigningReady = { String channelLabel, Map spec ->
+    if (!spec.hasAllFields) {
+        throw new GradleException(
+            "Missing ${channelLabel} release signing credentials. " +
+            "Provide android/${spec.propertiesFilename} (storeFile, storePassword, keyAlias, keyPassword) " +
+            "or set ${spec.envPrefix}_KEYSTORE_PATH, ${spec.envPrefix}_KEYSTORE_PASSWORD, " +
+            "${spec.envPrefix}_KEY_ALIAS, and ${spec.envPrefix}_KEY_PASSWORD. " +
+            "Debug signing fallback is disabled for release builds."
+        )
+    }
+    if (!spec.storeFileExists) {
+        throw new GradleException(
+            "${channelLabel} release keystore file was not found on disk. " +
+            "Verify storeFile in android/${spec.propertiesFilename} or ${spec.envPrefix}_KEYSTORE_PATH."
+        )
+    }
+}
+
+gradle.taskGraph.whenReady { taskGraph ->
+    def executedAppTasks = taskGraph.allTasks.findAll { t -> t.project == project }
+    boolean needsDirectRelease = executedAppTasks.any { t ->
+        t.name.contains('DirectRelease') || t.name == 'assembleRelease' || t.name == 'bundleRelease'
+    }
+    boolean needsPlayRelease = executedAppTasks.any { t ->
+        t.name.contains('PlayRelease') || t.name == 'assembleRelease' || t.name == 'bundleRelease'
+    }
+    if (needsDirectRelease) {
+        assertChannelReleaseSigningReady('Direct', directReleaseSigning)
+    }
+    if (needsPlayRelease) {
+        assertChannelReleaseSigningReady('Play', playReleaseSigning)
     }
 }
 
@@ -36,6 +160,7 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    playImplementation 'com.google.android.play:app-update:2.1.0'
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, FileText, RefreshCw, ShieldCheck } from 'lucide-react';
+import '../admin-console.css';
 import { supabase } from '../lib/supabase';
 import { isRunnerPendingStatus } from '../lib/workflowState';
 
@@ -352,24 +353,28 @@ export function AdminRunnerApplicationDetailPage() {
   const canReview = app && ['submitted', 'pending_review', 'pending_verification', 'changes_requested'].includes(app.status);
 
   return (
-    <div className="section-wrap dashboard-wrap admin-workspace">
-      <div className="eyebrow">ADMIN / RUNNER APPLICATION DETAIL</div>
-      <div className="dash-heading">
-        <div>
-          <h1>Runner<br /><span>dossier.</span></h1>
-          <p>Reference ID: <code>{applicationId}</code></p>
-        </div>
-        <ShieldCheck />
-      </div>
-
-      <div className="choice-row">
-        <Link className="subtle-button" to="/admin">
-          <ArrowLeft size={16} /> Back to Admin console
-        </Link>
-        <button className="subtle-button" type="button" onClick={() => void load()} disabled={loading}>
-          <RefreshCw size={15} /> Refresh
-        </button>
-      </div>
+    <div className="echo-admin-console min-h-screen bg-[#0A0A0A] text-[#F5F5F0] p-4 md:p-8">
+      <div className="max-w-5xl mx-auto flex flex-col gap-6">
+        <header className="p-5 rounded-[16px] bg-[#171817] border border-[#343834] flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Link className="subtle-button" to="/admin">
+              <ArrowLeft size={16} /> Back to Admin console
+            </Link>
+            <div>
+              <span className="eyebrow block">ADMIN / RUNNER APPLICATION DETAIL</span>
+              <h1 className="font-headline text-[22px] font-bold text-[#F5F5F0] m-0">Runner Dossier</h1>
+              <p className="font-mono-code text-[12px] text-[#92978F] m-0">Ref: {applicationId}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button className="subtle-button" type="button" onClick={() => void load()} disabled={loading}>
+              <RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> Refresh
+            </button>
+            <span className="w-10 h-10 rounded-[12px] bg-[#263500] border border-[#B6F20D]/30 flex items-center justify-center text-[#B6F20D]">
+              <ShieldCheck size={18} />
+            </span>
+          </div>
+        </header>
 
       {error && (
         <div className="inline-message" role="alert">
@@ -533,6 +538,7 @@ export function AdminRunnerApplicationDetailPage() {
           </section>
         </>
       )}
+      </div>
     </div>
   );
 }

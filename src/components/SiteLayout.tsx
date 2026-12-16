@@ -1,15 +1,35 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
-import { ArrowUpRight, Bell, ChevronDown, Instagram, LogOut, Mail, Menu, Settings, UserRound, X } from 'lucide-react';
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType, type NavigateFunction } from 'react-router-dom';
+import { ArrowLeft, ArrowUpRight, ChevronDown, ClipboardList, Home, Instagram, LogOut, Mail, Menu, Moon, PenTool, PlusCircle, Settings, ShieldCheck, Sun, SunMoon, Truck, UserRound, WifiOff, X } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
+import { useTheme } from '../theme/ThemeProvider';
 import { signOutAndRedirect } from '../auth/signOut.js';
+import { clearAllNativeAuthStorage } from '../lib/supabaseStorage';
 import { supabase } from '../lib/supabase';
-import { initNativeAppListeners } from '../lib/nativeBridge';
+import {
+  hideNativeSplash,
+  initNativeAppListeners,
+  initNativeShell,
+  isNativeApp,
+  registerBackOverlayHandler,
+  subscribeNetworkStatus,
+  tryConsumeBackOverlay,
+} from '../lib/nativeBridge';
+import { getAuthorizedMobileNavItems, type MobileNavItem } from '../lib/nativeRouting.js';
+import { triggerNativeHaptic } from '../lib/nativeCapabilities';
+import {
+  deactivatePushTokenOnLogout,
+  drainPendingPushTapAction,
+  initPushNotificationsForUser,
+  removePushListeners,
+} from '../lib/pushNotifications';
 import { INSTAGRAM_URL, InstagramFollowSection } from './InstagramFollowSection';
 import { BUSINESS_WEBSITE_URL, FOUNDER_LEGAL_NAME } from './FounderSection';
+import { NotificationCentre } from './NotificationCentre';
 import { SeoHead } from './SeoHead';
+import { AppUpdateSheet } from './AppUpdateSheet';
 
-const publicLinks = [['How it works', '/how-it-works'], ['About us', '/about'], ['Pricing', '/pricing'], ['Become a writer', '/join/writer']];
+const publicLinks = [['How it works', '/how-it-works'], ['Mentorship', '/app/mentorship'], ['About us', '/about'], ['Pricing', '/pricing'], ['Download app', '/download'], ['Become a writer', '/join/writer']];
 
 function getRoleLabel(roles: string[]) {
   if (roles.includes('admin')) return 'Admin';
@@ -19,74 +39,182 @@ function getRoleLabel(roles: string[]) {
   return 'Student / Customer';
 }
 
-function NotificationInbox() {
-  const { user, roles, refreshRoles } = useAuth();
-  const navigate = useNavigate();
-  const [items, setItems] = useState<any[]>([]);
-  const [open, setOpen] = useState(false);
-  const [error, setError] = useState('');
-  const load = async () => {
-    if (!user || !supabase) return;
-    const { data, error: loadError } = await supabase.rpc('my_marketplace_notifications');
-    if (loadError) { setError('Notifications could not be loaded.'); return; }
-    setError('');
-    setItems(data ?? []);
-  };
-  useEffect(() => {
-    if (!user) { setItems([]); return; }
-    void load();
-    const refresh = window.setInterval(() => void load(), 30000);
-    const channel = supabase?.channel(`marketplace-notifications-${user.id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'marketplace_notifications', filter: `user_id=eq.${user.id}` }, () => void load())
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'application_review_events', filter: `user_id=eq.${user.id}` }, () => { void refreshRoles(); void load(); })
-      .subscribe();
-    return () => { window.clearInterval(refresh); if (channel && supabase) void supabase.removeChannel(channel); };
-  }, [user?.id, refreshRoles]);
-  const unread = items.filter(item => !item.read_at).length;
-  const resolveTarget = (item: any) => {
-    const title = String(item.title || '').toLowerCase();
-    if (!item.order_id && title.includes('runner')) return '/app/runner';
-    if (title.includes('pickup task') || title.includes('runner assigned')) {
-      if (roles.includes('runner') && !roles.includes('admin')) return '/app/runner';
-    }
-    if (roles.includes('admin')) return '/admin';
-    if (roles.includes('writer')) return '/app/writer';
-    if (roles.includes('runner')) return '/app/runner';
-    return '/app/orders';
-  };
-  const openNotification = async (item: any) => {
-    if (supabase && !item.read_at) {
-      const { error: readError } = await supabase.rpc('mark_marketplace_notification_read', { p_notification_id: item.notification_id });
-      if (!readError) setItems(current => current.map(entry => entry.notification_id === item.notification_id ? { ...entry, read_at: new Date().toISOString() } : entry));
-    }
-    if (!item.order_id) void refreshRoles();
-    setOpen(false);
-    navigate(resolveTarget(item));
-  };
-  if (!user) return null;
-  return <div className="notification-center">
-    <button className="notification-trigger" type="button" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} aria-expanded={open} onClick={() => { setOpen(value => !value); if (!open) void load(); }}>
-      <Bell size={19}/>{unread>0&&<span>{unread>9?'9+':unread}</span>}
-    </button>
-    {open&&<div className="notification-popover" role="region" aria-label="Notifications">
-      <div className="notification-popover-head"><b>Notifications</b><span>{unread} unread</span></div>
-       {error?<p className="notification-empty" role="status">{error}</p>:items.length?items.map(item=><button className={`notification-item${item.read_at?' read':''}`} type="button" key={item.notification_id} onClick={()=>void openNotification(item)}><b>{item.title}</b><span>{item.body}</span><small>{item.order_id?`Order ${String(item.order_id).slice(0,8)}`:'Application update'} · {new Date(item.created_at).toLocaleString()}</small></button>):<p className="notification-empty">No updates yet.</p>}
-    </div>}
-  </div>;
+function getNativeHeaderMeta(pathname: string, roles: string[]): { title: string; badge: string; showBack: boolean } {
+  const badge = roles.includes('admin')
+    ? 'ADMIN'
+    : roles.includes('writer') && roles.includes('runner')
+      ? 'WRITER · RUNNER'
+      : roles.includes('writer')
+        ? 'WRITER'
+        : roles.includes('runner')
+          ? 'RUNNER'
+          : 'STUDENT';
+
+  if (pathname === '/app/mentorship') return { title: 'Mentorship', badge, showBack: false };
+
+  if (pathname === '/app/orders/new') return { title: 'New Request', badge, showBack: true };
+  if (pathname === '/app/orders') return { title: 'My Orders', badge, showBack: false };
+  if (pathname === '/app/writer') return { title: 'Writer Work', badge, showBack: false };
+  if (pathname === '/app/runner') return { title: 'Runner', badge, showBack: false };
+  if (pathname === '/app/profile') return { title: 'Profile', badge, showBack: false };
+  if (pathname === '/app/handover') return { title: 'Handover', badge, showBack: true };
+  if (pathname.startsWith('/app/application/')) return { title: 'Application', badge, showBack: true };
+  if (pathname.startsWith('/admin/runner-applications/')) return { title: 'Runner Review', badge, showBack: true };
+  if (pathname === '/admin') return { title: 'Admin Console', badge, showBack: false };
+  if (pathname === '/app') return { title: 'Home', badge, showBack: false };
+  if (pathname === '/login') return { title: 'Sign In', badge: '', showBack: true };
+  if (pathname === '/how-it-works') return { title: 'How It Works', badge: '', showBack: true };
+  if (pathname === '/pricing') return { title: 'Pricing', badge: '', showBack: true };
+  if (pathname.startsWith('/join/')) return { title: 'Apply', badge: '', showBack: true };
+  if (pathname === '/terms') return { title: 'Terms', badge: '', showBack: true };
+  if (pathname === '/privacy') return { title: 'Privacy', badge: '', showBack: true };
+  if (pathname === '/download') return { title: 'Android App', badge: '', showBack: true };
+  return { title: 'ECHO SCRIBE', badge: '', showBack: false };
 }
+
+function ThemeQuickToggle() {
+  const { preference, resolvedTheme, setPreference } = useTheme();
+  const toggleTheme = () => {
+    void triggerNativeHaptic('light');
+    const nextTheme = resolvedTheme === 'dark' ? 'light' : 'dark';
+    setPreference(nextTheme);
+  };
+  const label = `Theme: ${resolvedTheme} Mode (preference: ${preference}). Tap to switch to ${resolvedTheme === 'dark' ? 'Light' : 'Dark'} Mode.`;
+  return (
+    <button
+      type="button"
+      className="theme-quick-toggle"
+      onClick={toggleTheme}
+      aria-label={label}
+      title={label}
+    >
+      {resolvedTheme === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+    </button>
+  );
+}
+
+const bottomNavIcons: Record<MobileNavItem['id'], typeof Home> = {
+  home: Home,
+  orders: ClipboardList,
+  new_order: PlusCircle,
+  writer: PenTool,
+  runner: Truck,
+  admin: ShieldCheck,
+  profile: UserRound,
+};
 
 export function SiteLayout() {
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
+  const [isOnline, setIsOnline] = useState(true);
+  const [backNotice, setBackNotice] = useState('');
   const accountMenu = useRef<HTMLDivElement>(null);
-  const { user, roles } = useAuth();
-  const { pathname } = useLocation();
+  const { user, roles, loading: authLoading, sessionNotice, clearSessionNotice, refreshSession } = useAuth();
+  const { pathname, search } = useLocation();
+  const navigationType = useNavigationType();
+  const pathnameRef = useRef(pathname);
+  const scrollPositionsRef = useRef<Record<string, number>>({});
+  const previousRouteKeyRef = useRef(`${pathname}${search}`);
+  pathnameRef.current = pathname;
+  const wasOfflineRef = useRef(false);
   const navigate = useNavigate();
-  const showInstagramSection = !pathname.startsWith('/app') && !pathname.startsWith('/admin');
+  const nativeApp = isNativeApp();
+  const isWorkspaceRoute = pathname.startsWith('/app') || pathname.startsWith('/admin');
+  const isWebAdminConsole = !nativeApp && pathname.startsWith('/admin');
+  const isWebRunnerConsole = !nativeApp && pathname === '/app/runner';
+  const isWebWriterConsole = !nativeApp && pathname === '/app/writer';
+  const hideWebChrome = isWebAdminConsole || isWebRunnerConsole || isWebWriterConsole;
+  const showInstagramSection = !nativeApp && !isWorkspaceRoute;
+  const showFooter = !nativeApp && !hideWebChrome;
+  const mobileNavItems = nativeApp && user && (isWorkspaceRoute || pathname === '/') ? getAuthorizedMobileNavItems(roles) : [];
+  const nativeHeader = getNativeHeaderMeta(pathname, roles);
 
-  useEffect(() => initNativeAppListeners(to => navigate(to)), [navigate]);
+  useEffect(() => {
+    let cleanupShell: (() => void) | undefined;
+    void initNativeShell().then(cleanup => { cleanupShell = cleanup; });
+    return () => { cleanupShell?.(); };
+  }, []);
+
+  useEffect(() => {
+    if (!authLoading) {
+      void hideNativeSplash();
+    }
+  }, [authLoading]);
+
+  useEffect(() => {
+    if (!nativeApp || !user?.id) {
+      void removePushListeners();
+      return;
+    }
+    void initPushNotificationsForUser({
+      userId: user.id,
+      roles,
+      onNavigate: to => navigate(to),
+    });
+  }, [nativeApp, user?.id, roles, navigate]);
+
+  useEffect(() => {
+    return subscribeNetworkStatus(status => {
+      const connected = Boolean(status.connected);
+      setIsOnline(connected);
+      if (!connected) {
+        wasOfflineRef.current = true;
+      } else if (wasOfflineRef.current) {
+        wasOfflineRef.current = false;
+        void refreshSession();
+      }
+    });
+  }, [refreshSession]);
+
+  useEffect(() => {
+    let noticeTimer: number | undefined;
+    const cleanup = initNativeAppListeners({
+      navigate: (to, navOptions) => navigate(to, navOptions),
+      getPathname: () => pathnameRef.current,
+      onResume: () => {
+        void drainPendingPushTapAction();
+        return refreshSession();
+      },
+      onBackNotice: msg => {
+        setBackNotice(msg);
+        if (noticeTimer) window.clearTimeout(noticeTimer);
+        noticeTimer = window.setTimeout(() => setBackNotice(''), 2200);
+      },
+    });
+    return () => {
+      if (noticeTimer) window.clearTimeout(noticeTimer);
+      cleanup();
+    };
+  }, [navigate, refreshSession]);
+
+  useEffect(() => {
+    if (!nativeApp) return;
+    const currentKey = `${pathname}${search}`;
+    const prevKey = previousRouteKeyRef.current;
+    if (prevKey !== currentKey) {
+      scrollPositionsRef.current[prevKey] = window.scrollY;
+      previousRouteKeyRef.current = currentKey;
+      const savedY = navigationType === 'POP' ? scrollPositionsRef.current[currentKey] ?? 0 : 0;
+      window.requestAnimationFrame(() => window.scrollTo({ top: savedY, behavior: 'auto' }));
+    }
+  }, [nativeApp, pathname, search, navigationType]);
+
+  useEffect(() => {
+    if (!open && !accountOpen) return;
+    return registerBackOverlayHandler(() => {
+      if (accountOpen) {
+        setAccountOpen(false);
+        return true;
+      }
+      if (open) {
+        setOpen(false);
+        return true;
+      }
+      return false;
+    });
+  }, [open, accountOpen]);
 
   useEffect(() => {
     if (!accountOpen) return;
@@ -126,44 +254,139 @@ export function SiteLayout() {
 
   return <>
     <SeoHead />
-    <header className="topbar">
-      <Link to="/" className="wordmark" aria-label="ECHO SCRIBE home"><img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" /></Link>
-      <nav className={open ? 'nav open' : 'nav'} aria-label="Main navigation">
-        {publicLinks.map(([label, href]) => <NavLink onClick={() => setOpen(false)} key={href} to={href}>{label}</NavLink>)}
-        <Link className="mobile-only" onClick={() => setOpen(false)} to="/join/delivery-partner">Delivery partner</Link>
-        {user && <>
-          <Link className="mobile-only account-mobile-link" onClick={() => setOpen(false)} to="/app/profile"><UserRound size={19} /> Profile</Link>
-          <Link className="mobile-only account-mobile-link" onClick={() => setOpen(false)} to="/app/profile#account-settings"><Settings size={19} /> Account settings</Link>
-          <button className="mobile-only account-mobile-logout" type="button" disabled={signingOut} onClick={() => void handleSignOut()}>
-            <LogOut size={19} /> {signingOut ? 'Logging out…' : 'Log out'}
-          </button>
-          {logoutError && <div className="mobile-only logout-error" role="alert">{logoutError}</div>}
-        </>}
-      </nav>
-      <div className="top-actions">
-        <NotificationInbox />
-        {user ? <div className="account-menu" ref={accountMenu}>
-          <button className="account-trigger" type="button" aria-label="Open profile and account menu" aria-haspopup="menu" aria-expanded={accountOpen} onClick={() => { setAccountOpen(value => !value); setLogoutError(''); }}>
-            <span className="account-avatar">{avatarUrl ? <img src={avatarUrl} alt="" referrerPolicy="no-referrer" /> : initials || <UserRound size={18} />}</span>
-            <span className="account-trigger-copy"><b>{displayName}</b><small>{roleLabel}</small></span>
-            <ChevronDown className="account-chevron" size={16} aria-hidden="true" />
-          </button>
-          {accountOpen && <div className="account-popover" role="menu" aria-label="Account menu">
-            <div className="account-popover-heading"><b>{displayName}</b><span>{roleLabel}</span>{user.email && <small>{user.email}</small>}</div>
-            <Link role="menuitem" to="/app/profile" onClick={() => setAccountOpen(false)}><UserRound size={18} /> Profile</Link>
-            <Link role="menuitem" to="/app/profile#account-settings" onClick={() => setAccountOpen(false)}><Settings size={18} /> Account settings</Link>
-            <button className="account-logout" role="menuitem" type="button" disabled={signingOut} onClick={() => void handleSignOut()}><LogOut size={18} /> {signingOut ? 'Logging out…' : 'Log out'}</button>
-            {logoutError && <p className="logout-error" role="alert">{logoutError}</p>}
-          </div>}
-        </div> : <Link className="login-link" to="/login">Sign in / Sign up</Link>}
-        <Link className="button button-small" to={user ? '/app/orders/new' : '/login'}>Order now <ArrowUpRight size={16} /></Link>
-        <button className="menu-toggle" type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? 'Close navigation' : 'Open navigation'}>{open ? <X /> : <Menu />}</button>
+    {nativeApp ? (
+      <header className="native-app-topbar">
+        <div className="native-app-topbar-left">
+          {nativeHeader.showBack && (
+            <button
+              type="button"
+              className="native-app-back"
+              aria-label="Go back"
+              onClick={() => {
+                void triggerNativeHaptic('light');
+                if (tryConsumeBackOverlay()) return;
+                if (window.history.length > 1) navigate(-1);
+                else navigate(user ? '/app' : '/');
+              }}
+            >
+              <ArrowLeft size={19} aria-hidden="true" />
+            </button>
+          )}
+          <Link to={user ? '/app' : '/'} className="wordmark native-wordmark" aria-label="ECHO SCRIBE home">
+            <img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" />
+          </Link>
+          <div className="native-app-title-group">
+            <b>{nativeHeader.title}</b>
+            {user && nativeHeader.badge && <span className="native-role-chip">{nativeHeader.badge}</span>}
+          </div>
+        </div>
+        <div className="native-app-topbar-actions">
+          <ThemeQuickToggle />
+          {user ? (
+            <>
+              <NotificationCentre />
+              <Link
+                to="/app/profile"
+                className="native-avatar-link"
+                aria-label="Open profile"
+                onClick={() => void triggerNativeHaptic('light')}
+              >
+                <span className="account-avatar">
+                  {avatarUrl ? <img src={avatarUrl} alt="" referrerPolicy="no-referrer" /> : initials || <UserRound size={17} />}
+                </span>
+              </Link>
+            </>
+          ) : (
+            pathname !== '/login' && <Link className="native-signin-chip" to="/login">Sign in</Link>
+          )}
+        </div>
+      </header>
+    ) : !hideWebChrome ? (
+      <header className="topbar">
+        <Link to="/" className="wordmark" aria-label="ECHO SCRIBE home"><img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" /></Link>
+        <nav className={open ? 'nav open' : 'nav'} aria-label="Main navigation">
+          {publicLinks.map(([label, href]) => <NavLink onClick={() => setOpen(false)} key={href} to={href}>{label}</NavLink>)}
+          <Link className="mobile-only" onClick={() => setOpen(false)} to="/join/delivery-partner">Delivery partner</Link>
+          {user && <>
+            <Link className="mobile-only account-mobile-link" onClick={() => setOpen(false)} to="/app/profile"><UserRound size={19} /> Profile</Link>
+            <Link className="mobile-only account-mobile-link" onClick={() => setOpen(false)} to="/app/profile#account-settings"><Settings size={19} /> Account settings</Link>
+            <Link className="mobile-only account-mobile-link" onClick={() => setOpen(false)} to="/app/profile#appearance"><SunMoon size={19} /> Appearance</Link>
+            <button className="mobile-only account-mobile-logout" type="button" disabled={signingOut} onClick={() => void handleSignOut()}>
+              <LogOut size={19} /> {signingOut ? 'Logging out…' : 'Log out'}
+            </button>
+            {logoutError && <div className="mobile-only logout-error" role="alert">{logoutError}</div>}
+          </>}
+        </nav>
+        <div className="top-actions">
+          <ThemeQuickToggle />
+          <NotificationCentre />
+          {user ? <div className="account-menu" ref={accountMenu}>
+            <button className="account-trigger" type="button" aria-label="Open profile and account menu" aria-haspopup="menu" aria-expanded={accountOpen} onClick={() => { setAccountOpen(value => !value); setLogoutError(''); }}>
+              <span className="account-avatar">{avatarUrl ? <img src={avatarUrl} alt="" referrerPolicy="no-referrer" /> : initials || <UserRound size={18} />}</span>
+              <span className="account-trigger-copy"><b>{displayName}</b><small>{roleLabel}</small></span>
+              <ChevronDown className="account-chevron" size={16} aria-hidden="true" />
+            </button>
+            {accountOpen && <div className="account-popover" role="menu" aria-label="Account menu">
+              <div className="account-popover-heading"><b>{displayName}</b><span>{roleLabel}</span>{user.email && <small>{user.email}</small>}</div>
+              <Link role="menuitem" to="/app/profile" onClick={() => setAccountOpen(false)}><UserRound size={18} /> Profile</Link>
+              <Link role="menuitem" to="/app/profile#account-settings" onClick={() => setAccountOpen(false)}><Settings size={18} /> Account settings</Link>
+              <Link role="menuitem" to="/app/profile#appearance" onClick={() => setAccountOpen(false)}><SunMoon size={18} /> Appearance</Link>
+              <button className="account-logout" role="menuitem" type="button" disabled={signingOut} onClick={() => void handleSignOut()}><LogOut size={18} /> {signingOut ? 'Logging out…' : 'Log out'}</button>
+              {logoutError && <p className="logout-error" role="alert">{logoutError}</p>}
+            </div>}
+          </div> : <Link className="login-link" to="/login">Sign in / Sign up</Link>}
+          <Link className="button button-small" to={user ? '/app/orders/new' : '/login'}>Order now <ArrowUpRight size={16} /></Link>
+          <button className="menu-toggle" type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? 'Close navigation' : 'Open navigation'}>{open ? <X /> : <Menu />}</button>
+        </div>
+      </header>
+    ) : null}
+    {!isOnline && (
+      <div className="native-network-banner" role="status">
+        <WifiOff size={16} aria-hidden="true" />
+        <span>You are offline. Reconnect to sync orders, payments, or handovers.</span>
       </div>
-    </header>
+    )}
+    {sessionNotice && (
+      <div className="native-session-banner" role="status">
+        <span>{sessionNotice}</span>
+        <button type="button" className="subtle-button" onClick={clearSessionNotice}>Dismiss</button>
+      </div>
+    )}
     {logoutError && <div className="site-logout-error" role="alert">{logoutError}</div>}
-    <main><Outlet /></main>
+    <main className={mobileNavItems.length ? 'with-native-bottom-nav' : undefined}>
+      {nativeApp ? (
+        <div key={pathname} className="native-route-stage">
+          <Outlet />
+        </div>
+      ) : (
+        <Outlet />
+      )}
+    </main>
     {showInstagramSection && <InstagramFollowSection />}
-    <footer className="footer">
+    {mobileNavItems.length > 0 && (
+      <nav className="native-bottom-nav" aria-label="App navigation">
+        {mobileNavItems.map(item => {
+          const Icon = bottomNavIcons[item.id];
+          const active = item.to.startsWith('/app?') || item.to === '/app'
+            ? pathname === '/app'
+            : pathname.startsWith(item.to);
+          return (
+            <Link
+              key={item.id}
+              to={item.to}
+              className={active ? 'native-bottom-link active' : 'native-bottom-link'}
+              onClick={() => void triggerNativeHaptic('light')}
+            >
+              <Icon size={19} aria-hidden="true" />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+    )}
+    {backNotice && <div className="native-toast" role="status">{backNotice}</div>}
+    {nativeApp && <AppUpdateSheet />}
+    {showFooter && <footer className="footer">
       <div className="footer-main">
         <div className="footer-brand">
           <Link to="/" className="wordmark footer-wordmark" aria-label="ECHO SCRIBE home">
@@ -179,6 +402,7 @@ export function SiteLayout() {
           <Link to="/how-it-works">How it works</Link>
           <Link to="/about">About Us</Link>
           <Link to="/pricing">Pricing</Link>
+          <Link to="/download">Android app</Link>
           <Link to="/terms">Terms</Link>
           <Link to="/privacy">Privacy</Link>
         </div>
@@ -213,7 +437,7 @@ export function SiteLayout() {
           <img src="/brand/echo-media-team.jpeg" alt="ECHO Media Team" />
         </div>
       </div>
-    </footer>
+    </footer>}
   </>;
 }
 
@@ -227,5 +451,7 @@ export function Protected({ children, admin = false }: { children: React.ReactNo
 }
 
 export async function signOut(navigate: NavigateFunction) {
+  await deactivatePushTokenOnLogout();
   await signOutAndRedirect(supabase?.auth ?? null, navigate);
+  await clearAllNativeAuthStorage();
 }

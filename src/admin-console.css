@@ -1,0 +1,632 @@
+/* ============================================================================
+   ECHO SCRIBE — Web Admin Console (Stitch Design Tokens, Strictly Scoped)
+   Only applies inside `.echo-admin-console` so Student/Writer/Runner/Public UI
+   keeps 100% of its existing styling untouched.
+   ============================================================================ */
+
+.echo-admin-console {
+  --adm-primary: #b6f20d;
+  --adm-on-primary: #141f00;
+  --adm-primary-container: #263500;
+  --adm-on-primary-container: #d7ff81;
+  --adm-secondary: #292d28;
+  --adm-surface: #0a0a0a;
+  --adm-surface-low: #171817;
+  --adm-surface-container: #222522;
+  --adm-surface-high: #292d28;
+  --adm-on-surface: #f5f5f0;
+  --adm-on-surface-variant: #92978f;
+  --adm-outline: #343834;
+  --adm-outline-variant: #292d28;
+  --adm-success: #22c55e;
+  --adm-success-container: #143520;
+  --adm-on-success: #86efac;
+  --adm-warning: #f59e0b;
+  --adm-warning-container: #332408;
+  --adm-on-warning: #fcd34d;
+  --adm-error: #dc2626;
+  --adm-error-container: #3b1214;
+  --adm-on-error: #fca5a5;
+  --adm-info: #2563eb;
+  --adm-info-container: #11253e;
+  --adm-on-info: #93c5fd;
+
+  /* Map existing app theme vars locally so shared panels inherit dark Stitch palette */
+  --surface: #171817;
+  --paper: #0a0a0a;
+  --surface-alt: #222522;
+  --surface-tint: #1d201d;
+  --surface-hover: #292d28;
+  --surface-field: #171817;
+  --surface-approved: #143520;
+  --surface-warn: #332408;
+  --surface-warn-soft: #332408;
+  --text: #f5f5f0;
+  --text-secondary: #c8cdc4;
+  --muted: #92978f;
+  --border: #343834;
+  --line: #292d28;
+  --line-strong: #464b46;
+  --lime: #b6f20d;
+  --lime-ink: #141f00;
+  --shadow-hard: rgba(0, 0, 0, 0.55);
+  --shadow-card: rgba(0, 0, 0, 0.4);
+  --danger-bg: #3b1214;
+  --danger-fg: #fca5a5;
+  --danger-border: #7f1d1d;
+
+  min-height: 100vh;
+  background: var(--adm-surface);
+  color: var(--adm-on-surface);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.echo-admin-console .font-display,
+.echo-admin-console .font-headline {
+  font-family: 'Outfit', 'Inter', sans-serif;
+}
+
+.echo-admin-console .font-mono-code {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Override harsh square Neo-Brutalist defaults ONLY inside the Admin Console */
+.echo-admin-console .dashboard-list {
+  padding: 20px;
+  margin-bottom: 20px;
+  border-radius: 16px;
+  background: var(--adm-surface-low);
+  border: 1px solid var(--adm-outline);
+  box-shadow: none;
+}
+
+.echo-admin-console .dashboard-list h2 {
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: -0.01em;
+  color: var(--adm-on-surface);
+  margin: 2px 0 0;
+}
+
+.echo-admin-console .eyebrow {
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--adm-primary);
+}
+
+.echo-admin-console .pill,
+.echo-admin-console .status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--adm-outline);
+  background: var(--adm-surface-container);
+  color: var(--adm-on-surface);
+  box-shadow: none;
+}
+
+.echo-admin-console .pill-success {
+  background: var(--adm-success-container);
+  color: var(--adm-on-success);
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.echo-admin-console .subtle-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--adm-surface-container);
+  color: var(--adm-on-surface);
+  border: 1px solid var(--adm-outline);
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.echo-admin-console .subtle-button:hover:not(:disabled) {
+  background: var(--adm-surface-high);
+  border-color: var(--adm-primary);
+}
+
+.echo-admin-console .subtle-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.echo-admin-console .button,
+.echo-admin-console .button-small {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  background: var(--adm-primary);
+  color: var(--adm-on-primary);
+  border: 1px solid var(--adm-primary);
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+  transition: filter 120ms ease, transform 100ms ease;
+}
+
+.echo-admin-console .button:hover:not(:disabled),
+.echo-admin-console .button-small:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: none;
+}
+
+.echo-admin-console .button:disabled,
+.echo-admin-console .button-small:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.echo-admin-console input,
+.echo-admin-console select,
+.echo-admin-console textarea {
+  border-radius: 12px;
+  background: var(--adm-surface-container);
+  color: var(--adm-on-surface);
+  border: 1px solid var(--adm-outline);
+  font-family: inherit;
+  font-size: 13px;
+  padding: 9px 12px;
+  min-height: 42px;
+  box-shadow: none;
+}
+
+.echo-admin-console input:focus,
+.echo-admin-console select:focus,
+.echo-admin-console textarea:focus {
+  outline: none;
+  border-color: var(--adm-primary);
+}
+
+.echo-admin-console .activity-row,
+.echo-admin-console .review-row {
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: var(--adm-surface-container);
+  border: 1px solid var(--adm-outline-variant);
+}
+
+.echo-admin-console .activity-row b,
+.echo-admin-console .review-row b {
+  color: var(--adm-on-surface);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.echo-admin-console .activity-row small,
+.echo-admin-console .review-row small {
+  color: var(--adm-on-surface-variant);
+  font-size: 12px;
+}
+
+.echo-admin-console .finance-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 0 14px;
+}
+
+.echo-admin-console .finance-tabs button {
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: var(--adm-surface-container);
+  color: var(--adm-on-surface-variant);
+  border: 1px solid var(--adm-outline);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.echo-admin-console .finance-tabs button:hover {
+  color: var(--adm-on-surface);
+  background: var(--adm-surface-high);
+}
+
+.echo-admin-console .finance-tabs button.active {
+  background: var(--adm-primary-container);
+  color: var(--adm-on-primary-container);
+  border-color: rgba(182, 242, 13, 0.45);
+  box-shadow: none;
+}
+
+.echo-admin-console .metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.echo-admin-console .metric,
+.echo-admin-console .finance-metric {
+  border-radius: 14px;
+  background: var(--adm-surface-container);
+  border: 1px solid var(--adm-outline);
+  padding: 16px;
+  box-shadow: none;
+}
+
+.echo-admin-console .metric span,
+.echo-admin-console .metric small,
+.echo-admin-console .finance-metric small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--adm-on-surface-variant);
+}
+
+.echo-admin-console .metric b,
+.echo-admin-console .finance-metric b {
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--adm-on-surface);
+}
+
+.echo-admin-console .inline-message {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--adm-primary-container);
+  color: var(--adm-on-primary-container);
+  border: 1px solid rgba(182, 242, 13, 0.4);
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.echo-admin-console .inline-message[role='alert'] {
+  background: var(--adm-error-container);
+  color: var(--adm-on-error);
+  border-color: rgba(220, 38, 38, 0.45);
+}
+
+.echo-admin-console .handover-controls > button {
+  min-height: 38px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: var(--adm-surface-high);
+  color: var(--adm-on-surface);
+  border: 1px solid var(--adm-outline);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.echo-admin-console .handover-controls > button:hover:not(:disabled) {
+  border-color: var(--adm-primary);
+  color: var(--adm-primary);
+}
+
+.echo-admin-console .finance-row {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--adm-surface-container);
+  border: 1px solid var(--adm-outline-variant);
+  margin-bottom: 8px;
+}
+
+.echo-admin-console .finance-row-list {
+  border-top: 0;
+}
+
+.echo-admin-console .pricing-admin-card,
+.echo-admin-console .service-card,
+.echo-admin-console .team-member-card,
+.echo-admin-console .health-card,
+.echo-admin-console .profile-value,
+.echo-admin-console .form-card,
+.echo-admin-console .empty-state {
+  border-radius: 14px;
+  background: var(--adm-surface-container);
+  border: 1px solid var(--adm-outline);
+  box-shadow: none;
+}
+
+/* Stitch Console Tables */
+.echo-admin-console .adm-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 12px;
+}
+
+.echo-admin-console .adm-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.echo-admin-console .adm-table th {
+  padding: 12px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--adm-on-surface-variant);
+  border-bottom: 1px solid var(--adm-outline);
+  white-space: nowrap;
+}
+
+.echo-admin-console .adm-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--adm-outline-variant);
+  color: var(--adm-on-surface);
+  vertical-align: middle;
+}
+
+.echo-admin-console .adm-table tbody tr {
+  transition: background 100ms ease;
+}
+
+.echo-admin-console .adm-table tbody tr:hover {
+  background: rgba(41, 45, 40, 0.45);
+}
+
+.echo-admin-console .adm-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Status Pill Variants matching Stitch palette */
+.echo-admin-console .adm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.echo-admin-console .adm-badge-lime {
+  background: var(--adm-primary-container);
+  color: var(--adm-on-primary-container);
+}
+
+.echo-admin-console .adm-badge-success {
+  background: var(--adm-success-container);
+  color: var(--adm-on-success);
+}
+
+.echo-admin-console .adm-badge-warning {
+  background: var(--adm-warning-container);
+  color: var(--adm-on-warning);
+}
+
+.echo-admin-console .adm-badge-error {
+  background: var(--adm-error-container);
+  color: var(--adm-on-error);
+}
+
+.echo-admin-console .adm-badge-info {
+  background: var(--adm-info-container);
+  color: var(--adm-on-info);
+}
+
+.echo-admin-console .adm-badge-neutral {
+  background: var(--adm-surface-high);
+  color: var(--adm-on-surface-variant);
+}
+
+/* Scrollbars inside dark Admin Console */
+.echo-admin-console ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.echo-admin-console ::-webkit-scrollbar-track {
+  background: #0a0a0a;
+}
+
+.echo-admin-console ::-webkit-scrollbar-thumb {
+  background: #292d28;
+  border-radius: 9999px;
+}
+
+.echo-admin-console ::-webkit-scrollbar-thumb:hover {
+  background: #343834;
+}
+
+/* Make Notification trigger inside Admin Topbar match Stitch icon button */
+.echo-admin-console .notification-trigger {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: var(--adm-surface-container);
+  border: 1px solid var(--adm-outline);
+  box-shadow: none;
+  color: var(--adm-on-surface);
+}
+
+.echo-admin-console .notification-trigger:hover {
+  border-color: var(--adm-primary);
+}
+
+.echo-admin-console .notification-trigger > span {
+  border-color: var(--adm-on-primary);
+  background: var(--adm-primary);
+  color: var(--adm-on-primary);
+}
+
+.echo-admin-console .notification-popover {
+  background: var(--adm-surface-low);
+  border: 1px solid var(--adm-outline);
+  border-radius: 16px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.7);
+}
+
+/* Course Catalogue inside Settings */
+.echo-admin-console .catalogue-admin {
+  padding: 20px;
+  margin: 0 0 20px;
+  max-width: 100%;
+  border-radius: 16px;
+  background: var(--adm-surface-low);
+  border: 1px solid var(--adm-outline);
+}
+
+.echo-admin-console .catalogue-admin .list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.echo-admin-console .catalogue-admin h2 {
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--adm-on-surface);
+  margin: 2px 0 0;
+}
+
+.echo-admin-console .catalogue-controls,
+.echo-admin-console .catalogue-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  margin: 14px 0;
+}
+
+.echo-admin-console .catalogue-admin .field,
+.echo-admin-console .field {
+  display: grid;
+  gap: 6px;
+}
+
+.echo-admin-console .field > span,
+.echo-admin-console .field > label,
+.echo-admin-console .catalogue-admin .field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--adm-on-surface-variant);
+}
+
+/* Mentorship & Modal Controls inside Console */
+.echo-admin-console .tab-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.echo-admin-console .tab-row .tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: var(--adm-surface-container);
+  color: var(--adm-on-surface-variant);
+  border: 1px solid var(--adm-outline);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.echo-admin-console .tab-row .tab.active {
+  background: var(--adm-primary-container);
+  color: var(--adm-on-primary-container);
+  border-color: rgba(182, 242, 13, 0.45);
+}
+
+.echo-admin-console .pane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.echo-admin-console .pane-header h3 {
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.echo-admin-console .admin-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.echo-admin-console .modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.78);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.echo-admin-console .modal-card {
+  width: min(620px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--adm-surface-low);
+  border: 1px solid var(--adm-outline);
+  color: var(--adm-on-surface);
+}
+
+.echo-admin-console .modal-card h3 {
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-size: 20px;
+  margin: 0 0 16px;
+}
+
+.echo-admin-console .modal-card label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--adm-on-surface-variant);
+}
+
+.echo-admin-console .modal-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+

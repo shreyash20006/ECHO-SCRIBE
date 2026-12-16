@@ -1,0 +1,312 @@
+/* ============================================================================
+   ECHO SCRIBE — Writer Workspace (Stitch Design System, Strictly Scoped)
+   Applies only inside `.echo-writer-console` on `/app/writer`.
+   ============================================================================ */
+
+.echo-writer-console {
+  --wrt-primary: #b6f20d;
+  --wrt-on-primary: #141f00;
+  --wrt-primary-container: #263500;
+  --wrt-on-primary-container: #d7ff81;
+  --wrt-surface: #0a0a0a;
+  --wrt-surface-low: #171817;
+  --wrt-surface-container: #222522;
+  --wrt-surface-high: #292d28;
+  --wrt-on-surface: #f5f5f0;
+  --wrt-on-surface-variant: #92978f;
+  --wrt-outline: #343834;
+  --wrt-outline-variant: #292d28;
+
+  /* Map legacy CSS vars locally for shared PayoutPanel & OrderReferenceFilesList */
+  --surface: #171817;
+  --paper: #0a0a0a;
+  --surface-alt: #222522;
+  --surface-tint: #1d201d;
+  --surface-hover: #292d28;
+  --surface-field: #171817;
+  --text: #f5f5f0;
+  --text-secondary: #c8cdc4;
+  --muted: #92978f;
+  --border: #343834;
+  --line: #292d28;
+  --line-strong: #464b46;
+  --lime: #b6f20d;
+  --lime-ink: #141f00;
+  --shadow-hard: rgba(0, 0, 0, 0.55);
+  --shadow-card: rgba(0, 0, 0, 0.4);
+  --danger-bg: #3b1214;
+  --danger-fg: #fca5a5;
+  --danger-border: #7f1d1d;
+
+  min-height: 100vh;
+  background: var(--wrt-surface);
+  color: var(--wrt-on-surface);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.echo-writer-console .font-display,
+.echo-writer-console .font-headline {
+  font-family: 'Outfit', 'Inter', sans-serif;
+}
+
+.echo-writer-console .font-mono-code {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.echo-writer-console .dashboard-list {
+  padding: 24px;
+  margin-bottom: 0;
+  border-radius: 16px;
+  background: var(--wrt-surface-container);
+  border: 1px solid var(--wrt-outline);
+  box-shadow: none;
+}
+
+.echo-writer-console .dashboard-list h2 {
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: -0.01em;
+  color: var(--wrt-on-surface);
+  margin: 0;
+}
+
+.echo-writer-console .list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.echo-writer-console .eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--wrt-primary);
+}
+
+.echo-writer-console .pill,
+.echo-writer-console .status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--wrt-outline);
+  background: var(--wrt-surface-high);
+  color: var(--wrt-on-surface);
+  box-shadow: none;
+}
+
+.echo-writer-console .button,
+.echo-writer-console .button-small {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: var(--wrt-primary);
+  color: var(--wrt-on-primary);
+  border: 1px solid var(--wrt-primary);
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+  text-decoration: none;
+  transition: filter 120ms ease;
+}
+
+.echo-writer-console .button:hover:not(:disabled),
+.echo-writer-console .button-small:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: none;
+}
+
+.echo-writer-console .button:disabled,
+.echo-writer-console .button-small:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.echo-writer-console .subtle-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--wrt-surface-high);
+  color: var(--wrt-on-surface);
+  border: 1px solid var(--wrt-outline);
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.echo-writer-console .subtle-button:hover:not(:disabled) {
+  border-color: var(--wrt-primary);
+}
+
+.echo-writer-console .subtle-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.echo-writer-console input,
+.echo-writer-console select,
+.echo-writer-console textarea {
+  border-radius: 12px;
+  background: var(--wrt-surface-low);
+  color: var(--wrt-on-surface);
+  border: 1px solid var(--wrt-outline);
+  font-family: inherit;
+  font-size: 13px;
+  padding: 9px 12px;
+  min-height: 42px;
+  box-shadow: none;
+}
+
+.echo-writer-console input:focus,
+.echo-writer-console select:focus,
+.echo-writer-console textarea:focus {
+  outline: none;
+  border-color: var(--wrt-primary);
+}
+
+.echo-writer-console .activity-row {
+  padding: 16px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: var(--wrt-surface-low);
+  border: 1px solid var(--wrt-outline);
+}
+
+.echo-writer-console .activity-row b {
+  color: var(--wrt-on-surface);
+  font-size: 14px;
+}
+
+.echo-writer-console .activity-row small {
+  color: var(--wrt-on-surface-variant);
+  font-size: 12px;
+}
+
+.echo-writer-console .writer-quote-form {
+  border-radius: 12px;
+  background: var(--wrt-surface-container);
+  border: 1px solid var(--wrt-outline);
+  margin-top: 10px;
+}
+
+.echo-writer-console .writer-quote-form label {
+  color: var(--wrt-on-surface-variant);
+  font-size: 12px;
+}
+
+.echo-writer-console .offer-notice {
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--wrt-primary-container);
+  color: var(--wrt-on-primary-container);
+  border: 1px solid rgba(182, 242, 13, 0.45);
+  box-shadow: none;
+}
+
+.echo-writer-console .offer-notice button {
+  border-radius: 10px;
+  background: var(--wrt-surface-high);
+  color: var(--wrt-on-surface);
+  border: 1px solid var(--wrt-outline);
+}
+
+.echo-writer-console .inline-message {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--wrt-primary-container);
+  color: var(--wrt-on-primary-container);
+  border: 1px solid rgba(182, 242, 13, 0.4);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.echo-writer-console .inline-message[role='alert'] {
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+  border-color: var(--danger-border);
+}
+
+.echo-writer-console .handover-qr {
+  border-radius: 12px;
+  background: var(--wrt-surface-high);
+  border: 1px solid var(--wrt-primary);
+  box-shadow: none;
+}
+
+.echo-writer-console .metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.echo-writer-console .metric {
+  border-radius: 12px;
+  background: var(--wrt-surface-low);
+  border: 1px solid var(--wrt-outline);
+  padding: 14px;
+  box-shadow: none;
+}
+
+.echo-writer-console .metric span {
+  font-size: 12px;
+  color: var(--wrt-on-surface-variant);
+}
+
+.echo-writer-console .metric b {
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-size: 22px;
+  color: var(--wrt-on-surface);
+}
+
+.echo-writer-console .notification-trigger {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: var(--wrt-surface-container);
+  border: 1px solid var(--wrt-outline);
+  box-shadow: none;
+  color: var(--wrt-on-surface);
+}
+
+.echo-writer-console .notification-trigger > span {
+  border-color: var(--wrt-on-primary);
+  background: var(--wrt-primary);
+  color: var(--wrt-on-primary);
+}
+
+.echo-writer-console .notification-popover {
+  background: var(--wrt-surface-low);
+  border: 1px solid var(--wrt-outline);
+  border-radius: 16px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.7);
+}

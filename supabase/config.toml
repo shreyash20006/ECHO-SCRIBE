@@ -27,3 +27,6 @@ content_path = "./supabase/templates/email_change.html"
 
 [functions.razorpay-webhook]
 verify_jwt = false
+
+[functions.dispatch-push-notifications]
+verify_jwt = false

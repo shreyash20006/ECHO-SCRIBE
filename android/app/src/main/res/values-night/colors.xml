@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="echoSurface">#0C0D0A</color>
+    <color name="echoStatusBar">#0C0D0A</color>
+    <color name="echoNavigationBar">#151712</color>
+</resources>

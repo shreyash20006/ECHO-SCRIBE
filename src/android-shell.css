@@ -1,0 +1,866 @@
+/* Android Capacitor Native-Feel Shell Styles
+ * Strictly scoped under html.native-android-shell so desktop, mobile browser,
+ * and live production website layouts remain 100% unchanged.
+ */
+
+html.native-android-shell,
+html.native-android-shell body {
+  overflow-x: clip;
+  background: var(--paper);
+  color: var(--text);
+  overscroll-behavior-y: contain;
+}
+
+html.native-android-shell .section-wrap {
+  padding-left: max(16px, var(--safe-left));
+  padding-right: max(16px, var(--safe-right));
+}
+
+/* Compact Native App Topbar */
+html.native-android-shell .native-app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: calc(60px + var(--safe-top));
+  padding: calc(8px + var(--safe-top)) max(14px, var(--safe-right)) 8px max(14px, var(--safe-left));
+  background: var(--paper);
+  color: var(--text);
+  border-bottom: 2px solid var(--border);
+}
+
+html.native-android-shell .native-app-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+html.native-android-shell .native-app-back {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 2px 2px 0 var(--shadow-hard);
+}
+
+html.native-android-shell .native-app-back:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--shadow-hard);
+}
+
+html.native-android-shell .native-wordmark img {
+  width: 40px;
+  height: 40px;
+  border-width: 1.5px;
+  box-shadow: 2px 2px 0 var(--shadow-hard);
+}
+
+html.native-android-shell .native-app-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+html.native-android-shell .native-app-title-group b {
+  font-family: 'Anton', sans-serif;
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  line-height: 1.05;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html.native-android-shell .native-role-chip {
+  align-self: flex-start;
+  padding: 2px 6px;
+  background: var(--lime);
+  border: 1px solid var(--lime-ink);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  line-height: 1.2;
+  color: var(--lime-ink);
+}
+
+html.native-android-shell .native-app-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+html.native-android-shell .native-app-topbar-actions .notification-trigger {
+  width: 42px;
+  height: 42px;
+  box-shadow: 2px 2px 0 var(--shadow-hard);
+}
+
+html.native-android-shell .native-avatar-link {
+  display: grid;
+  place-items: center;
+  min-width: 42px;
+  min-height: 42px;
+}
+
+html.native-android-shell .native-avatar-link .account-avatar {
+  width: 38px;
+  height: 38px;
+  border: 1.5px solid var(--lime-ink);
+  box-shadow: 2px 2px 0 var(--shadow-hard);
+}
+
+html.native-android-shell .native-signin-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 6px 14px;
+  background: var(--lime);
+  color: var(--lime-ink);
+  border: 1.5px solid var(--lime-ink);
+  box-shadow: 2px 2px 0 var(--shadow-hard);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* Smooth Route Transitions */
+@keyframes nativeRouteEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+html.native-android-shell .native-route-stage {
+  animation: nativeRouteEnter 180ms cubic-bezier(.2, .8, .2, 1);
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.native-android-shell .native-route-stage {
+    animation: none;
+  }
+}
+
+/* Native Public Welcome Screen */
+html.native-android-shell .native-welcome-wrap {
+  display: grid;
+  gap: 18px;
+  padding-top: 22px;
+  padding-bottom: calc(28px + var(--safe-bottom));
+}
+
+html.native-android-shell .native-welcome-hero {
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--border);
+  box-shadow: 5px 5px 0 var(--lime);
+  padding: 20px 18px;
+  display: grid;
+  gap: 14px;
+}
+
+html.native-android-shell .native-welcome-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+html.native-android-shell .native-welcome-brand img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  border: 2px solid var(--border);
+  background: var(--lime);
+  box-shadow: 3px 3px 0 var(--shadow-hard);
+}
+
+html.native-android-shell .native-welcome-brand small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+html.native-android-shell .native-welcome-hero h1 {
+  font-family: 'Anton', sans-serif;
+  font-size: clamp(32px, 8.5vw, 42px);
+  font-weight: 400;
+  line-height: 1.02;
+  text-transform: uppercase;
+  margin: 4px 0 0;
+}
+
+html.native-android-shell .native-welcome-hero h1 span {
+  color: var(--accent-text);
+}
+
+html.native-android-shell .native-welcome-lede {
+  margin: 0;
+  font-size: 15px !important;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+html.native-android-shell .native-welcome-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+html.native-android-shell .native-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 12px 16px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 3px 3px 0 var(--shadow-hard);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+html.native-android-shell .native-welcome-highlights {
+  display: grid;
+  gap: 8px;
+}
+
+html.native-android-shell .native-highlight-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+html.native-android-shell .native-highlight-pill svg {
+  flex: 0 0 auto;
+  color: var(--accent-text);
+}
+
+html.native-android-shell .native-welcome-links {
+  display: grid;
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  overflow: hidden;
+}
+
+html.native-android-shell .native-welcome-links > a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+html.native-android-shell .native-legal-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* Native Auth Screen */
+html.native-android-shell .auth-layout {
+  min-height: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 18px;
+  padding-bottom: calc(28px + var(--safe-bottom));
+}
+
+html.native-android-shell body.keyboard-open .auth-layout {
+  padding-bottom: max(12px, var(--safe-bottom));
+}
+
+html.native-android-shell .auth-story {
+  display: none;
+}
+
+html.native-android-shell .auth-card {
+  width: 100%;
+  max-width: 100%;
+  padding: 20px 18px;
+  box-shadow: 5px 5px 0 var(--lime);
+}
+
+html.native-android-shell .auth-card input,
+html.native-android-shell .auth-card button {
+  scroll-margin-bottom: 120px;
+}
+
+html.native-android-shell .auth-card h2 {
+  font-size: clamp(26px, 7vw, 32px);
+  margin: 10px 0 6px;
+}
+
+html.native-android-shell .auth-card input,
+html.native-android-shell .field input,
+html.native-android-shell .field select,
+html.native-android-shell .field textarea {
+  min-height: 48px;
+  height: auto;
+  font-size: 16px;
+}
+
+html.native-android-shell .auth-card input.auth-otp-input {
+  font-size: 20px;
+  letter-spacing: 0.28em;
+  text-align: center;
+}
+
+/* Compact Native App Typography & Page Spacing */
+html.native-android-shell .dashboard-wrap,
+html.native-android-shell .wizard-wrap,
+html.native-android-shell .page-frame,
+html.native-android-shell .apply-layout {
+  padding-top: 18px;
+  padding-bottom: calc(28px + var(--safe-bottom));
+}
+
+html.native-android-shell .dash-heading {
+  margin: 10px 0 18px;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+html.native-android-shell .dash-heading h1,
+html.native-android-shell .wizard-top h1,
+html.native-android-shell .page-frame > h1,
+html.native-android-shell .apply-intro h1 {
+  font-size: clamp(26px, 6.8vw, 34px);
+  line-height: 1.06;
+  margin: 0 0 6px;
+}
+
+html.native-android-shell .dash-heading p {
+  font-size: 13px !important;
+  line-height: 1.45;
+  margin: 0;
+}
+
+html.native-android-shell .dash-heading > svg {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  margin-top: 4px;
+}
+
+html.native-android-shell .native-hero-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--border);
+  box-shadow: 4px 4px 0 var(--lime);
+  margin-bottom: 14px;
+}
+
+html.native-android-shell .native-hero-banner h1 {
+  font-family: 'Anton', sans-serif;
+  font-size: clamp(24px, 6.5vw, 30px);
+  font-weight: 400;
+  text-transform: uppercase;
+  margin: 6px 0 3px;
+  line-height: 1.05;
+}
+
+html.native-android-shell .native-hero-banner h1 span {
+  color: var(--accent-text);
+}
+
+html.native-android-shell .native-hero-banner p {
+  margin: 0;
+  font-size: 12px !important;
+  line-height: 1.35;
+  color: var(--muted);
+  word-break: break-word;
+}
+
+html.native-android-shell .native-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Native Stat Cards */
+html.native-android-shell .native-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0 14px;
+}
+
+html.native-android-shell .native-stat-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+html.native-android-shell .native-stat-card {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  box-shadow: 3px 3px 0 var(--shadow-hard);
+}
+
+html.native-android-shell .native-stat-card.lime {
+  background: var(--lime);
+  color: var(--lime-ink);
+  border-color: var(--lime-ink);
+}
+
+html.native-android-shell .native-stat-card span {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  color: var(--text);
+}
+
+html.native-android-shell .native-stat-card.lime span,
+html.native-android-shell .native-stat-card.lime b,
+html.native-android-shell .native-stat-card.lime small {
+  color: var(--lime-ink);
+}
+
+html.native-android-shell .native-stat-card b {
+  font-family: 'Anton', sans-serif;
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+html.native-android-shell .native-stat-card small {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text-secondary);
+}
+
+/* Native Horizontal Segment Tabs */
+html.native-android-shell .native-segment-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 2px 10px;
+  margin: 4px 0 8px;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+html.native-android-shell .native-segment-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+html.native-android-shell .native-segment-tab {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+
+html.native-android-shell .native-segment-tab.active {
+  background: var(--lime);
+  color: var(--lime-ink);
+  border-color: var(--lime-ink);
+  box-shadow: 2px 2px 0 var(--shadow-hard);
+}
+
+/* Native Card Lists & Sections */
+html.native-android-shell .dashboard-list {
+  margin-top: 18px;
+  padding-top: 16px;
+}
+
+html.native-android-shell .dashboard-list h2,
+html.native-android-shell .list-heading h2 {
+  font-size: clamp(20px, 5vw, 24px) !important;
+  line-height: 1.1;
+  margin-bottom: 8px;
+}
+
+html.native-android-shell .native-card-stack {
+  display: grid;
+  gap: 10px;
+}
+
+html.native-android-shell .native-order-card {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  box-shadow: 3px 3px 0 var(--lime);
+}
+
+html.native-android-shell .native-order-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+html.native-android-shell .native-order-card-top b {
+  font-size: 14px;
+}
+
+html.native-android-shell .native-order-card small {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+html.native-android-shell .native-empty-compact {
+  padding: 24px 16px;
+  background: var(--surface);
+  border: 1.5px dashed var(--border);
+}
+
+html.native-android-shell .native-empty-compact .button {
+  margin-top: 10px;
+}
+
+html.native-android-shell .native-role-shortcuts {
+  display: grid;
+  gap: 10px;
+}
+
+html.native-android-shell .native-role-shortcuts .dash-tile {
+  min-height: auto;
+  padding: 16px;
+}
+
+html.native-android-shell .native-join-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+html.native-android-shell .dashboard-list .activity-row,
+html.native-android-shell .dashboard-list .review-row {
+  padding: 14px;
+  margin-bottom: 10px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  box-shadow: 3px 3px 0 var(--shadow-card);
+}
+
+html.native-android-shell .metric-grid.admin-overview {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+html.native-android-shell .metric-grid.admin-overview .metric {
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 12px;
+  gap: 6px;
+  min-height: auto;
+  border: 1.5px solid var(--border);
+  box-shadow: 3px 3px 0 var(--lime);
+}
+
+html.native-android-shell .metric-grid.admin-overview .metric b {
+  font-size: 28px;
+  line-height: 1;
+}
+
+/* Native Bottom Nav Polish */
+html.native-android-shell .native-bottom-nav {
+  background: var(--surface);
+  border-top: 2px solid var(--border);
+  box-shadow: 0 -4px 14px var(--shadow-card);
+  padding: 6px max(8px, var(--safe-right)) calc(6px + var(--safe-bottom)) max(8px, var(--safe-left));
+  gap: 4px;
+}
+
+html.native-android-shell .native-bottom-link {
+  min-height: 52px;
+  border-radius: 0;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+html.native-android-shell main.with-native-bottom-nav {
+  padding-bottom: calc(80px + var(--safe-bottom));
+}
+
+html.native-android-shell body.keyboard-open main.with-native-bottom-nav {
+  padding-bottom: max(12px, var(--safe-bottom));
+}
+
+/* Flexible Chat & Messaging Keyboard Inset Adaptations */
+.chat-layout-viewport,
+.broadcast-composer-wrap {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.chat-messages-container,
+.broadcast-messages-container {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+}
+
+.chat-composer-sticky,
+.broadcast-composer-sticky {
+  flex: 0 0 auto;
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  background: var(--surface);
+  border-top: 2px solid var(--border);
+}
+
+html.native-android-shell textarea,
+html.native-android-shell input[type="text"],
+html.native-android-shell input[type="number"],
+html.native-android-shell input[type="search"] {
+  scroll-margin-bottom: 24px;
+}
+
+html.native-android-shell .notification-popover {
+  position: fixed;
+  top: calc(64px + var(--safe-top));
+  right: max(12px, var(--safe-right));
+  left: max(12px, var(--safe-left));
+  width: auto;
+  max-height: min(68dvh, 460px);
+}
+
+/* Native Android In-App Update UI */
+.echo-update-banner {
+  position: fixed;
+  left: max(12px, var(--safe-left));
+  right: max(12px, var(--safe-right));
+  bottom: calc(76px + var(--safe-bottom));
+  z-index: 75;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--border);
+  box-shadow: 4px 4px 0 var(--lime);
+}
+
+.echo-update-banner-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.echo-update-banner-copy b {
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.echo-update-banner-copy small {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.echo-update-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  padding: calc(16px + var(--safe-top)) max(16px, var(--safe-right)) calc(16px + var(--safe-bottom)) max(16px, var(--safe-left));
+  background: var(--backdrop);
+  backdrop-filter: blur(2px);
+}
+
+.echo-update-card {
+  width: min(100%, 440px);
+  max-height: 90dvh;
+  overflow-y: auto;
+  display: grid;
+  gap: 12px;
+  padding: 20px 18px;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--border);
+  box-shadow: 6px 6px 0 var(--lime);
+}
+
+.echo-update-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.echo-update-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.echo-update-card h2 {
+  margin: 0;
+  font-family: 'Anton', sans-serif;
+  font-size: clamp(24px, 6.5vw, 30px);
+  font-weight: 400;
+  line-height: 1.06;
+  text-transform: uppercase;
+}
+
+.echo-update-version-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 6px 10px;
+  background: var(--paper);
+  border: 1.5px solid var(--border);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.echo-update-version-row b {
+  padding: 2px 6px;
+  background: var(--lime);
+  color: var(--lime-ink);
+  border: 1px solid var(--lime-ink);
+}
+
+.echo-update-sub {
+  margin: 0;
+  font-size: 13px !important;
+  line-height: 1.48;
+  color: var(--text-secondary);
+}
+
+.echo-update-notes {
+  margin: 0;
+  padding: 10px 14px 10px 28px;
+  background: var(--paper);
+  border: 1.5px solid var(--border);
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.echo-update-progress-box {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  background: var(--paper);
+  border: 1.5px solid var(--border);
+}
+
+.echo-update-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.echo-update-progress-track {
+  height: 12px;
+  width: 100%;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  overflow: hidden;
+}
+
+.echo-update-progress-fill {
+  height: 100%;
+  background: var(--lime);
+  border-right: 1.5px solid var(--lime-ink);
+  transition: width 150ms linear;
+}
+
+.echo-update-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.echo-update-actions .subtle-button {
+  width: 100%;
+  min-height: 46px;
+}
+
+@keyframes echoUpdateSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.echo-update-spin {
+  animation: echoUpdateSpin 0.9s linear infinite;
+}

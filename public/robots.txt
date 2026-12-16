@@ -6,6 +6,7 @@ Disallow: /app
 Disallow: /login
 Disallow: /auth
 Disallow: /api
+Disallow: /android
 Disallow: /__course-flow-preview
 
 Sitemap: https://echoscribe.shop/sitemap.xml

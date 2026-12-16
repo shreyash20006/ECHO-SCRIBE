@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "packageId": "shop.echoscribe.app",
+  "channel": "stable",
+  "versionCode": 2,
+  "versionName": "1.0.1",
+  "minSupportedVersionCode": 2,
+  "minSupportedVersionName": "1.0.1",
+  "downloadUrl": "https://www.echoscribe.shop/android/releases/echo-scribe-1.0.1-b2.apk",
+  "sha256": "4a09b93b2f288c264f8085efd58a7e74404484132724f2452f9ecc3578ea1e14",
+  "fileSizeBytes": 12290935,
+  "mandatory": false,
+  "publishedAt": "2026-12-15T19:12:32.996Z",
+  "releaseNotes": [
+    "Full EchoScribe Dark Mode UI Redesign",
+    "Native Android system bars & performance update"
+  ],
+  "play": {
+    "minSupportedVersionCode": 2,
+    "latestVersionCode": 2,
+    "mandatory": false
+  }
+}
