@@ -37,6 +37,13 @@
       ]
     },
     {
+      "source": "/.well-known/microsoft-identity-association.json",
+      "headers": [
+        { "key": "Content-Type", "value": "application/json; charset=utf-8" },
+        { "key": "Cache-Control", "value": "no-store, max-age=0, must-revalidate" }
+      ]
+    },
+    {
       "source": "/android/releases/:path*",
       "headers": [
         { "key": "Content-Type", "value": "application/vnd.android.package-archive" },
