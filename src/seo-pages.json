@@ -19,6 +19,11 @@
     "description": "Learn how ECHO SCRIBE estimates handwritten manual services from course, page count, timing and campus delivery needs.",
     "path": "/pricing"
   },
+  "/mentorship": {
+    "title": "ECHO CONNECT — Mentorship Coming Soon | ECHO SCRIBE",
+    "description": "ECHO CONNECT is coming soon: expert-led sessions, ranker talks, and guidance for GATE, GPAT, higher studies, medical coding, and careers.",
+    "path": "/mentorship"
+  },
   "/join/writer": {
     "title": "Become an ECHO SCRIBE Writer — Earn Through Writing",
     "description": "Apply to write handwritten academic manuals with ECHO SCRIBE and choose work that fits your student schedule.",

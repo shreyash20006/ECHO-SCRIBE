@@ -14,6 +14,7 @@ const DashboardPage = lazy(() => import('./pages/Pages').then(m => ({ default: m
 const OrderPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.OrderPage })));
 const LegalPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.LegalPage })));
 const MentorshipPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.MentorshipPage })));
+const MentorshipComingSoonPage = lazy(() => import('./pages/MentorshipComingSoonPage').then(m => ({ default: m.MentorshipComingSoonPage })));
 
 const ExploreManualsPage = lazy(() =>
   import('./pages/ExploreManualsPage').then(m => ({ default: m.ExploreManualsPage })),
@@ -67,6 +68,7 @@ export default function App() {
           <Route path="about" element={<AboutPage />} />
           <Route path="pricing" element={<PricingPage />} />
           <Route path="login" element={<LoginPage />} />
+          <Route path="mentorship" element={<MentorshipComingSoonPage />} />
           <Route path="join/:kind" element={<ApplicationPage />} />
           <Route path="terms" element={<LegalPage kind="terms" />} />
           <Route path="privacy" element={<LegalPage kind="privacy" />} />
