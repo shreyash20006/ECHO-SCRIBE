@@ -23,12 +23,10 @@ import {
   removePushListeners,
 } from '../lib/pushNotifications';
 import { INSTAGRAM_URL, InstagramFollowSection } from './InstagramFollowSection';
-import { BUSINESS_WEBSITE_URL, FOUNDER_LEGAL_NAME } from './FounderSection';
 import { NotificationCentre } from './NotificationCentre';
 import { SeoHead } from './SeoHead';
 import { AppUpdateSheet } from './AppUpdateSheet';
 import { BrandedSplashScreen } from './BrandedSplashScreen';
-import { PaymentLogoStrip } from './PaymentLogoStrip';
 import { useTheme } from '../theme/ThemeProvider';
 
 const publicLinks = [['How it works', '/how-it-works'], ['Mentorship', '/app/mentorship'], ['About us', '/about'], ['Pricing', '/pricing'], ['Become a writer', '/join/writer']];
@@ -377,7 +375,6 @@ export function SiteLayout() {
     )}
     {backNotice && <div className="native-toast" role="status">{backNotice}</div>}
     {nativeApp && <AppUpdateSheet />}
-    {showFooter && <PaymentLogoStrip />}
     {showFooter && <footer className="footer">
       <div className="footer-main">
         <div className="footer-brand">
@@ -385,30 +382,26 @@ export function SiteLayout() {
             <img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" />
           </Link>
           <p className="footer-tagline">{themeConfig.portalTagline || 'Student to student. On campus.'}</p>
-          <p className="footer-sub">Independent student-powered handwritten manuals and coordinated campus handovers.</p>
-          <p className="footer-founder">Founder: <b>{FOUNDER_LEGAL_NAME}</b></p>
+          <p className="footer-sub">Handwritten manuals. Student-powered. Campus-connected.</p>
         </div>
         <div className="footer-links">
-          <span className="footer-col-label">NAVIGATION</span>
+          <span className="footer-col-label">EXPLORE</span>
           <Link to="/">Home</Link>
           <Link to="/how-it-works">How it works</Link>
-          <Link to="/about">About Us</Link>
+          <Link to="/app/explore">Explore Manuals</Link>
           <Link to="/pricing">Pricing</Link>
-          <Link to="/terms">Terms</Link>
-          <Link to="/privacy">Privacy</Link>
+          <Link to="/about">About Us</Link>
+          <Link to="/#faq">FAQs</Link>
         </div>
         <div className="footer-join">
-          <span className="footer-col-label">OPPORTUNITIES</span>
+          <span className="footer-col-label">JOIN THE ECHO NETWORK</span>
           <Link to="/join/writer">Become a Writer <ArrowUpRight size={15} aria-hidden="true" /></Link>
           <Link to="/join/delivery-partner">Become a Runner <ArrowUpRight size={15} aria-hidden="true" /></Link>
         </div>
         <div className="footer-connect">
-          <span className="footer-col-label">SUPPORT &amp; SOCIAL</span>
+          <span className="footer-col-label">GET IN TOUCH</span>
           <a className="footer-contact-link" href="mailto:support@echoscribe.shop">
-            <Mail size={16} aria-hidden="true" /> Contact / Support · support@echoscribe.shop
-          </a>
-          <a className="footer-contact-link" href={BUSINESS_WEBSITE_URL} target="_blank" rel="noopener noreferrer">
-            <ArrowUpRight size={16} aria-hidden="true" /> {BUSINESS_WEBSITE_URL}
+            <Mail size={16} aria-hidden="true" /> support@echoscribe.shop
           </a>
           <a
             className="footer-social-link"
@@ -422,13 +415,14 @@ export function SiteLayout() {
         </div>
       </div>
       <div className="footer-bottom">
-        <span>© {new Date().getFullYear()} ECHO SCRIBE · Founder: {FOUNDER_LEGAL_NAME}. All rights reserved.</span>
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[10px] bg-[#F5F5F0] border border-[#343834]/30 text-[#141F00] shrink-0">
-          <span className="text-[11px] font-semibold tracking-wide text-[#343834] uppercase">Payments by</span>
-          <img src="/brand/cashfree-logo.png" alt="Cashfree Payments" className="h-[18px] w-auto object-contain block" />
-        </div>
+        <nav className="footer-legal" aria-label="Legal">
+          <Link to="/terms">Terms &amp; Conditions</Link>
+          <Link to="/privacy">Privacy Policy</Link>
+          <Link to="/terms#refunds">Refund &amp; Cancellation Policy</Link>
+        </nav>
+        <span className="footer-copyright">© 2026 ECHO SCRIBE. All rights reserved.</span>
         <div className="credit">
-          <span>Crafted with creativity by</span>
+          <span>Crafted by ECHO Media</span>
           <img src="/brand/echo-media-team.jpeg" alt="ECHO Media Team" />
         </div>
       </div>

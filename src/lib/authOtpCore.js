@@ -1,4 +1,4 @@
-export const OTP_LENGTH = 6;
+export const OTP_LENGTH = 8;
 export const RESEND_COOLDOWN_SECONDS = 60;
 export const OTP_REQUEST_TIMEOUT_MS = 18000;
 export const OTP_VERIFY_TIMEOUT_MS = 15000;
@@ -106,20 +106,21 @@ export function mapOtpVerifyError(err) {
   const msg = String(err?.message || '').toLowerCase();
   const status = Number(err?.status || 0);
 
+  if (code === 'otp_expired' || msg.includes('expired')) {
+    return 'This code has expired. Request a new one.';
+  }
   if (
-    code === 'otp_expired'
-    || code === 'otp_disabled'
+    code === 'otp_disabled'
     || status === 401
     || status === 403
-    || msg.includes('expired')
     || msg.includes('invalid')
     || msg.includes('token')
     || msg.includes('already')
     || msg.includes('otp')
   ) {
-    return 'That verification code is invalid or has expired. Double-check the 6 digits or select Resend code.';
+    return 'The verification code is incorrect. Please try again.';
   }
-  return 'Unable to verify that code right now. Double-check the 6 digits or request a new code.';
+  return 'Unable to verify the code right now. Check your connection or request a new code.';
 }
 
 /**

@@ -148,7 +148,7 @@ export function LandingPage() {
       </section>
     );
   }
-  return <><section className="hero section-wrap"><div className="hero-copy"><div className="eyebrow"><span className="pulse"/> CAMPUS SERVICE, REIMAGINED</div><h1>Skip the writing.<br/><span>Or get paid</span><br/>for it.</h1><p className="hero-lede">A student-powered campus service for handwritten manuals, dependable handovers, and flexible work that fits your semester.</p><div className="hero-actions"><Link className="button" to="/login">Order a manual <ArrowUpRight/></Link><Link className="text-link" to="/how-it-works">How it works <ArrowRight size={15}/></Link></div><div className="social-proof"><div className="avatar-stack"><span>A</span><span>R</span><span>S</span></div><span>Built around real student schedules · <Link className="hero-inline-link" to="/join/writer">Become a writer →</Link></span></div></div><div className="hero-art"><div className="hero-note note-top"><Sparkles size={15}/> MADE FOR CAMPUS LIFE</div><div className="hero-card"><div className="card-top"><span>FIELD NOTE / 001</span><span className="card-dot"/></div><div className="scribble-line l1"/><div className="scribble-line l2"/><div className="scribble-line l3"/><div className="scribble-line l4"/><div className="card-stamp">ECHO<br/>SCRIBE<span>✳</span></div><div className="card-bottom"><span>YOUR SEMESTER, UNSTUCK.</span><ArrowDownRight size={20}/></div></div><div className="hero-note note-bottom">A BETTER WAY TO GET IT DONE <span>↗</span></div><div className="shape-star">✳</div></div><div className="hero-index"><span>01 / 04</span><span>SCROLL TO EXPLORE ↓</span></div></section><section className="ticker"><div>STUDENT POWERED <b>✳</b> CAMPUS READY <b>✳</b> MADE TO MOVE <b>✳</b> STUDENT POWERED <b>✳</b> CAMPUS READY <b>✳</b> MADE TO MOVE <b>✳</b></div></section><section className="section-wrap section-block"><div className="section-heading"><div><div className="eyebrow">THE ECHO WAY / 01</div><h2>More time for<br/><span>what matters.</span></h2></div><p>Good support should feel straightforward. Pick the service you need, see what happens next, and keep every step in one place.</p></div><div className="category-grid">{categories.map(({n,title,text,icon:Icon})=><article className="category-card" key={n}><div className="category-head"><span>{n} — SERVICES</span><Icon size={22}/></div><div className="category-icon"><Icon size={27}/></div><h3>{title}</h3><p>{text}</p><Link to={n==='03'?'/join/writer':'/how-it-works'}>Explore <ArrowUpRight size={17}/></Link></article>)}</div></section><section className="dark-band"><div className="section-wrap dark-inner"><div><div className="eyebrow light">NO GUESSWORK / JUST NEXT STEPS</div><h2>From request<br/>to <span>done.</span></h2></div><div className="steps-list">{[['01','Tell us what you need','Choose your course, manual type, timeline and pickup details.'],['02','Review your estimate','Share reference material and see an estimate before you submit.'],['03','Confirm the final quote','We confirm scope and pricing with you before any work starts.']].map(([n,t,d])=><div className="step-row" key={n}><span>{n}</span><div><h3>{t}</h3><p>{d}</p></div><ArrowUpRight size={19}/></div>)}</div></div></section><CampusRelaySection /><section className="section-wrap section-block why-grid"><div><div className="eyebrow">WHY ECHO / 03</div><h2>Made for the<br/><span>in-between.</span></h2><p className="body-copy">The packed weeks, the practicals, the commute, the deadlines that bunch up. ECHO is designed around the real rhythm of student life.</p><Link className="text-link" to="/how-it-works">See how it works <ArrowRight/></Link></div><div className="why-poster"><span>LESS<br/>CHAOS.</span><span className="poster-star">✳</span><span>MORE<br/>MOMENTUM.</span><small>ECHO SCRIBE / CAMPUS SERVICE</small></div></section><FounderSection variant="home" /><section className="section-wrap faq-block"><div className="eyebrow">GOOD QUESTIONS / 04</div><div className="section-heading"><h2>Before you<br/><span>jump in.</span></h2><p>Clear answers, so you know what to expect.</p></div><div className="faq-list">{[['Do I send my blank manual?','No. Upload reference material and instructions only. A campus runner coordinates collection of the blank physical manual separately.'],['When does work begin?','After we review your request and you confirm the final quote. Submitting an estimate request does not start work.'],['Can I apply from another college?','Yes. Writer and delivery partner applications are open to people from other colleges and outside campus, subject to review.']].map(([q,a])=><details key={q}><summary>{q}<span>+</span></summary><p>{a}</p></details>)}</div></section><section className="cta-strip section-wrap"><div><div className="eyebrow">YOUR SEMESTER, YOUR CALL</div><h2>Ready when<br/>you are.</h2></div><div className="cta-buttons"><Link to="/login" className="button">Get started <ArrowUpRight/></Link><Link to="/join/writer" className="text-link">Become a writer <ArrowRight/></Link></div><span className="cta-star">✳</span></section></>;
+  return <><section className="hero section-wrap"><div className="hero-copy"><div className="eyebrow"><span className="pulse"/> CAMPUS SERVICE, REIMAGINED</div><h1>Skip the writing.<br/><span>Or get paid</span><br/>for it.</h1><p className="hero-lede">A student-powered campus service for handwritten manuals, dependable handovers, and flexible work that fits your semester.</p><div className="hero-actions"><Link className="button" to="/login">Order a manual <ArrowUpRight/></Link><Link className="text-link" to="/how-it-works">How it works <ArrowRight size={15}/></Link></div><div className="social-proof"><div className="avatar-stack"><span>A</span><span>R</span><span>S</span></div><span>Built around real student schedules · <Link className="hero-inline-link" to="/join/writer">Become a writer →</Link></span></div></div><div className="hero-art"><div className="hero-note note-top"><Sparkles size={15}/> MADE FOR CAMPUS LIFE</div><div className="hero-card"><div className="card-top"><span>FIELD NOTE / 001</span><span className="card-dot"/></div><div className="scribble-line l1"/><div className="scribble-line l2"/><div className="scribble-line l3"/><div className="scribble-line l4"/><div className="card-stamp">ECHO<br/>SCRIBE<span>✳</span></div><div className="card-bottom"><span>YOUR SEMESTER, UNSTUCK.</span><ArrowDownRight size={20}/></div></div><div className="hero-note note-bottom">A BETTER WAY TO GET IT DONE <span>↗</span></div><div className="shape-star">✳</div></div><div className="hero-index"><span>01 / 04</span><span>SCROLL TO EXPLORE ↓</span></div></section><section className="ticker"><div>STUDENT POWERED <b>✳</b> CAMPUS READY <b>✳</b> MADE TO MOVE <b>✳</b> STUDENT POWERED <b>✳</b> CAMPUS READY <b>✳</b> MADE TO MOVE <b>✳</b></div></section><section className="section-wrap section-block"><div className="section-heading"><div><div className="eyebrow">THE ECHO WAY / 01</div><h2>More time for<br/><span>what matters.</span></h2></div><p>Good support should feel straightforward. Pick the service you need, see what happens next, and keep every step in one place.</p></div><div className="category-grid">{categories.map(({n,title,text,icon:Icon})=><article className="category-card" key={n}><div className="category-head"><span>{n} — SERVICES</span><Icon size={22}/></div><div className="category-icon"><Icon size={27}/></div><h3>{title}</h3><p>{text}</p><Link to={n==='03'?'/join/writer':'/how-it-works'}>Explore <ArrowUpRight size={17}/></Link></article>)}</div></section><section className="dark-band"><div className="section-wrap dark-inner"><div><div className="eyebrow light">NO GUESSWORK / JUST NEXT STEPS</div><h2>From request<br/>to <span>done.</span></h2></div><div className="steps-list">{[['01','Tell us what you need','Choose your course, manual type, timeline and pickup details.'],['02','Review your estimate','Share reference material and see an estimate before you submit.'],['03','Confirm the final quote','We confirm scope and pricing with you before any work starts.']].map(([n,t,d])=><div className="step-row" key={n}><span>{n}</span><div><h3>{t}</h3><p>{d}</p></div><ArrowUpRight size={19}/></div>)}</div></div></section><CampusRelaySection /><section className="section-wrap section-block why-grid"><div><div className="eyebrow">WHY ECHO / 03</div><h2>Made for the<br/><span>in-between.</span></h2><p className="body-copy">The packed weeks, the practicals, the commute, the deadlines that bunch up. ECHO is designed around the real rhythm of student life.</p><Link className="text-link" to="/how-it-works">See how it works <ArrowRight/></Link></div><div className="why-poster"><span>LESS<br/>CHAOS.</span><span className="poster-star">✳</span><span>MORE<br/>MOMENTUM.</span><small>ECHO SCRIBE / CAMPUS SERVICE</small></div></section><FounderSection variant="home" /><section id="faq" className="section-wrap faq-block"><div className="eyebrow">GOOD QUESTIONS / 04</div><div className="section-heading"><h2>Before you<br/><span>jump in.</span></h2><p>Clear answers, so you know what to expect.</p></div><div className="faq-list">{[['Do I send my blank manual?','No. Upload reference material and instructions only. A campus runner coordinates collection of the blank physical manual separately.'],['When does work begin?','After we review your request and you confirm the final quote. Submitting an estimate request does not start work.'],['Can I apply from another college?','Yes. Writer and delivery partner applications are open to people from other colleges and outside campus, subject to review.']].map(([q,a])=><details key={q}><summary>{q}<span>+</span></summary><p>{a}</p></details>)}</div></section><section className="cta-strip section-wrap"><div><div className="eyebrow">YOUR SEMESTER, YOUR CALL</div><h2>Ready when<br/>you are.</h2></div><div className="cta-buttons"><Link to="/login" className="button">Get started <ArrowUpRight/></Link><Link to="/join/writer" className="text-link">Become a writer <ArrowRight/></Link></div><span className="cta-star">✳</span></section></>;
 }
 
 export function AboutPage() {
@@ -468,7 +468,7 @@ export function LoginPage() {
         setMessageKind('error');
         setMessage(
           /email not confirmed/i.test(error.message)
-            ? 'Your email address is not verified yet. Request a 6-digit verification code below.'
+            ? `Your email address is not verified yet. Request an ${OTP_LENGTH}-digit verification code below.`
             : 'Invalid email or password. Double-check your credentials or continue with Email OTP.',
         );
         return;
@@ -638,7 +638,7 @@ export function LoginPage() {
       setStage('forgot_reset');
       setResendCooldown(60);
       setMessageKind('info');
-      setMessage(`Recovery instructions and 6-digit code sent to ${emailCheck.email}.`);
+      setMessage(`Recovery instructions and ${OTP_LENGTH}-digit code sent to ${emailCheck.email}.`);
     } catch (err) {
       if (mountedRef.current && flowEpochRef.current === epoch) {
         void triggerNativeHaptic('error');
@@ -701,6 +701,8 @@ export function LoginPage() {
         return;
       }
       void triggerNativeHaptic('success');
+      setMessageKind('info');
+      setMessage('Verification successful. Signing you in...');
       setOtp('');
       setPassword('');
       setConfirmPassword('');
@@ -782,11 +784,7 @@ export function LoginPage() {
       if (mountedRef.current && flowEpochRef.current === epoch) {
         void triggerNativeHaptic('error');
         setMessageKind('error');
-        setMessage(
-          err instanceof Error && /expired|invalid/i.test(err.message)
-            ? 'That verification code is invalid or has expired. Double-check the 6 digits or select Resend code.'
-            : mapOtpVerifyError(err),
-        );
+        setMessage(mapOtpVerifyError(err));
       }
     } finally {
       inFlightRef.current = false;
@@ -879,8 +877,8 @@ export function LoginPage() {
         </h2>
         <p>
           {stage === 'forgot' || stage === 'forgot_reset' || stage === 'forgot_done'
-            ? 'Recover access with your registered email and a 6-digit verification code.'
-            : 'Continue with Google, password, or a single-use 6-digit email code.'}
+            ? `Recover access with your registered email and an ${OTP_LENGTH}-digit verification code.`
+            : 'Continue with Google, password, or a single-use email code.'}
         </p>
 
         {stage !== 'forgot' && stage !== 'forgot_reset' && stage !== 'forgot_done' && (
@@ -915,7 +913,7 @@ export function LoginPage() {
                     : 'text-[#92978F] hover:text-[#F5F5F0]'
                 }`}
               >
-                6-Digit Email OTP
+                {OTP_LENGTH}-Digit Email OTP
               </button>
             </div>
 
@@ -1129,7 +1127,7 @@ export function LoginPage() {
         )}
 
         {stage === 'otp' && (
-          <form onSubmit={e => { e.preventDefault(); void verify(); }} noValidate>
+          <form className="auth-otp-form" onSubmit={e => { e.preventDefault(); void verify(); }} noValidate>
             <div className="auth-otp-header">
               <button
                 type="button"
@@ -1139,45 +1137,22 @@ export function LoginPage() {
               >
                 <ChevronLeft size={16} /> Back
               </button>
-              <span className="pill">6-DIGIT EMAIL CODE</span>
+              <span className="pill">{OTP_LENGTH}-DIGIT EMAIL CODE</span>
             </div>
             <label htmlFor="login-otp">Verification code sent to <strong>{activeOtpEmail}</strong></label>
-            <div
-              className="grid grid-cols-6 gap-2 my-1 cursor-text"
-              onClick={() => otpInputRef.current?.focus()}
-              aria-hidden="true"
-            >
-              {Array.from({ length: 6 }).map((_, idx) => {
-                const char = otp[idx] || '';
-                const isActive = idx === Math.min(otp.length, 5);
-                return (
-                  <div
-                    key={idx}
-                    className={`h-12 rounded-[10px] border flex items-center justify-center font-mono-code text-[20px] font-bold ${
-                      isActive
-                        ? 'border-[#B6F20D] bg-[#263500]/40 text-[#D7FF81]'
-                        : char
-                          ? 'border-[#464b46] bg-[#222522] text-[#F5F5F0]'
-                          : 'border-[#343834] bg-[#0A0A0A] text-[#92978F]'
-                    }`}
-                  >
-                    {char || '·'}
-                  </div>
-                );
-              })}
-            </div>
             <input
               ref={otpInputRef}
               id="login-otp"
-              className="auth-otp-input"
+              className="auth-otp-input w-full"
               required
               type="text"
               inputMode="numeric"
-              pattern="[0-9]{6}"
-              maxLength={16}
+              pattern={`[0-9]{${OTP_LENGTH}}`}
+              maxLength={OTP_LENGTH}
               autoComplete="one-time-code"
               enterKeyHint="done"
-              placeholder="000000"
+              placeholder={'0'.repeat(OTP_LENGTH)}
+              aria-label={`${OTP_LENGTH}-digit email verification code`}
               aria-describedby="login-otp-hint"
               value={otp}
               onChange={e => {
@@ -1193,7 +1168,7 @@ export function LoginPage() {
                 }, 180);
               }}
             />
-            <p id="login-otp-hint" className="auth-otp-hint">Enter or paste the 6-digit numeric code from your email.</p>
+            <p id="login-otp-hint" className="auth-otp-hint">Enter or paste the {OTP_LENGTH}-digit code from your email.</p>
             <button ref={verifyButtonRef} type="submit" className="button full" disabled={busy}>
               {busyAction === 'verify' ? 'Verifying…' : 'Verify & continue'} <ArrowRight />
             </button>
@@ -1245,14 +1220,15 @@ export function LoginPage() {
 
         {stage === 'forgot_reset' && (
           <form onSubmit={e => { e.preventDefault(); void completePasswordReset(); }} noValidate>
-            <label htmlFor="recovery-otp">6-digit recovery code sent to <strong>{activeOtpEmail || email}</strong></label>
+            <label htmlFor="recovery-otp">{OTP_LENGTH}-digit recovery code sent to <strong>{activeOtpEmail || email}</strong></label>
             <input
               id="recovery-otp"
               required
               type="text"
               inputMode="numeric"
-              maxLength={12}
-              placeholder="000000"
+              maxLength={OTP_LENGTH}
+              autoComplete="one-time-code"
+              placeholder={'0'.repeat(OTP_LENGTH)}
               value={otp}
               onChange={e => setOtp(normalizeOtpInput(e.target.value))}
             />
@@ -1918,5 +1894,5 @@ export function DownloadPage() {
   );
 }
 
-export function LegalPage({kind}:{kind:'terms'|'privacy'}){const terms=kind==='terms';return <PageFrame eyebrow={`ECHO SCRIBE / ${terms?'TERMS':'PRIVACY'}`} title={terms?<>Use ECHO<br/><span>thoughtfully.</span></>:<>Your details<br/><span>stay yours.</span></>} intro={terms?'These plain-language terms explain what to expect while using the ECHO SCRIBE campus service.':'We collect only the account, application and order details needed to operate the service.'}><div className="legal-copy"><h3>{terms?'Service & confirmation':'Information we handle'}</h3><p>{terms?'Submitting a request is not a confirmed order. ECHO will review scope and provide a final quote; work begins only after you confirm it. Cancellations and Cashfree refunds are reviewed by the ECHO admin team based on order stage, with approved refunds issued back to the original payment method.':'Account details come from your sign-in provider. You provide application, order, pickup and reference information as needed.'}</p><h3>{terms?'Physical materials':'Storage & access'}</h3><p>{terms?'Reference uploads are source material. A blank physical manual is coordinated separately through campus pickup. The four physical handovers are recorded with an expiring QR or one-time code.':'Order references and uploaded application samples are stored in private buckets. Access is restricted to the account owner and authorised administrators or assigned service participants. Do not upload unrelated sensitive information.'}</p><h3>Questions &amp; account deletion</h3><p>For help with an account or request, contact support@echoscribe.shop. You can also request account deletion directly inside Account Settings (/app/profile#account-settings) or by emailing support@echoscribe.shop from your registered email; completed transaction ledger records required for accounting compliance are retained anonymized.</p></div></PageFrame>}
+export function LegalPage({kind}:{kind:'terms'|'privacy'}){const terms=kind==='terms';return <PageFrame eyebrow={`ECHO SCRIBE / ${terms?'TERMS':'PRIVACY'}`} title={terms?<>Use ECHO<br/><span>thoughtfully.</span></>:<>Your details<br/><span>stay yours.</span></>} intro={terms?'These plain-language terms explain what to expect while using the ECHO SCRIBE campus service.':'We collect only the account, application and order details needed to operate the service.'}><div className="legal-copy"><h3 id={terms ? 'refunds' : undefined}>{terms?'Service & confirmation':'Information we handle'}</h3><p>{terms?'Submitting a request is not a confirmed order. ECHO will review scope and provide a final quote; work begins only after you confirm it. Cancellations and Cashfree refunds are reviewed by the ECHO admin team based on order stage, with approved refunds issued back to the original payment method.':'Account details come from your sign-in provider. You provide application, order, pickup and reference information as needed.'}</p><h3>{terms?'Physical materials':'Storage & access'}</h3><p>{terms?'Reference uploads are source material. A blank physical manual is coordinated separately through campus pickup. The four physical handovers are recorded with an expiring QR or one-time code.':'Order references and uploaded application samples are stored in private buckets. Access is restricted to the account owner and authorised administrators or assigned service participants. Do not upload unrelated sensitive information.'}</p><h3>Questions &amp; account deletion</h3><p>For help with an account or request, contact support@echoscribe.shop. You can also request account deletion directly inside Account Settings (/app/profile#account-settings) or by emailing support@echoscribe.shop from your registered email; completed transaction ledger records required for accounting compliance are retained anonymized.</p></div></PageFrame>}
 function PageFrame({eyebrow,title,intro,children}:any){return <div className="section-wrap page-frame"><div className="eyebrow">{eyebrow}</div><h1>{title}</h1>{intro&&<p className="page-intro">{intro}</p>}<div className="page-content">{children}</div></div>}

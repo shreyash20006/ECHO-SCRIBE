@@ -23,6 +23,7 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 const pagesTsx = read('src/pages/Pages.tsx');
 const supabaseTs = read('src/lib/supabase.ts');
+const supabaseConfig = read('supabase/config.toml');
 const nativeBridgeTs = read('src/lib/nativeBridge.ts');
 const siteLayoutTsx = read('src/components/SiteLayout.tsx');
 const androidShellCss = read('src/android-shell.css');
@@ -78,14 +79,16 @@ test('2. Invalid email validation rejects before any network call', async () => 
   assert.equal(normalizeEmailInput('  USER@Example.com '), 'user@example.com');
 });
 
-test('3. Successful OTP request opens 6-digit OTP entry screen in LoginPage', () => {
-  assert.equal(OTP_LENGTH, 6);
+test('3. Successful OTP request opens 8-digit OTP entry screen in LoginPage', () => {
+  assert.equal(OTP_LENGTH, 8);
+  assert.match(supabaseConfig, /otp_length\s*=\s*8/);
   assert.match(pagesTsx, /authClient:\s*supabase\?\.auth\s*\?\?\s*null/);
   assert.match(pagesTsx, /setSentEmail\(result\.email\)/);
   assert.match(pagesTsx, /setStage\('otp'\)/);
   assert.match(pagesTsx, /Verification code sent to <strong>\{activeOtpEmail\}<\/strong>/);
-  assert.match(pagesTsx, /6-DIGIT EMAIL CODE/);
-  assert.doesNotMatch(pagesTsx, /8-digit/i);
+  assert.match(pagesTsx, /\{OTP_LENGTH\}-DIGIT EMAIL CODE/);
+  assert.match(pagesTsx, /pattern=\{`\[0-9\]\{\$\{OTP_LENGTH\}\}`\}/);
+  assert.doesNotMatch(pagesTsx, /Array\.from\(\{ length: 6 \}\)/);
 });
 
 test('4. Failed OTP request clears loading state and returns safe non-enumerating errors', async () => {
@@ -165,7 +168,7 @@ test('6. Invalid OTP format or wrong code returns helpful error and stays on OTP
   const authClient = {
     async verifyOtp() {
       verifyCalls += 1;
-      return { data: { session: null }, error: { status: 401, message: 'Token has expired or is invalid' } };
+      return { data: { session: null }, error: { status: 401, message: 'Token is invalid' } };
     },
   };
 
@@ -175,16 +178,16 @@ test('6. Invalid OTP format or wrong code returns helpful error and stays on OTP
     otp: '1234',
   });
   assert.equal(shortOtp.ok, false);
-  assert.match(shortOtp.message, /6-digit numeric verification code/);
+  assert.match(shortOtp.message, /8-digit numeric verification code/);
   assert.equal(verifyCalls, 0);
 
   const wrongOtp = await verifyEmailOtp({
     authClient,
     email: 'student@example.com',
-    otp: '123456',
+    otp: '12345678',
   });
   assert.equal(wrongOtp.ok, false);
-  assert.match(wrongOtp.message, /invalid or has expired/i);
+  assert.equal(wrongOtp.message, 'The verification code is incorrect. Please try again.');
   assert.equal(verifyCalls, 1);
 
   // LoginPage does not transition back to start or navigate on failed verify
@@ -199,11 +202,11 @@ test('7. Expired or already-used OTP maps to clear expiry guidance', () => {
   const expired = mapOtpVerifyError({ code: 'otp_expired', status: 403, message: 'Email link is invalid or has expired' });
   assert.equal(
     expired,
-    'That verification code is invalid or has expired. Double-check the 6 digits or select Resend code.',
+    'This code has expired. Request a new one.',
   );
 
   const used = mapOtpVerifyError({ status: 401, message: 'Token already used' });
-  assert.match(used, /invalid or has expired/i);
+  assert.equal(used, 'The verification code is incorrect. Please try again.');
 
   const diag = safeAuthDiagnostic('otp_verify', { status: 403, code: 'otp_expired', message: 'token 123456 expired for a@b.com' });
   assert.deepEqual(diag, {
@@ -229,7 +232,7 @@ test('8. Successful OTP verification (type: email) establishes session and refre
   const result = await verifyEmailOtp({
     authClient,
     email: '  Student@Example.com ',
-    otp: '654 321',
+    otp: '6543 2109',
   });
 
   assert.equal(result.ok, true);
@@ -237,7 +240,7 @@ test('8. Successful OTP verification (type: email) establishes session and refre
   assert.deepEqual(verifyCalls, [
     {
       email: 'student@example.com',
-      token: '654321',
+      token: '65432109',
       type: 'email',
     },
   ]);
@@ -290,9 +293,9 @@ test('10. Duplicate submission prevention and offline guards block double taps',
 });
 
 test('11. Android numeric keyboard, paste normalization, back navigation, and Keystore PKCE recovery work cleanly', async () => {
-  assert.equal(normalizeOtpInput('  123 456  '), '123456');
-  assert.equal(normalizeOtpInput('Code: 98-76-54 (ECHO)'), '987654');
-  assert.deepEqual(validateOtpInput('12 34 56'), { ok: true, token: '123456' });
+  assert.equal(normalizeOtpInput('  1234 5678  '), '12345678');
+  assert.equal(normalizeOtpInput('Code: 98-76-54-32 (ECHO)'), '98765432');
+  assert.deepEqual(validateOtpInput('12 34 56 78'), { ok: true, token: '12345678' });
 
   assert.match(pagesTsx, /inputMode="numeric"/);
   assert.match(pagesTsx, /autoComplete="one-time-code"/);

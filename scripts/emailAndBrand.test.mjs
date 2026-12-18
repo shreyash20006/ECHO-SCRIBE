@@ -21,6 +21,7 @@ const siteLayoutTsx = read('src/components/SiteLayout.tsx');
 const instagramTsx = read('src/components/InstagramFollowSection.tsx');
 const founderTsx = read('src/components/FounderSection.tsx');
 const pagesTsx = read('src/pages/Pages.tsx');
+const authOtpCore = read('src/lib/authOtpCore.js');
 const appTsx = read('src/App.tsx');
 const indexHtml = read('index.html');
 const indexCss = read('src/index.css');
@@ -111,7 +112,7 @@ test('Website integrates Instagram CTA section, expanded footer links, and OTP r
 
   assert.match(pagesTsx, /resendCooldown/);
   assert.match(pagesTsx, /Resend code/);
-  assert.match(pagesTsx, /invalid or has expired/);
+  assert.match(authOtpCore, /The verification code is incorrect\. Please try again\./);
   assert.doesNotMatch(pagesTsx, /console\.log\([^)]*(otp|token)/i);
 });
 
@@ -125,6 +126,6 @@ test('Founder & About compliance section displays legal name, portrait, and veri
   assert.match(pagesTsx, /export function AboutPage/);
   assert.match(appTsx, /path="about"/);
   assert.match(siteLayoutTsx, /to="\/about"/);
-  assert.match(siteLayoutTsx, /FOUNDER_LEGAL_NAME/);
+  assert.doesNotMatch(siteLayoutTsx, /FOUNDER_LEGAL_NAME/);
   assert.match(indexHtml, /"name":\s*"SHREYASH UMEDKUMAR BORKAR"/);
 });
