@@ -6,35 +6,35 @@
 
 .echo-student-console,
 .echo-auth-screen {
-  --stu-primary: #b6f20d;
-  --stu-on-primary: #141f00;
+  --stu-primary: var(--echo-accent, #b6f20d);
+  --stu-on-primary: var(--echo-on-accent, #141f00);
   --stu-primary-container: #263500;
   --stu-on-primary-container: #d7ff81;
-  --stu-surface: #0a0a0a;
-  --stu-surface-low: #171817;
-  --stu-surface-container: #222522;
+  --stu-surface: var(--echo-bg, #0a0a0a);
+  --stu-surface-low: var(--echo-surface, #171817);
+  --stu-surface-container: var(--echo-card, #222522);
   --stu-surface-high: #292d28;
-  --stu-on-surface: #f5f5f0;
-  --stu-on-surface-variant: #92978f;
-  --stu-outline: #343834;
+  --stu-on-surface: var(--echo-text, #f5f5f0);
+  --stu-on-surface-variant: var(--echo-muted, #92978f);
+  --stu-outline: var(--echo-border, #343834);
 
-  /* Map legacy ECHO CSS tokens locally so shared components inherit Stitch dark styling */
-  --surface: #171817;
-  --paper: #0a0a0a;
-  --surface-alt: #222522;
-  --surface-tint: #1d201d;
+  /* Inherit published global theme variables cleanly */
+  --surface: var(--echo-surface, #171817);
+  --paper: var(--echo-bg, #0a0a0a);
+  --surface-alt: var(--echo-card, #222522);
+  --surface-tint: var(--echo-card, #1d201d);
   --surface-hover: #292d28;
-  --surface-field: #171817;
+  --surface-field: var(--echo-surface, #171817);
   --surface-approved: #143520;
-  --text: #f5f5f0;
-  --text-secondary: #c8cdc4;
-  --muted: #92978f;
-  --border: #343834;
-  --line: #292d28;
-  --line-strong: #464b46;
-  --lime: #b6f20d;
-  --lime-ink: #141f00;
-  --accent-text: #b6f20d;
+  --text: var(--echo-text, #f5f5f0);
+  --text-secondary: var(--echo-text, #c8cdc4);
+  --muted: var(--echo-muted, #92978f);
+  --border: var(--echo-border, #343834);
+  --line: var(--echo-border, #292d28);
+  --line-strong: var(--echo-border, #464b46);
+  --lime: var(--echo-accent, #b6f20d);
+  --lime-ink: var(--echo-on-accent, #141f00);
+  --accent-text: var(--echo-accent, #b6f20d);
   --shadow-hard: rgba(0, 0, 0, 0.55);
   --shadow-card: rgba(0, 0, 0, 0.4);
   --danger-bg: #3b1214;
@@ -164,16 +164,16 @@
 .echo-student-console .button:hover:not(:disabled) {
   transform: none;
   box-shadow: none;
-  background: #c8fb34;
+  opacity: 0.92;
 }
 
 .echo-auth-screen .subtle-button,
 .echo-student-console .subtle-button {
   min-height: 44px;
-  border-radius: 10px;
-  border: 1px solid #343834;
-  background: #222522;
-  color: #f5f5f0;
+  border-radius: var(--echo-radius-control, 10px);
+  border: 1px solid var(--echo-border, #343834);
+  background: var(--echo-card, #222522);
+  color: var(--echo-text, #f5f5f0);
   font-family: 'Inter', sans-serif;
   font-size: 13px;
   font-weight: 600;
@@ -188,8 +188,8 @@
 
 .echo-auth-screen .subtle-button:hover:not(:disabled),
 .echo-student-console .subtle-button:hover:not(:disabled) {
-  background: #292d28;
-  border-color: #b6f20d;
+  background: var(--surface-hover, #292d28);
+  border-color: var(--echo-accent, #b6f20d);
 }
 
 /* Student Console Structural Overrides */
@@ -207,21 +207,22 @@
 .echo-student-console .confirmation-card-page h1 {
   font-family: 'Outfit', 'Inter', sans-serif;
   text-transform: none;
-  font-size: clamp(24px, 3vw, 32px);
+  font-size: clamp(22px, 3vw, 32px);
   line-height: 1.15;
   letter-spacing: -0.02em;
   margin: 4px 0 8px;
+  overflow-wrap: anywhere;
 }
 
 .echo-student-console .wizard-card,
 .echo-student-console .dashboard-list,
 .echo-student-console .form-card,
 .echo-student-console .confirmation-card-page {
-  border-radius: 16px;
-  background: #171817;
-  border: 1px solid #343834;
+  border-radius: var(--echo-radius-card, 16px);
+  background: var(--echo-surface, #171817);
+  border: 1px solid var(--echo-border, #343834);
   box-shadow: none;
-  padding: 20px;
+  padding: var(--echo-density-pad, 20px);
 }
 
 .echo-student-console .dashboard-list h2 {
@@ -230,17 +231,17 @@
   font-weight: 700;
   text-transform: none;
   letter-spacing: -0.01em;
-  color: #f5f5f0;
+  color: var(--echo-text, #f5f5f0);
   margin: 0;
 }
 
 .echo-student-console .field input,
 .echo-student-console .field select,
 .echo-student-console .field textarea {
-  border-radius: 12px;
-  background: #0a0a0a;
-  border: 1px solid #343834;
-  color: #f5f5f0;
+  border-radius: var(--echo-radius-control, 12px);
+  background: var(--echo-bg, #0a0a0a);
+  border: 1px solid var(--echo-border, #343834);
+  color: var(--echo-text, #f5f5f0);
   font-size: 14px;
   min-height: 44px;
   height: auto;
@@ -256,15 +257,15 @@
   height: 44px !important;
   min-height: 44px !important;
   border-radius: 9999px !important;
-  background: #171817 !important;
-  border: 1px solid #343834 !important;
-  color: #f5f5f0 !important;
+  background: var(--echo-surface, #171817) !important;
+  border: 1px solid var(--echo-border, #343834) !important;
+  color: var(--echo-text, #f5f5f0) !important;
 }
 
 .echo-student-console .summary-box {
-  background: #222522;
-  border: 1px solid #343834;
-  border-radius: 14px;
+  background: var(--echo-card, #222522);
+  border: 1px solid var(--echo-border, #343834);
+  border-radius: var(--echo-radius-card, 14px);
   padding: 18px;
 }
 
@@ -274,22 +275,22 @@
   padding: 4px 10px;
   font-size: 11px;
   font-weight: 600;
-  border: 1px solid #343834;
-  background: #222522;
-  color: #f5f5f0;
+  border: 1px solid var(--echo-border, #343834);
+  background: var(--echo-card, #222522);
+  color: var(--echo-text, #f5f5f0);
 }
 
 .echo-student-console .inline-message {
-  border-radius: 12px;
-  background: #222522;
-  border: 1px solid #343834;
-  color: #f5f5f0;
+  border-radius: var(--echo-radius-control, 12px);
+  background: var(--echo-card, #222522);
+  border: 1px solid var(--echo-border, #343834);
+  color: var(--echo-text, #f5f5f0);
 }
 
 .echo-student-console .inline-message-error {
-  background: #3b1214;
-  border-color: #dc2626;
-  color: #fca5a5;
+  background: var(--danger-bg, #3b1214);
+  border-color: var(--danger-border, #dc2626);
+  color: var(--danger-fg, #fca5a5);
 }
 
 /* Mobile Bottom Nav for Student / Writer / Runner on mobile screens (< 1024px) */
@@ -302,10 +303,10 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  background: rgba(23, 24, 23, 0.96);
+  background: var(--echo-surface, #171817);
   backdrop-filter: blur(12px);
-  border-top: 1px solid #343834;
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--echo-border, #343834);
+  padding: 6px max(8px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-right, 0px));
 }
 
 .echo-mobile-bottom-link {
@@ -315,17 +316,19 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
-  border-radius: 12px;
+  border-radius: 12px !important;
   font-size: 11px;
   font-weight: 600;
-  color: #92978f;
+  color: var(--echo-muted, #92978f);
   text-decoration: none;
+  background: transparent;
+  border: 0;
   transition: color 0.12s ease, background 0.12s ease;
 }
 
 .echo-mobile-bottom-link.active {
-  color: #b6f20d;
-  background: #263500;
+  color: var(--echo-on-accent, #141f00);
+  background: var(--echo-accent, #b6f20d);
 }
 
 @media (min-width: 1024px) {
@@ -336,6 +339,6 @@
 
 @media (max-width: 1023px) {
   .with-echo-mobile-bottom-nav {
-    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }

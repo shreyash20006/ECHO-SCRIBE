@@ -5,19 +5,19 @@
    ============================================================================ */
 
 .echo-admin-console {
-  --adm-primary: #b6f20d;
-  --adm-on-primary: #141f00;
+  --adm-primary: var(--echo-accent, #b6f20d);
+  --adm-on-primary: var(--echo-on-accent, #141f00);
   --adm-primary-container: #263500;
   --adm-on-primary-container: #d7ff81;
   --adm-secondary: #292d28;
-  --adm-surface: #0a0a0a;
-  --adm-surface-low: #171817;
-  --adm-surface-container: #222522;
+  --adm-surface: var(--echo-bg, #0a0a0a);
+  --adm-surface-low: var(--echo-surface, #171817);
+  --adm-surface-container: var(--echo-card, #222522);
   --adm-surface-high: #292d28;
-  --adm-on-surface: #f5f5f0;
-  --adm-on-surface-variant: #92978f;
-  --adm-outline: #343834;
-  --adm-outline-variant: #292d28;
+  --adm-on-surface: var(--echo-text, #f5f5f0);
+  --adm-on-surface-variant: var(--echo-muted, #92978f);
+  --adm-outline: var(--echo-border, #343834);
+  --adm-outline-variant: var(--echo-border, #292d28);
   --adm-success: #22c55e;
   --adm-success-container: #143520;
   --adm-on-success: #86efac;
@@ -31,24 +31,24 @@
   --adm-info-container: #11253e;
   --adm-on-info: #93c5fd;
 
-  /* Map existing app theme vars locally so shared panels inherit dark Stitch palette */
-  --surface: #171817;
-  --paper: #0a0a0a;
-  --surface-alt: #222522;
-  --surface-tint: #1d201d;
+  /* Map existing app theme vars dynamically so Admin & shared panels inherit global config */
+  --surface: var(--echo-surface, #171817);
+  --paper: var(--echo-bg, #0a0a0a);
+  --surface-alt: var(--echo-card, #222522);
+  --surface-tint: var(--echo-card, #1d201d);
   --surface-hover: #292d28;
-  --surface-field: #171817;
+  --surface-field: var(--echo-surface, #171817);
   --surface-approved: #143520;
   --surface-warn: #332408;
   --surface-warn-soft: #332408;
-  --text: #f5f5f0;
-  --text-secondary: #c8cdc4;
-  --muted: #92978f;
-  --border: #343834;
-  --line: #292d28;
-  --line-strong: #464b46;
-  --lime: #b6f20d;
-  --lime-ink: #141f00;
+  --text: var(--echo-text, #f5f5f0);
+  --text-secondary: var(--echo-text, #c8cdc4);
+  --muted: var(--echo-muted, #92978f);
+  --border: var(--echo-border, #343834);
+  --line: var(--echo-border, #292d28);
+  --line-strong: var(--echo-border, #464b46);
+  --lime: var(--echo-accent, #b6f20d);
+  --lime-ink: var(--echo-on-accent, #141f00);
   --shadow-hard: rgba(0, 0, 0, 0.55);
   --shadow-card: rgba(0, 0, 0, 0.4);
   --danger-bg: #3b1214;

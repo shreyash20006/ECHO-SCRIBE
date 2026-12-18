@@ -165,8 +165,8 @@ export function StudentConsoleShell({
             {avatarUrl ? <img src={avatarUrl} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" /> : initials}
           </div>
           <div className="min-w-0">
-            <p className="text-[13px] font-semibold text-[#F5F5F0] m-0 truncate">{displayName}</p>
-            <p className="text-[11px] text-[#92978F] m-0 truncate">{user?.email || 'Student account'}</p>
+            <p className="text-[13px] font-semibold text-[#F5F5F0] m-0 break-words [overflow-wrap:anywhere]">{displayName}</p>
+            <p className="text-[11px] text-[#92978F] m-0 break-words [overflow-wrap:anywhere]">{user?.email || 'Student account'}</p>
           </div>
         </div>
 
@@ -194,7 +194,7 @@ export function StudentConsoleShell({
   );
 
   return (
-    <div className="echo-student-console min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
+    <div className="echo-student-console min-h-screen flex flex-col lg:flex-row overflow-x-clip">
       {/* Desktop Left Sidebar */}
       {!nativeApp && (
         <aside className="hidden lg:flex w-[268px] shrink-0 min-h-screen bg-[#171817] border-r border-[#343834] p-5 flex-col sticky top-0 max-h-screen overflow-y-auto">
@@ -215,8 +215,8 @@ export function StudentConsoleShell({
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
         {!nativeApp && (
-          <header className="sticky top-0 z-30 bg-[#0A0A0A]/90 backdrop-blur-md border-b border-[#343834] px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
+          <header className="sticky top-0 z-30 bg-[#0A0A0A]/90 backdrop-blur-md border-b border-[#343834] px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
@@ -225,15 +225,15 @@ export function StudentConsoleShell({
               >
                 <Menu size={19} />
               </button>
-              <div className="min-w-0">
-                <h1 className="font-headline text-[19px] sm:text-[22px] font-bold text-[#F5F5F0] m-0 leading-tight truncate">
+              <div className="min-w-0 flex-1">
+                <h1 className="font-headline text-[19px] sm:text-[22px] font-bold text-[#F5F5F0] m-0 leading-tight break-words [overflow-wrap:anywhere]">
                   {title}
                 </h1>
-                <p className="text-[12px] text-[#92978F] m-0 truncate">{subtitle}</p>
+                <p className="text-[12px] text-[#92978F] m-0 break-words [overflow-wrap:anywhere]">{subtitle}</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0 flex-wrap">
               {onSearchChange && (
                 <div className="relative hidden md:block">
                   <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#92978F] pointer-events-none" />

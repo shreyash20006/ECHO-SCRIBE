@@ -3,17 +3,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import {
+  DEFAULT_GLOBAL_THEME_CONFIG,
   DEFAULT_THEME_PREFERENCE,
   THEME_STORAGE_KEY,
   THEME_SYSTEM_BARS,
-  VALID_THEME_PREFERENCES,
+  VALID_THEME_MODES,
+  buildThemeCssVariables,
+  getContrastingInk,
   getSystemBarConfig,
-  loadThemePreference,
-  normalizeThemePreference,
-  persistThemePreference,
-  readThemePreferenceSync,
-  resolveEffectiveTheme,
-  writeThemePreferenceSync,
+  readGlobalThemeSync,
+  sanitizeGlobalThemeConfig,
+  sanitizeHexColor,
+  sanitizePortalTagline,
+  writeGlobalThemeSync,
 } from '../src/lib/themeCore.js';
 
 const root = process.cwd();
@@ -34,50 +36,65 @@ function createMockWebStorage(initial = {}) {
   };
 }
 
-function createMockPreferences(initial = {}) {
-  const store = new Map(Object.entries(initial));
-  return {
-    async get({ key }) {
-      return { value: store.has(key) ? store.get(key) : null };
-    },
-    async set({ key, value }) {
-      store.set(key, String(value));
-    },
-    _dump() {
-      return Object.fromEntries(store.entries());
-    },
-  };
-}
+test('1. Centralized themeCore defaults to Premium Dark and rejects unsafe inputs', () => {
+  assert.equal(THEME_STORAGE_KEY, 'echo_global_theme_v1');
+  assert.equal(DEFAULT_THEME_PREFERENCE, 'dark');
+  assert.deepEqual(VALID_THEME_MODES, ['dark', 'light']);
 
-test('1. themeCore defaults to system and validates preference values', () => {
-  assert.equal(THEME_STORAGE_KEY, 'echo_theme_preference');
-  assert.equal(DEFAULT_THEME_PREFERENCE, 'system');
-  assert.deepEqual(VALID_THEME_PREFERENCES, ['light', 'dark', 'system']);
+  assert.equal(DEFAULT_GLOBAL_THEME_CONFIG.mode, 'dark');
+  assert.equal(DEFAULT_GLOBAL_THEME_CONFIG.accentColor, '#B6F20D');
+  assert.equal(DEFAULT_GLOBAL_THEME_CONFIG.backgroundColor, '#0A0A0A');
+  assert.equal(DEFAULT_GLOBAL_THEME_CONFIG.surfaceColor, '#171817');
+  assert.equal(DEFAULT_GLOBAL_THEME_CONFIG.cardColor, '#222522');
 
-  assert.equal(normalizeThemePreference(null), 'system');
-  assert.equal(normalizeThemePreference(undefined), 'system');
-  assert.equal(normalizeThemePreference(''), 'system');
-  assert.equal(normalizeThemePreference('neon'), 'system');
-  assert.equal(normalizeThemePreference(' LIGHT '), 'light');
-  assert.equal(normalizeThemePreference('Dark'), 'dark');
-  assert.equal(normalizeThemePreference('system'), 'system');
+  // Strict hex sanitization blocks CSS injection / invalid colors
+  assert.equal(sanitizeHexColor('red; background:url(x)', '#B6F20D'), '#B6F20D');
+  assert.equal(sanitizeHexColor('#38bdf8', '#B6F20D'), '#38BDF8');
+  assert.equal(sanitizeHexColor('#XYZ123', '#B6F20D'), '#B6F20D');
+
+  // Portal tagline sanitization strips markup/CSS tokens
+  assert.equal(sanitizePortalTagline('<script>alert(1)</script>'), 'scriptalert(1)/script');
+  assert.equal(sanitizePortalTagline('  Built by students.  '), 'Built by students.');
+  assert.equal(sanitizePortalTagline('ab'), DEFAULT_GLOBAL_THEME_CONFIG.portalTagline);
+
+  const sanitized = sanitizeGlobalThemeConfig({
+    mode: 'LIGHT',
+    accent_color: '#22c55e',
+    border_radius: 'invalid-radius',
+    typography_scale: 'comfortable',
+    layout_density: 'spacious',
+    nav_style: 'high-contrast',
+    mobile_nav_style: 'floating-pill',
+  });
+  assert.equal(sanitized.mode, 'light');
+  assert.equal(sanitized.accentColor, '#22C55E');
+  assert.equal(sanitized.borderRadius, 'standard');
+  assert.equal(sanitized.typographyScale, 'comfortable');
+  assert.equal(sanitized.layoutDensity, 'spacious');
+  assert.equal(sanitized.navStyle, 'high-contrast');
+  assert.equal(sanitized.mobileNavStyle, 'floating-pill');
 });
 
-test('2. resolveEffectiveTheme resolves light, dark, and system OS state accurately', () => {
-  assert.equal(resolveEffectiveTheme('light', true), 'light');
-  assert.equal(resolveEffectiveTheme('light', false), 'light');
-  assert.equal(resolveEffectiveTheme('dark', false), 'dark');
-  assert.equal(resolveEffectiveTheme('dark', true), 'dark');
-  assert.equal(resolveEffectiveTheme('system', false), 'light');
-  assert.equal(resolveEffectiveTheme('system', true), 'dark');
-  assert.equal(resolveEffectiveTheme('invalid-value', true), 'dark');
-  assert.equal(resolveEffectiveTheme('invalid-value', false), 'light');
+test('2. buildThemeCssVariables maps tokens consistently across portals and computes contrasting ink', () => {
+  const darkVars = buildThemeCssVariables(DEFAULT_GLOBAL_THEME_CONFIG);
+  assert.equal(darkVars['--echo-accent'], '#B6F20D');
+  assert.equal(darkVars['--echo-on-accent'], '#141F00');
+  assert.equal(darkVars['--echo-bg'], '#0A0A0A');
+  assert.equal(darkVars['--paper'], '#0A0A0A');
+  assert.equal(darkVars['--adm-primary'], '#B6F20D');
+  assert.equal(darkVars['--stu-primary'], '#B6F20D');
+  assert.equal(darkVars['--echo-radius-card'], '16px');
+  assert.equal(darkVars['--echo-density-pad'], '20px');
+
+  // Dark accent gets white ink for accessibility
+  assert.equal(getContrastingInk('#1D4ED8'), '#FFFFFF');
+  assert.equal(getContrastingInk('#B6F20D'), '#141F00');
 });
 
 test('3. System bar config enforces Light (#F5F5F0) and Dark (#0A0A0A / #171817) colors', () => {
   const lightBars = getSystemBarConfig('light');
   assert.equal(lightBars.statusBarColor.toUpperCase(), '#F5F5F0');
-  assert.equal(lightBars.navigationBarColor.toUpperCase(), '#F5F5F0');
+  assert.equal(lightBars.navigationBarColor.toUpperCase(), '#FFFFFF');
   assert.equal(lightBars.backgroundColor.toUpperCase(), '#F5F5F0');
   assert.equal(lightBars.isDark, false);
 
@@ -89,115 +106,88 @@ test('3. System bar config enforces Light (#F5F5F0) and Dark (#0A0A0A / #171817)
   assert.deepEqual(THEME_SYSTEM_BARS.dark, darkBars);
 });
 
-test('4. Synchronous web storage mirror and Capacitor Preferences persistence stay aligned', async () => {
+test('4. Synchronous web storage mirror reads and writes valid centralized configs safely', () => {
   const webStorage = createMockWebStorage();
-  const prefs = createMockPreferences();
 
-  assert.equal(readThemePreferenceSync(webStorage), 'system');
-  assert.equal(readThemePreferenceSync(null), 'system');
+  assert.deepEqual(readGlobalThemeSync(webStorage), DEFAULT_GLOBAL_THEME_CONFIG);
+  assert.deepEqual(readGlobalThemeSync(null), DEFAULT_GLOBAL_THEME_CONFIG);
 
-  const written = writeThemePreferenceSync(webStorage, 'dark');
-  assert.equal(written, 'dark');
-  assert.equal(readThemePreferenceSync(webStorage), 'dark');
-
-  // Corrupt storage safely falls back to system default.
-  webStorage.setItem(THEME_STORAGE_KEY, 'corrupt-value');
-  assert.equal(readThemePreferenceSync(webStorage), 'system');
-
-  // Persisting updates both Capacitor Preferences and synchronous localStorage mirror.
-  await persistThemePreference({
-    preference: 'light',
-    preferencesPlugin: prefs,
-    webStorage,
+  const written = writeGlobalThemeSync(webStorage, {
+    ...DEFAULT_GLOBAL_THEME_CONFIG,
+    mode: 'light',
+    accentColor: '#38BDF8',
+    version: 3,
   });
-  assert.equal(prefs._dump()[THEME_STORAGE_KEY], 'light');
-  assert.equal(webStorage._dump()[THEME_STORAGE_KEY], 'light');
+  assert.equal(written.mode, 'light');
+  assert.equal(written.accentColor, '#38BDF8');
+  assert.equal(readGlobalThemeSync(webStorage).mode, 'light');
+  assert.equal(readGlobalThemeSync(webStorage).version, 3);
 
-  // Native Preferences wins over stale webStorage mirror on startup load.
-  await prefs.set({ key: THEME_STORAGE_KEY, value: 'dark' });
-  const loaded = await loadThemePreference({
-    preferencesPlugin: prefs,
-    webStorage,
-  });
-  assert.equal(loaded, 'dark');
-  assert.equal(webStorage._dump()[THEME_STORAGE_KEY], 'dark');
-
-  // If Preferences throws, fallback to synchronous localStorage still succeeds.
-  const failingPrefs = {
-    async get() {
-      throw new Error('storage unavailable');
-    },
-    async set() {
-      throw new Error('storage write error');
-    },
-  };
-  await persistThemePreference({
-    preference: 'system',
-    preferencesPlugin: failingPrefs,
-    webStorage,
-  });
-  assert.equal(
-    await loadThemePreference({ preferencesPlugin: failingPrefs, webStorage }),
-    'system',
-  );
+  // Corrupt storage safely falls back to Premium Dark defaults.
+  webStorage.setItem(THEME_STORAGE_KEY, '{corrupt-json');
+  assert.deepEqual(readGlobalThemeSync(webStorage), DEFAULT_GLOBAL_THEME_CONFIG);
 });
 
-test('5. index.html applies pre-paint theme initialization before stylesheets load', () => {
+test('5. index.html applies pre-paint centralized dark-first theme before stylesheets load', () => {
   const html = read('index.html');
-  assert.match(html, /echo_theme_preference/);
-  assert.match(html, /prefers-color-scheme:\s*dark/);
-  assert.match(html, /dataset\.theme\s*=\s*resolved/);
-  assert.match(html, /#0[ca]0[da]0[aa]/i);
-  assert.match(html, /#f[57]f[57]f[02]/i);
-  const scriptPos = html.indexOf('echo_theme_preference');
+  assert.match(html, /echo_global_theme_v1/);
+  assert.match(html, /dataset\.theme\s*=\s*mode/);
+  assert.match(html, /#0A0A0A/i);
+  assert.match(html, /#F5F5F0/i);
+  const scriptPos = html.indexOf('echo_global_theme_v1');
   const mainEntryPos = html.indexOf('/src/main.tsx');
   assert.ok(scriptPos > 0 && mainEntryPos > scriptPos, 'Pre-paint theme script must run before main.tsx');
 });
 
-test('6. ThemeProvider, ThemeSelector, ProfileWorkspace, and SiteLayout are wired across portals', () => {
+test('6. Student theme controls are removed and AdminDesignControlPanel controls global appearance', () => {
   const mainTsx = read('src/main.tsx');
   assert.match(mainTsx, /ThemeProvider/);
 
   const provider = read('src/theme/ThemeProvider.tsx');
-  assert.match(provider, /matchMedia\('\(prefers-color-scheme: dark\)'\)/);
+  assert.match(provider, /global_theme_settings/);
+  assert.match(provider, /admin_publish_global_theme/);
+  assert.match(provider, /admin_rollback_global_theme/);
   assert.match(provider, /appStateChange/);
   assert.match(provider, /applyNativeSystemBars/);
 
-  const selector = read('src/components/ThemeSelector.tsx');
-  assert.match(selector, /id="appearance"/);
-  assert.match(selector, /Light/);
-  assert.match(selector, /Dark/);
-  assert.match(selector, /System Default/);
-  assert.match(selector, /role="radiogroup"/);
+  assert.equal(fs.existsSync(path.join(root, 'src/components/ThemeSelector.tsx')), false);
+
+  const adminPanel = read('src/components/AdminDesignControlPanel.tsx');
+  assert.match(adminPanel, /GLOBAL APPEARANCE/i);
+  assert.match(adminPanel, /Preview/i);
+  assert.match(adminPanel, /Publish Global Theme/);
+  assert.match(adminPanel, /global_theme_revisions/);
 
   const workflows = read('src/pages/Workflows.tsx');
-  assert.match(workflows, /<ThemeSelector\s*\/>/);
+  assert.doesNotMatch(workflows, /<ThemeSelector/);
+  assert.match(workflows, /<AdminDesignControlPanel\s*\/>/);
   assert.match(workflows, /handover-qr-box/);
 
   const layout = read('src/components/SiteLayout.tsx');
-  assert.match(layout, /\/app\/profile#appearance/);
+  assert.doesNotMatch(layout, /ThemeQuickToggle/);
+  assert.doesNotMatch(layout, /\/app\/profile#appearance/);
+  assert.match(layout, /portalTagline/);
 });
 
-test('7. CSS token system preserves Neon Lime, dark tokens, QR quiet zone, and responsive layers', () => {
+test('7. CSS token system wires global variables across consoles without mid-file @import warnings', () => {
   const indexCss = read('src/index.css');
-  assert.match(indexCss, /:root,:root\[data-theme="light"\]/);
+  assert.doesNotMatch(indexCss.slice(200), /@import\s+url\(/);
   assert.match(indexCss, /:root\[data-theme="dark"\]/);
-  assert.match(indexCss, /--lime:#b6f20d/);
-  assert.match(indexCss, /--lime-ink:#0a0a0a/);
-  assert.match(indexCss, /--paper:#(0c0d0a|0a0a0a)/);
-  assert.match(indexCss, /--surface:#(151712|171817)/);
-  assert.match(indexCss, /\.theme-options-grid/);
+  assert.match(indexCss, /:root\[data-theme="light"\]/);
+  assert.match(indexCss, /--lime:\s*#B6F20D/);
+  assert.match(indexCss, /--echo-radius-card/);
+  assert.match(indexCss, /\[data-mobile-nav-style="floating-pill"\]/);
+  assert.match(indexCss, /overflow-x:\s*clip/);
+
+  for (const cssRel of ['src/admin-console.css', 'src/student-console.css', 'src/writer-console.css', 'src/runner-console.css']) {
+    const content = read(cssRel);
+    assert.match(content, /var\(--echo-accent/, `${cssRel} must inherit --echo-accent`);
+    assert.match(content, /var\(--echo-bg/, `${cssRel} must inherit --echo-bg`);
+  }
 
   const workflowsCss = read('src/workflows.css');
   assert.match(workflowsCss, /\.handover-qr-box/);
   assert.match(workflowsCss, /var\(--qr-bg,#ffffff\)/);
-  assert.match(workflowsCss, /var\(--surface\)/);
-  assert.match(workflowsCss, /var\(--border\)/);
-
-  const androidCss = read('src/android-shell.css');
-  assert.match(androidCss, /var\(--paper\)/);
-  assert.match(androidCss, /var\(--surface\)/);
-  assert.match(androidCss, /var\(--border\)/);
 });
 
 test('8. Android native system bar plugin, DayNight resources, and MainActivity integration are present', () => {
@@ -226,4 +216,16 @@ test('8. Android native system bar plugin, DayNight resources, and MainActivity 
   assert.match(darkColors, /#0C0D0A/);
   assert.match(darkColors, /#151712/);
   assert.match(darkStyles, /Theme\.AppCompat\.DayNight\.NoActionBar/);
+});
+
+test('9. Global theme SQL migration enforces Admin-only mutations, version locking, and performance indexes', () => {
+  const sql = read('supabase/migrations/20261218210000_global_theme_and_performance_indexes.sql');
+  assert.match(sql, /create table if not exists public\.global_theme_settings/i);
+  assert.match(sql, /create table if not exists public\.global_theme_revisions/i);
+  assert.match(sql, /private\.is_admin\(\)/);
+  assert.match(sql, /admin_publish_global_theme/);
+  assert.match(sql, /admin_rollback_global_theme/);
+  assert.match(sql, /p_expected_version/);
+  assert.match(sql, /create index if not exists orders_status_created_desc_idx/i);
+  assert.match(sql, /create index if not exists marketplace_notifications_user_unread_created_idx/i);
 });

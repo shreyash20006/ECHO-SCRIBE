@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, BadgeCheck, BookOpen, Minus, Plus, PlusCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { getCachedCatalogueSnapshot } from '../lib/catalogueCache';
 import { StudentConsoleShell } from '../components/StudentConsoleShell';
 import { signOut } from '../components/SiteLayout';
 
@@ -39,68 +40,62 @@ export function ManualDetailsPage() {
     setLoading(true);
     setLoadError('');
     try {
-      const [sRes, mtRes, prRes] = await Promise.all([
-        supabase.from('subjects').select('id,term_id,name,active').eq('id', subjectId).maybeSingle(),
-        supabase.from('manual_types').select('id,name').eq('active', true).order('name'),
-        supabase.from('pricing_rules').select('rule_key,amount_per_page').eq('active', true),
-      ]);
-
-      if (sRes.error) {
-        setLoadError('Unable to load manual details right now.');
-        setLoading(false);
-        return;
-      }
-
-      const typesList = mtRes.data ?? [];
-      setManualTypes(typesList);
-      if (typesList.length > 0 && !selectedTypeId) {
-        setSelectedTypeId(typesList[0].id);
+      const snapshot = await getCachedCatalogueSnapshot(supabase);
+      setManualTypes(snapshot.manualTypes);
+      if (snapshot.manualTypes.length > 0 && !selectedTypeId) {
+        setSelectedTypeId(snapshot.manualTypes[0].id);
       }
 
       const rulesMap: Record<string, number> = {};
-      for (const row of prRes.data ?? []) {
+      for (const row of snapshot.pricingRules) {
         if (row.amount_per_page !== null && row.amount_per_page !== undefined) {
           rulesMap[row.rule_key] = Number(row.amount_per_page);
         }
       }
       setPricingRules(rulesMap);
 
-      if (!sRes.data) {
+      let matchedSubject = snapshot.subjects.find(s => s.id === subjectId) ?? null;
+      if (!matchedSubject) {
+        const sRes = await supabase.from('subjects').select('id,term_id,name').eq('id', subjectId).maybeSingle();
+        if (sRes.error) {
+          setLoadError('Unable to load manual details right now.');
+          setLoading(false);
+          return;
+        }
+        matchedSubject = sRes.data ?? null;
+      }
+
+      if (!matchedSubject) {
         setSubject(null);
         setLoading(false);
         return;
       }
 
-      const termRes = await supabase
-        .from('terms')
-        .select('id,course_id,branch_id,name')
-        .eq('id', sRes.data.term_id)
-        .maybeSingle();
+      let termRow = snapshot.terms.find(t => t.id === matchedSubject!.term_id) ?? null;
+      if (!termRow) {
+        const tRes = await supabase.from('terms').select('id,course_id,branch_id,name,sort_order').eq('id', matchedSubject.term_id).maybeSingle();
+        termRow = tRes.data ?? null;
+      }
 
-      const termRow = termRes.data;
       if (!termRow) {
         setSubject(null);
         setLoading(false);
         return;
       }
 
-      const [courseRes, branchRes] = await Promise.all([
-        supabase.from('courses').select('id,code,name').eq('id', termRow.course_id).maybeSingle(),
-        termRow.branch_id
-          ? supabase.from('course_branches').select('id,name').eq('id', termRow.branch_id).maybeSingle()
-          : Promise.resolve({ data: null }),
-      ]);
+      const courseRow = snapshot.courses.find(c => c.id === termRow!.course_id);
+      const branchRow = termRow.branch_id ? snapshot.branches.find(b => b.id === termRow!.branch_id) : null;
 
       setSubject({
-        id: sRes.data.id,
-        name: sRes.data.name,
-        term_id: sRes.data.term_id,
+        id: matchedSubject.id,
+        name: matchedSubject.name,
+        term_id: matchedSubject.term_id,
         termName: termRow.name,
-        courseId: courseRes.data?.id || termRow.course_id,
-        courseCode: courseRes.data?.code || '',
-        courseName: courseRes.data?.name || 'Academic Course',
-        branchId: branchRes.data?.id || null,
-        branchName: branchRes.data?.name || null,
+        courseId: courseRow?.id || termRow.course_id,
+        courseCode: courseRow?.code || '',
+        courseName: courseRow?.name || 'Academic Course',
+        branchId: branchRow?.id || null,
+        branchName: branchRow?.name || null,
       });
     } catch {
       setLoadError('Failed to connect to the live academic catalogue.');

@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType, type NavigateFunction } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, ChevronDown, ClipboardList, Home, Instagram, LogOut, Mail, Menu, Moon, PenTool, PlusCircle, Settings, ShieldCheck, Sun, SunMoon, Truck, UserRound, WifiOff, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ChevronDown, ClipboardList, Home, Instagram, LogOut, Mail, Menu, PenTool, PlusCircle, Settings, ShieldCheck, Truck, UserRound, WifiOff, X } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
-import { useTheme } from '../theme/ThemeProvider';
 import { signOutAndRedirect } from '../auth/signOut.js';
 import { clearAllNativeAuthStorage } from '../lib/supabaseStorage';
 import { supabase } from '../lib/supabase';
@@ -30,6 +29,7 @@ import { SeoHead } from './SeoHead';
 import { AppUpdateSheet } from './AppUpdateSheet';
 import { BrandedSplashScreen } from './BrandedSplashScreen';
 import { PaymentLogoStrip } from './PaymentLogoStrip';
+import { useTheme } from '../theme/ThemeProvider';
 
 const publicLinks = [['How it works', '/how-it-works'], ['Mentorship', '/app/mentorship'], ['About us', '/about'], ['Pricing', '/pricing'], ['Become a writer', '/join/writer']];
 
@@ -70,29 +70,7 @@ function getNativeHeaderMeta(pathname: string, roles: string[]): { title: string
   if (pathname.startsWith('/join/')) return { title: 'Apply', badge: '', showBack: true };
   if (pathname === '/terms') return { title: 'Terms', badge: '', showBack: true };
   if (pathname === '/privacy') return { title: 'Privacy', badge: '', showBack: true };
-  if (pathname === '/download') return { title: 'Android App', badge: '', showBack: true };
   return { title: 'ECHO SCRIBE', badge: '', showBack: false };
-}
-
-function ThemeQuickToggle() {
-  const { preference, resolvedTheme, setPreference } = useTheme();
-  const toggleTheme = () => {
-    void triggerNativeHaptic('light');
-    const nextTheme = resolvedTheme === 'dark' ? 'light' : 'dark';
-    setPreference(nextTheme);
-  };
-  const label = `Theme: ${resolvedTheme} Mode (preference: ${preference}). Tap to switch to ${resolvedTheme === 'dark' ? 'Light' : 'Dark'} Mode.`;
-  return (
-    <button
-      type="button"
-      className="theme-quick-toggle"
-      onClick={toggleTheme}
-      aria-label={label}
-      title={label}
-    >
-      {resolvedTheme === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
-    </button>
-  );
 }
 
 const bottomNavIcons: Record<MobileNavItem['id'], typeof Home> = {
@@ -114,6 +92,7 @@ export function SiteLayout() {
   const [backNotice, setBackNotice] = useState('');
   const accountMenu = useRef<HTMLDivElement>(null);
   const { user, roles, loading: authLoading, sessionNotice, clearSessionNotice, refreshSession } = useAuth();
+  const { effectiveConfig: themeConfig } = useTheme();
   const { pathname, search } = useLocation();
   const navigationType = useNavigationType();
   const pathnameRef = useRef(pathname);
@@ -297,7 +276,6 @@ export function SiteLayout() {
           </div>
         </div>
         <div className="native-app-topbar-actions">
-          <ThemeQuickToggle />
           {user ? (
             <>
               <NotificationCentre />
@@ -326,7 +304,6 @@ export function SiteLayout() {
           {user && <>
             <Link className="mobile-only account-mobile-link" onClick={() => setOpen(false)} to="/app/profile"><UserRound size={19} /> Profile</Link>
             <Link className="mobile-only account-mobile-link" onClick={() => setOpen(false)} to="/app/profile#account-settings"><Settings size={19} /> Account settings</Link>
-            <Link className="mobile-only account-mobile-link" onClick={() => setOpen(false)} to="/app/profile#appearance"><SunMoon size={19} /> Appearance</Link>
             <button className="mobile-only account-mobile-logout" type="button" disabled={signingOut} onClick={() => void handleSignOut()}>
               <LogOut size={19} /> {signingOut ? 'Logging out…' : 'Log out'}
             </button>
@@ -334,7 +311,6 @@ export function SiteLayout() {
           </>}
         </nav>
         <div className="top-actions">
-          <ThemeQuickToggle />
           <NotificationCentre />
           {user ? <div className="account-menu" ref={accountMenu}>
             <button className="account-trigger" type="button" aria-label="Open profile and account menu" aria-haspopup="menu" aria-expanded={accountOpen} onClick={() => { setAccountOpen(value => !value); setLogoutError(''); }}>
@@ -346,7 +322,6 @@ export function SiteLayout() {
               <div className="account-popover-heading"><b>{displayName}</b><span>{roleLabel}</span>{user.email && <small>{user.email}</small>}</div>
               <Link role="menuitem" to="/app/profile" onClick={() => setAccountOpen(false)}><UserRound size={18} /> Profile</Link>
               <Link role="menuitem" to="/app/profile#account-settings" onClick={() => setAccountOpen(false)}><Settings size={18} /> Account settings</Link>
-              <Link role="menuitem" to="/app/profile#appearance" onClick={() => setAccountOpen(false)}><SunMoon size={18} /> Appearance</Link>
               <button className="account-logout" role="menuitem" type="button" disabled={signingOut} onClick={() => void handleSignOut()}><LogOut size={18} /> {signingOut ? 'Logging out…' : 'Log out'}</button>
               {logoutError && <p className="logout-error" role="alert">{logoutError}</p>}
             </div>}
@@ -409,7 +384,7 @@ export function SiteLayout() {
           <Link to="/" className="wordmark footer-wordmark" aria-label="ECHO SCRIBE home">
             <img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" />
           </Link>
-          <p className="footer-tagline">Student to student. On campus.</p>
+          <p className="footer-tagline">{themeConfig.portalTagline || 'Student to student. On campus.'}</p>
           <p className="footer-sub">Independent student-powered handwritten manuals and coordinated campus handovers.</p>
           <p className="footer-founder">Founder: <b>{FOUNDER_LEGAL_NAME}</b></p>
         </div>

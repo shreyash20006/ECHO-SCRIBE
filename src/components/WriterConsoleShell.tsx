@@ -125,12 +125,12 @@ export function WriterConsoleShell({
       </div>
 
       <div className="flex flex-col gap-2.5">
-        <div className="p-3.5 rounded-[16px] bg-[#222522] border border-[#343834]">
-          <p className="text-[13px] font-semibold text-[#F5F5F0] m-0 truncate">{writerName}</p>
+        <div className="p-3.5 rounded-[16px] bg-[#222522] border border-[#343834] min-w-0">
+          <p className="text-[13px] font-semibold text-[#F5F5F0] m-0 break-words [overflow-wrap:anywhere]">{writerName}</p>
           <p className={`text-[12px] m-0 mt-0.5 ${isApproved ? 'text-[#86EFAC]' : 'text-[#FCD34D]'}`}>
             {isApproved ? 'Verified Campus Writer' : `Status: ${statusBadgeLabel}`}
           </p>
-          {writerEmail && <p className="font-mono-code text-[11px] text-[#92978F] m-0 mt-1 truncate">{writerEmail}</p>}
+          {writerEmail && <p className="font-mono-code text-[11px] text-[#92978F] m-0 mt-1 break-words [overflow-wrap:anywhere]">{writerEmail}</p>}
         </div>
 
         <div className="flex gap-2">
@@ -154,7 +154,7 @@ export function WriterConsoleShell({
   );
 
   return (
-    <div className="echo-writer-console min-h-screen flex flex-col lg:flex-row">
+    <div className="echo-writer-console min-h-screen flex flex-col lg:flex-row overflow-x-clip">
       {/* Desktop Sidebar */}
       {!nativeApp && (
         <aside className="hidden lg:flex w-[268px] shrink-0 min-h-screen bg-[#171817] border-r border-[#343834] p-5 flex-col sticky top-0 max-h-screen overflow-y-auto">
@@ -175,29 +175,29 @@ export function WriterConsoleShell({
       <div className="flex-1 flex flex-col min-w-0 bg-[#0A0A0A]">
         {/* Header Bar */}
         <header className="px-4 md:px-8 py-4 border-b border-[#343834] bg-[#171817] flex flex-wrap items-center justify-between gap-4 sticky top-0 z-20">
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             {!nativeApp && (
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
                 aria-label="Open writer menu"
-                className="lg:hidden w-11 h-11 min-w-[44px] min-h-[44px] rounded-[12px] bg-[#222522] border border-[#343834] text-[#F5F5F0] flex items-center justify-center cursor-pointer"
+                className="lg:hidden w-11 h-11 min-w-[44px] min-h-[44px] rounded-[12px] bg-[#222522] border border-[#343834] text-[#F5F5F0] flex items-center justify-center cursor-pointer shrink-0"
               >
                 <Menu size={20} />
               </button>
             )}
-            <div className="min-w-0">
-              <h1 className="font-headline text-[20px] md:text-[22px] font-bold text-[#F5F5F0] m-0 leading-tight">
+            <div className="min-w-0 flex-1">
+              <h1 className="font-headline text-[20px] md:text-[22px] font-bold text-[#F5F5F0] m-0 leading-tight break-words [overflow-wrap:anywhere]">
                 Writer Workspace
               </h1>
-              <p className="text-[12px] text-[#92978F] m-0 truncate">
+              <p className="text-[12px] text-[#92978F] m-0 break-words [overflow-wrap:anywhere]">
                 85% Net Share · Monday Weekly Bank/UPI Payout
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <label className="relative flex items-center flex-1 sm:flex-initial">
+          <div className="flex items-center gap-2.5 flex-wrap w-full lg:w-auto">
+            <label className="relative flex items-center flex-1 sm:flex-initial min-w-[180px] max-w-full">
               <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#92978F] pointer-events-none" aria-hidden="true" />
               <input
                 type="search"

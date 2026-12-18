@@ -148,9 +148,9 @@ export function RunnerConsoleShell({
       </div>
 
       <div className="flex flex-col gap-2.5">
-        <div className="p-3.5 rounded-[16px] bg-[#222522] border border-[#343834]">
-          <p className="text-[13px] font-semibold text-[#F5F5F0] m-0 truncate">{runnerName}</p>
-          <p className="text-[12px] text-[#B6F20D] m-0 mt-0.5 truncate">
+        <div className="p-3.5 rounded-[16px] bg-[#222522] border border-[#343834] min-w-0">
+          <p className="text-[13px] font-semibold text-[#F5F5F0] m-0 break-words [overflow-wrap:anywhere]">{runnerName}</p>
+          <p className="text-[12px] text-[#B6F20D] m-0 mt-0.5 break-words [overflow-wrap:anywhere]">
             {canWork ? (isAvailable ? 'On Duty' : 'Offline') : statusLabel}
             {serviceArea ? ` · ${serviceArea}` : ''}
           </p>
@@ -177,7 +177,7 @@ export function RunnerConsoleShell({
   );
 
   return (
-    <div className="echo-runner-console min-h-screen flex flex-col lg:flex-row">
+    <div className="echo-runner-console min-h-screen flex flex-col lg:flex-row overflow-x-clip">
       {/* Desktop Sidebar */}
       {!nativeApp && (
         <aside className="hidden lg:flex w-[268px] shrink-0 min-h-screen bg-[#171817] border-r border-[#343834] p-5 flex-col sticky top-0 max-h-screen overflow-y-auto">
@@ -202,35 +202,35 @@ export function RunnerConsoleShell({
       <div className="flex-1 flex flex-col min-w-0 bg-[#0A0A0A]">
         {/* Sticky Top Header Bar */}
         <header className="px-4 md:px-8 py-4 border-b border-[#343834] bg-[#171817] flex flex-wrap items-center justify-between gap-4 sticky top-0 z-20">
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             {!nativeApp && (
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
                 aria-label="Open runner menu"
-                className="lg:hidden w-11 h-11 min-w-[44px] min-h-[44px] rounded-[12px] bg-[#222522] border border-[#343834] text-[#F5F5F0] flex items-center justify-center cursor-pointer"
+                className="lg:hidden w-11 h-11 min-w-[44px] min-h-[44px] rounded-[12px] bg-[#222522] border border-[#343834] text-[#F5F5F0] flex items-center justify-center cursor-pointer shrink-0"
               >
                 <Menu size={20} />
               </button>
             )}
-            <div className="min-w-0">
-              <h1 className="font-headline text-[20px] md:text-[22px] font-bold text-[#F5F5F0] m-0 leading-tight">
+            <div className="min-w-0 flex-1">
+              <h1 className="font-headline text-[20px] md:text-[22px] font-bold text-[#F5F5F0] m-0 leading-tight break-words [overflow-wrap:anywhere]">
                 Campus Delivery &amp; Handover Dispatch
               </h1>
-              <p className="text-[12px] text-[#92978F] truncate m-0">
+              <p className="text-[12px] text-[#92978F] break-words [overflow-wrap:anywhere] m-0">
                 Verified 4-stage handover · {serviceArea ? `${serviceArea} service area` : 'Campus Logistics'}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-3 flex-wrap w-full lg:w-auto">
             {canWork && (
               <span className="font-mono-code text-[13px] font-semibold text-[#86EFAC] whitespace-nowrap">
                 Today: {formatMoneyInr(earnedTodayPaise)}
               </span>
             )}
 
-            <label className="relative flex items-center flex-1 sm:flex-initial">
+            <label className="relative flex items-center flex-1 sm:flex-initial min-w-[180px] max-w-full">
               <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#92978F] pointer-events-none" aria-hidden="true" />
               <input
                 type="search"

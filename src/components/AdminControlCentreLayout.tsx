@@ -252,7 +252,7 @@ export function AdminConsoleShell({
             <span className="text-[12px] font-semibold text-[#F5F5F0]">Super Admin</span>
             <span className="w-2 h-2 rounded-full bg-[#22C55E]" aria-hidden="true" />
           </div>
-          <p className="font-mono-code text-[11px] text-[#92978F] truncate m-0">
+          <p className="font-mono-code text-[11px] text-[#92978F] break-words [overflow-wrap:anywhere] m-0">
             {adminEmail || 'admin.echoscribe.shop'}
           </p>
           <p className="text-[11px] text-[#86EFAC] m-0">Supabase RLS Enforced</p>
@@ -279,7 +279,7 @@ export function AdminConsoleShell({
   );
 
   return (
-    <div className="echo-admin-console min-h-screen flex flex-col lg:flex-row">
+    <div className="echo-admin-console min-h-screen flex flex-col lg:flex-row overflow-x-clip">
       {/* Desktop Sidebar */}
       <aside
         id="admin-sidebar"
@@ -306,30 +306,30 @@ export function AdminConsoleShell({
       <div className="flex-1 flex flex-col min-w-0 bg-[#0A0A0A]">
         {/* Top Navigation Bar */}
         <header className="px-4 md:px-8 py-3.5 border-b border-[#343834] bg-[#171817] flex flex-wrap items-center justify-between gap-4 sticky top-0 z-20">
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Toggle menu"
-              className="lg:hidden w-11 h-11 min-w-[44px] min-h-[44px] rounded-[12px] bg-[#222522] border border-[#343834] text-[#F5F5F0] flex items-center justify-center cursor-pointer"
+              className="lg:hidden w-11 h-11 min-w-[44px] min-h-[44px] rounded-[12px] bg-[#222522] border border-[#343834] text-[#F5F5F0] flex items-center justify-center cursor-pointer shrink-0"
             >
               <Menu size={20} aria-hidden="true" />
             </button>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 id="page-title" className="font-headline text-[20px] md:text-[22px] font-bold text-[#F5F5F0] leading-tight m-0">
+                <h1 id="page-title" className="font-headline text-[20px] md:text-[22px] font-bold text-[#F5F5F0] leading-tight m-0 break-words [overflow-wrap:anywhere]">
                   {currentMeta.label}
                 </h1>
                 <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full bg-[#263500] text-[#D7FF81] text-[11px] font-semibold">
                   {todayFormatted}
                 </span>
               </div>
-              <p className="text-[12px] text-[#92978F] truncate m-0">{currentMeta.subtitle}</p>
+              <p className="text-[12px] text-[#92978F] break-words [overflow-wrap:anywhere] m-0">{currentMeta.subtitle}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <label className="relative flex items-center flex-1 sm:flex-initial">
+          <div className="flex items-center gap-2.5 flex-wrap w-full lg:w-auto">
+            <label className="relative flex items-center flex-1 sm:flex-initial min-w-[180px] max-w-full">
               <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#92978F] pointer-events-none" aria-hidden="true" />
               <input
                 type="search"

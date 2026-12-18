@@ -4,34 +4,34 @@
    ============================================================================ */
 
 .echo-writer-console {
-  --wrt-primary: #b6f20d;
-  --wrt-on-primary: #141f00;
+  --wrt-primary: var(--echo-accent, #b6f20d);
+  --wrt-on-primary: var(--echo-on-accent, #141f00);
   --wrt-primary-container: #263500;
   --wrt-on-primary-container: #d7ff81;
-  --wrt-surface: #0a0a0a;
-  --wrt-surface-low: #171817;
-  --wrt-surface-container: #222522;
-  --wrt-surface-high: #292d28;
-  --wrt-on-surface: #f5f5f0;
-  --wrt-on-surface-variant: #92978f;
-  --wrt-outline: #343834;
-  --wrt-outline-variant: #292d28;
+  --wrt-surface: var(--echo-bg, #0a0a0a);
+  --wrt-surface-low: var(--echo-surface, #171817);
+  --wrt-surface-container: var(--echo-card, #222522);
+  --wrt-surface-high: var(--surface-hover, #292d28);
+  --wrt-on-surface: var(--echo-text, #f5f5f0);
+  --wrt-on-surface-variant: var(--echo-muted, #92978f);
+  --wrt-outline: var(--echo-border, #343834);
+  --wrt-outline-variant: var(--echo-border, #292d28);
 
-  /* Map legacy CSS vars locally for shared PayoutPanel & OrderReferenceFilesList */
-  --surface: #171817;
-  --paper: #0a0a0a;
-  --surface-alt: #222522;
-  --surface-tint: #1d201d;
+  /* Inherit published global theme variables for shared PayoutPanel & OrderReferenceFilesList */
+  --surface: var(--echo-surface, #171817);
+  --paper: var(--echo-bg, #0a0a0a);
+  --surface-alt: var(--echo-card, #222522);
+  --surface-tint: var(--echo-card, #1d201d);
   --surface-hover: #292d28;
-  --surface-field: #171817;
-  --text: #f5f5f0;
-  --text-secondary: #c8cdc4;
-  --muted: #92978f;
-  --border: #343834;
-  --line: #292d28;
-  --line-strong: #464b46;
-  --lime: #b6f20d;
-  --lime-ink: #141f00;
+  --surface-field: var(--echo-surface, #171817);
+  --text: var(--echo-text, #f5f5f0);
+  --text-secondary: var(--echo-text, #c8cdc4);
+  --muted: var(--echo-muted, #92978f);
+  --border: var(--echo-border, #343834);
+  --line: var(--echo-border, #292d28);
+  --line-strong: var(--echo-border, #464b46);
+  --lime: var(--echo-accent, #b6f20d);
+  --lime-ink: var(--echo-on-accent, #141f00);
   --shadow-hard: rgba(0, 0, 0, 0.55);
   --shadow-card: rgba(0, 0, 0, 0.4);
   --danger-bg: #3b1214;

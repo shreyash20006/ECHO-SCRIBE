@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, BookOpen, Compass, FileText, GraduationCap, Search, Sparkles, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { getCachedCatalogueSnapshot } from '../lib/catalogueCache';
 import { StudentConsoleShell } from '../components/StudentConsoleShell';
 import { signOut } from '../components/SiteLayout';
 
@@ -35,7 +36,7 @@ export function ExploreManualsPage() {
   const [selectedTypeId, setSelectedTypeId] = useState<string>('');
   const [signingOut, setSigningOut] = useState(false);
 
-  const loadCatalogue = async () => {
+  const loadCatalogue = async (force = false) => {
     if (!supabase) {
       setLoading(false);
       return;
@@ -43,26 +44,18 @@ export function ExploreManualsPage() {
     setLoading(true);
     setLoadError('');
     try {
-      const [cRes, bRes, tRes, sRes, mtRes, prRes] = await Promise.all([
-        supabase.from('courses').select('id,code,name').eq('active', true).order('name'),
-        supabase.from('course_branches').select('id,course_id,code,name').eq('active', true).order('sort_order'),
-        supabase.from('terms').select('id,course_id,branch_id,name').eq('active', true).order('sort_order'),
-        supabase.from('subjects').select('id,term_id,name').eq('active', true).order('name'),
-        supabase.from('manual_types').select('id,name').eq('active', true).order('name'),
-        supabase.from('pricing_rules').select('amount_per_page').eq('rule_key', 'text_page').eq('active', true).maybeSingle(),
-      ]);
-
-      if (cRes.error || tRes.error || sRes.error || mtRes.error) {
-        setLoadError('Unable to load the live academic catalogue right now.');
-      } else {
-        setCourses(cRes.data ?? []);
-        setBranches(bRes.data ?? []);
-        setTerms(tRes.data ?? []);
-        setSubjects(sRes.data ?? []);
-        setManualTypes(mtRes.data ?? []);
-        const rate = prRes.data?.amount_per_page;
-        setTextPageRate(rate !== null && rate !== undefined ? Number(rate) : null);
-      }
+      const snapshot = await getCachedCatalogueSnapshot(supabase, { force });
+      setCourses(snapshot.courses);
+      setBranches(snapshot.branches);
+      setTerms(snapshot.terms);
+      setSubjects(snapshot.subjects);
+      setManualTypes(snapshot.manualTypes);
+      const textRule = snapshot.pricingRules.find(r => r.rule_key === 'text_page');
+      setTextPageRate(
+        textRule?.amount_per_page !== null && textRule?.amount_per_page !== undefined
+          ? Number(textRule.amount_per_page)
+          : null,
+      );
     } catch {
       setLoadError('Unable to reach the academic catalogue. Please retry.');
     } finally {
@@ -253,7 +246,7 @@ export function ExploreManualsPage() {
       {loadError && (
         <div className="inline-message inline-message-error flex items-center justify-between gap-3" role="alert">
           <span>{loadError}</span>
-          <button type="button" className="subtle-button" onClick={() => void loadCatalogue()}>Retry</button>
+          <button type="button" className="subtle-button" onClick={() => void loadCatalogue(true)}>Retry</button>
         </div>
       )}
 

@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowUpRight, Bell, BookOpen, Camera, Check, Clock3, Dow
 import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
+import { startCoalescedWorkspaceSync } from '../lib/workspaceSync';
 import '../workflows.css';
 import '../admin-console.css';
 import '../runner-console.css';
@@ -34,7 +35,7 @@ import { AdminBroadcastCentre } from '../components/AdminBroadcastCentre';
 import { AdminOrderDetailPanel, orderStatusBadgeClass } from '../components/AdminOrderDetailPanel';
 import { AdminCataloguePage } from './Pages';
 import { OrderTimeline, StatusBadge, SurfaceCard } from '../components/ui/AppStitchUIComponents';
-import { ThemeSelector } from '../components/ThemeSelector';
+import { AdminDesignControlPanel } from '../components/AdminDesignControlPanel';
 import { pickProfilePhotoFromNativeAndroid } from '../lib/profilePhotoPicker';
 import { requestManualAndroidUpdateCheck } from '../lib/appUpdate';
 import {
@@ -837,19 +838,19 @@ export function WriterWorkspace() {
   useEffect(() => {
     seenOfferIds.current = null;
     void load();
-    const refreshId = window.setInterval(() => void load(), 30000);
-    if (!supabase || !user?.id) return () => window.clearInterval(refreshId);
+    const sync = startCoalescedWorkspaceSync({ onSync: () => void load(), pollIntervalMs: 30000, debounceMs: 350 });
+    if (!supabase || !user?.id) return () => sync.cleanup();
     const client = supabase;
     const channel = client
       .channel(`writer-marketplace-${user.id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'marketplace_notifications', filter: `user_id=eq.${user.id}` }, () => void load())
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'writer_applications', filter: `user_id=eq.${user.id}` }, () => void load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => void load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'order_assignments', filter: `writer_id=eq.${user.id}` }, () => void load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'order_offers', filter: `writer_id=eq.${user.id}` }, () => void load())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'marketplace_notifications', filter: `user_id=eq.${user.id}` }, () => sync.schedule())
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'writer_applications', filter: `user_id=eq.${user.id}` }, () => sync.schedule())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => sync.schedule())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'order_assignments', filter: `writer_id=eq.${user.id}` }, () => sync.schedule())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'order_offers', filter: `writer_id=eq.${user.id}` }, () => sync.schedule())
       .subscribe();
     return () => {
-      window.clearInterval(refreshId);
+      sync.cleanup();
       void client.removeChannel(channel);
     };
   }, [load, user?.id]);
@@ -1452,19 +1453,19 @@ export function RunnerWorkspace() {
 
   useEffect(() => {
     void load();
-    const refresh = window.setInterval(() => void load(), 30000);
-    if (!supabase || !user?.id) return () => window.clearInterval(refresh);
+    const sync = startCoalescedWorkspaceSync({ onSync: () => void load(), pollIntervalMs: 30000, debounceMs: 350 });
+    if (!supabase || !user?.id) return () => sync.cleanup();
     const client = supabase;
     const channel = client
       .channel(`runner-workspace-${user.id}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'delivery_partner_applications', filter: `user_id=eq.${user.id}` }, () => void load())
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'application_review_events', filter: `user_id=eq.${user.id}` }, () => void load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'runner_job_offers' }, () => void load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'runner_tasks', filter: `runner_id=eq.${user.id}` }, () => void load())
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'marketplace_notifications', filter: `user_id=eq.${user.id}` }, () => void load())
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'delivery_partner_applications', filter: `user_id=eq.${user.id}` }, () => sync.schedule())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'application_review_events', filter: `user_id=eq.${user.id}` }, () => sync.schedule())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'runner_job_offers' }, () => sync.schedule())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'runner_tasks', filter: `runner_id=eq.${user.id}` }, () => sync.schedule())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'marketplace_notifications', filter: `user_id=eq.${user.id}` }, () => sync.schedule())
       .subscribe();
     return () => {
-      window.clearInterval(refresh);
+      sync.cleanup();
       void client.removeChannel(channel);
     };
   }, [load, user?.id]);
@@ -2389,25 +2390,30 @@ export function AdminWorkspace() {
 
   useEffect(() => {
     void load();
-    if (!supabase) return;
+    const sync = startCoalescedWorkspaceSync({ onSync: () => void load(), pollIntervalMs: 30000, debounceMs: 400 });
+    const onMarketplaceRefresh = () => sync.schedule(100);
+    window.addEventListener('echo:marketplace-refresh', onMarketplaceRefresh);
+    if (!supabase) {
+      return () => {
+        window.removeEventListener('echo:marketplace-refresh', onMarketplaceRefresh);
+        sync.cleanup();
+      };
+    }
     const client = supabase;
     const channel = client
       .channel('admin-marketplace-dashboard')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'delivery_partner_applications' }, () => void load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'writer_applications' }, () => void load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => void load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'runner_job_offers' }, () => void load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'runner_tasks' }, () => void load())
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'handover_events' }, () => void load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, () => void load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'cancellation_requests' }, () => void load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'delivery_partner_applications' }, () => sync.schedule())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'writer_applications' }, () => sync.schedule())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => sync.schedule())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'runner_job_offers' }, () => sync.schedule())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'runner_tasks' }, () => sync.schedule())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'handover_events' }, () => sync.schedule())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, () => sync.schedule())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cancellation_requests' }, () => sync.schedule())
       .subscribe();
-    const onMarketplaceRefresh = () => void load();
-    window.addEventListener('echo:marketplace-refresh', onMarketplaceRefresh);
-    const poll = window.setInterval(() => void load(), 30000);
     return () => {
       window.removeEventListener('echo:marketplace-refresh', onMarketplaceRefresh);
-      window.clearInterval(poll);
+      sync.cleanup();
       void client.removeChannel(channel);
     };
   }, [load]);
@@ -3222,6 +3228,7 @@ export function AdminWorkspace() {
             </div>
           </section>
 
+          <AdminDesignControlPanel />
           <AdminCataloguePage />
           <SystemHealthPanel analytics={analyticsData} />
           <FutureServicesPanel />
@@ -3612,35 +3619,31 @@ export function ProfileWorkspace() {
 
         {/* RIGHT 5 COLUMNS: Preferences, Notifications, Marketplace Spaces, Support & App Info */}
         <div className="xl:col-span-5 flex flex-col gap-5 min-w-0">
-          <section className="dashboard-list flex flex-col gap-3">
+          <section className="dashboard-list flex flex-col gap-3 min-w-0">
             <div>
-              <div className="eyebrow">03 / NOTIFICATIONS, APPEARANCE &amp; SUPPORT</div>
+              <div className="eyebrow">03 / NOTIFICATIONS &amp; SUPPORT</div>
               <h2>Preferences &amp; Support</h2>
             </div>
 
-            <div className="flex flex-col gap-2.5 text-[13px]">
-              <div className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] flex items-center justify-between gap-2">
+            <div className="flex flex-col gap-2.5 text-[13px] min-w-0">
+              <div className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] flex flex-wrap items-center justify-between gap-2 min-w-0">
                 <span className="text-[#F5F5F0] font-medium">Push &amp; Email Alerts</span>
                 <span className="text-[#86EFAC] font-semibold">
                   {user?.email_confirmed_at ? 'Enabled' : 'Pending email verification'}
                 </span>
               </div>
-              <div className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] flex items-center justify-between gap-2">
+              <div className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] flex flex-wrap items-center justify-between gap-2 min-w-0">
                 <span className="text-[#F5F5F0] font-medium">Campus Support</span>
-                <a href="mailto:support@echoscribe.shop" className="font-mono-code text-[12px] text-[#B6F20D] no-underline hover:underline">
+                <a href="mailto:support@echoscribe.shop" className="font-mono-code text-[12px] text-[#B6F20D] no-underline hover:underline [overflow-wrap:anywhere]">
                   support@echoscribe.shop
                 </a>
               </div>
-              <div className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] flex items-center justify-between gap-2">
+              <div className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] flex flex-wrap items-center justify-between gap-2 min-w-0">
                 <span className="text-[#F5F5F0] font-medium">Checkout &amp; Billing</span>
-                <Link to="/app/orders" className="text-[#B6F20D] font-semibold no-underline hover:underline inline-flex items-center gap-1">
+                <Link to="/app/orders" className="text-[#B6F20D] font-semibold no-underline hover:underline inline-flex items-center gap-1 shrink-0">
                   Cashfree Receipts <ReceiptText size={14} />
                 </Link>
               </div>
-            </div>
-
-            <div className="pt-2">
-              <ThemeSelector />
             </div>
           </section>
 
@@ -3892,19 +3895,19 @@ export function CustomerOrders() {
 
   useEffect(() => {
     void load();
-    const refresh = window.setInterval(() => void load(), 30000);
-    if (!supabase || !user?.id) return () => window.clearInterval(refresh);
+    const sync = startCoalescedWorkspaceSync({ onSync: () => void load(), pollIntervalMs: 30000, debounceMs: 350 });
+    if (!supabase || !user?.id) return () => sync.cleanup();
     const client = supabase;
     const channel = client
       .channel(`student-orders-${user.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: `customer_id=eq.${user.id}` }, () => void load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'payments', filter: `customer_id=eq.${user.id}` }, () => void load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'runner_tasks', filter: `customer_id=eq.${user.id}` }, () => void load())
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'handover_events', filter: `customer_id=eq.${user.id}` }, () => void load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'writer_quotes' }, () => void load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: `customer_id=eq.${user.id}` }, () => sync.schedule())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'payments', filter: `customer_id=eq.${user.id}` }, () => sync.schedule())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'runner_tasks', filter: `customer_id=eq.${user.id}` }, () => sync.schedule())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'handover_events', filter: `customer_id=eq.${user.id}` }, () => sync.schedule())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'writer_quotes' }, () => sync.schedule())
       .subscribe();
     return () => {
-      window.clearInterval(refresh);
+      sync.cleanup();
       void client.removeChannel(channel);
     };
   }, [load, user?.id]);

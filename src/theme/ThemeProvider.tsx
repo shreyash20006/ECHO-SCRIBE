@@ -1,53 +1,77 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { App as CapApp } from '@capacitor/app';
-import { Preferences } from '@capacitor/preferences';
-import { applyNativeSystemBars, isNativeApp } from '../lib/nativeBridge';
 import {
-  DEFAULT_THEME_PREFERENCE,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import { App as CapApp } from '@capacitor/app';
+import { applyNativeSystemBars, isNativeApp } from '../lib/nativeBridge';
+import { supabase } from '../lib/supabase';
+import {
+  DEFAULT_GLOBAL_THEME_CONFIG,
+  buildThemeCssVariables,
   getSystemBarConfig,
-  loadThemePreference,
-  normalizeThemePreference,
-  persistThemePreference,
-  readThemePreferenceSync,
-  resolveEffectiveTheme,
-  type ResolvedTheme,
-  type ThemePreference,
+  readGlobalThemeSync,
+  sanitizeGlobalThemeConfig,
+  writeGlobalThemeSync,
+  type GlobalThemeConfig,
 } from '../lib/themeCore.js';
 
+type ThemeMutationResult = {
+  ok: boolean;
+  message: string;
+  config?: GlobalThemeConfig;
+};
+
 type ThemeContextValue = {
-  preference: ThemePreference;
-  resolvedTheme: ResolvedTheme;
-  systemPrefersDark: boolean;
-  setPreference: (next: ThemePreference) => void;
+  config: GlobalThemeConfig;
+  effectiveConfig: GlobalThemeConfig;
+  previewConfig: GlobalThemeConfig | null;
+  resolvedTheme: 'dark' | 'light';
+  isPreviewing: boolean;
+  setPreviewConfig: (draft: GlobalThemeConfig | null) => void;
+  clearPreview: () => void;
+  refreshGlobalTheme: () => Promise<void>;
+  publishGlobalTheme: (draft: GlobalThemeConfig, changeNote: string) => Promise<ThemeMutationResult>;
+  rollbackGlobalTheme: (targetVersion: number, changeNote?: string) => Promise<ThemeMutationResult>;
 };
 
 const ThemeContext = createContext<ThemeContextValue>({
-  preference: DEFAULT_THEME_PREFERENCE,
-  resolvedTheme: 'light',
-  systemPrefersDark: false,
-  setPreference: () => {},
+  config: DEFAULT_GLOBAL_THEME_CONFIG,
+  effectiveConfig: DEFAULT_GLOBAL_THEME_CONFIG,
+  previewConfig: null,
+  resolvedTheme: 'dark',
+  isPreviewing: false,
+  setPreviewConfig: () => {},
+  clearPreview: () => {},
+  refreshGlobalTheme: async () => {},
+  publishGlobalTheme: async () => ({ ok: false, message: 'Theme service unavailable.' }),
+  rollbackGlobalTheme: async () => ({ ok: false, message: 'Theme service unavailable.' }),
 });
 
-function getSystemDarkPreference(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return false;
-  }
-  try {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches;
-  } catch {
-    return false;
-  }
-}
-
-function applyDocumentTheme(preference: ThemePreference, resolvedTheme: ResolvedTheme): void {
+function applyDocumentTheme(cfg: GlobalThemeConfig): void {
   if (typeof document === 'undefined') return;
-  const barConfig = getSystemBarConfig(resolvedTheme);
+  const clean = sanitizeGlobalThemeConfig(cfg);
+  const barConfig = getSystemBarConfig(clean.mode, clean.backgroundColor);
   const root = document.documentElement;
-  root.dataset.theme = resolvedTheme;
-  root.dataset.themePreference = preference;
-  root.classList.toggle('dark', resolvedTheme === 'dark');
-  root.style.colorScheme = resolvedTheme;
+  const vars = buildThemeCssVariables(clean);
+
+  root.dataset.theme = clean.mode;
+  root.dataset.radius = clean.borderRadius;
+  root.dataset.density = clean.layoutDensity;
+  root.dataset.typography = clean.typographyScale;
+  root.dataset.navStyle = clean.navStyle;
+  root.dataset.mobileNavStyle = clean.mobileNavStyle;
+  root.classList.toggle('dark', clean.mode === 'dark');
+  root.style.colorScheme = clean.mode;
   root.style.backgroundColor = barConfig.backgroundColor;
+
+  for (const [prop, val] of Object.entries(vars)) {
+    root.style.setProperty(prop, val);
+  }
 
   if (document.body) {
     document.body.style.backgroundColor = barConfig.backgroundColor;
@@ -59,95 +83,175 @@ function applyDocumentTheme(preference: ThemePreference, resolvedTheme: Resolved
   }
 }
 
+const THEME_SELECT_COLUMNS =
+  'version,mode,accent_color,background_color,surface_color,card_color,text_primary,text_secondary,border_color,border_radius,typography_scale,layout_density,nav_style,mobile_nav_style,portal_tagline,updated_at';
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [preference, setPreferenceState] = useState<ThemePreference>(() =>
-    readThemePreferenceSync(typeof window !== 'undefined' ? window.localStorage : null),
+  const [config, setConfig] = useState<GlobalThemeConfig>(() =>
+    readGlobalThemeSync(typeof window !== 'undefined' ? window.localStorage : null),
   );
-  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() => getSystemDarkPreference());
+  const [previewConfig, setPreviewState] = useState<GlobalThemeConfig | null>(null);
 
-  const resolvedTheme = useMemo(
-    () => resolveEffectiveTheme(preference, systemPrefersDark),
-    [preference, systemPrefersDark],
+  const effectiveConfig = useMemo(
+    () => (previewConfig ? sanitizeGlobalThemeConfig(previewConfig) : config),
+    [config, previewConfig],
   );
+  const resolvedTheme: 'dark' | 'light' = effectiveConfig.mode === 'light' ? 'light' : 'dark';
 
-  // Sync from Capacitor Preferences on startup so native store and localStorage agree.
-  useEffect(() => {
-    let active = true;
-    const webStorage = typeof window !== 'undefined' ? window.localStorage : null;
-    const nativePrefs = isNativeApp() ? Preferences : null;
-    void loadThemePreference({ preferencesPlugin: nativePrefs, webStorage }).then(loaded => {
-      if (active) {
-        setPreferenceState(loaded);
-      }
-    });
-    return () => {
-      active = false;
-    };
+  const applyPublishedRow = useCallback((row: unknown) => {
+    const clean = sanitizeGlobalThemeConfig(row as Partial<GlobalThemeConfig>);
+    setConfig(clean);
+    if (typeof window !== 'undefined') {
+      writeGlobalThemeSync(window.localStorage, clean);
+    }
+    return clean;
   }, []);
 
-  // Listen to OS dark/light mode changes automatically when System Default is active.
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    const syncSystem = (matches?: boolean) => {
-      setSystemPrefersDark(typeof matches === 'boolean' ? matches : media.matches);
-    };
-    const handleMediaChange = (event: MediaQueryListEvent) => syncSystem(event.matches);
+  const refreshGlobalTheme = useCallback(async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase
+      .from('global_theme_settings')
+      .select(THEME_SELECT_COLUMNS)
+      .eq('id', 1)
+      .maybeSingle();
 
-    syncSystem(media.matches);
-    if (typeof media.addEventListener === 'function') {
-      media.addEventListener('change', handleMediaChange);
-    } else if (typeof media.addListener === 'function') {
-      media.addListener(handleMediaChange);
+    if (!error && data) {
+      applyPublishedRow(data);
     }
+  }, [applyPublishedRow]);
+
+  useEffect(() => {
+    void refreshGlobalTheme();
+  }, [refreshGlobalTheme]);
+
+  useEffect(() => {
+    if (!supabase) return;
+    const client = supabase;
+    const channel = client
+      .channel('echo-global-theme-live')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'global_theme_settings', filter: 'id=eq.1' },
+        payload => {
+          if (payload.new) {
+            applyPublishedRow(payload.new);
+          } else {
+            void refreshGlobalTheme();
+          }
+        },
+      )
+      .subscribe();
 
     let appStateHandle: Promise<{ remove: () => Promise<void> }> | null = null;
     if (isNativeApp()) {
       appStateHandle = CapApp.addListener('appStateChange', ({ isActive }) => {
         if (isActive) {
-          syncSystem(getSystemDarkPreference());
+          void refreshGlobalTheme();
         }
       });
     }
 
     return () => {
-      if (typeof media.removeEventListener === 'function') {
-        media.removeEventListener('change', handleMediaChange);
-      } else if (typeof media.removeListener === 'function') {
-        media.removeListener(handleMediaChange);
-      }
+      void client.removeChannel(channel);
       if (appStateHandle) {
         void appStateHandle.then(handle => handle.remove());
       }
     };
-  }, []);
+  }, [applyPublishedRow, refreshGlobalTheme]);
 
-  // Apply DOM tokens and Android system bars immediately whenever theme changes.
   useEffect(() => {
-    applyDocumentTheme(preference, resolvedTheme);
+    applyDocumentTheme(effectiveConfig);
     void applyNativeSystemBars(resolvedTheme);
-  }, [preference, resolvedTheme]);
+  }, [effectiveConfig, resolvedTheme]);
 
-  const setPreference = useCallback((next: ThemePreference) => {
-    const normalized = normalizeThemePreference(next);
-    setPreferenceState(normalized);
-    const webStorage = typeof window !== 'undefined' ? window.localStorage : null;
-    const nativePrefs = isNativeApp() ? Preferences : null;
-    void persistThemePreference({
-      preference: normalized,
-      preferencesPlugin: nativePrefs,
-      webStorage,
-    });
+  const setPreviewConfig = useCallback((draft: GlobalThemeConfig | null) => {
+    setPreviewState(draft ? sanitizeGlobalThemeConfig(draft) : null);
   }, []);
+
+  const clearPreview = useCallback(() => {
+    setPreviewState(null);
+  }, []);
+
+  const publishGlobalTheme = useCallback(
+    async (draft: GlobalThemeConfig, changeNote: string): Promise<ThemeMutationResult> => {
+      if (!supabase) {
+        return { ok: false, message: 'Supabase client is unavailable.' };
+      }
+      const sanitized = sanitizeGlobalThemeConfig(draft);
+      const { data, error } = await supabase.rpc('admin_publish_global_theme', {
+        p_expected_version: config.version,
+        p_config: {
+          mode: sanitized.mode,
+          accentColor: sanitized.accentColor,
+          backgroundColor: sanitized.backgroundColor,
+          surfaceColor: sanitized.surfaceColor,
+          cardColor: sanitized.cardColor,
+          textPrimary: sanitized.textPrimary,
+          textSecondary: sanitized.textSecondary,
+          borderColor: sanitized.borderColor,
+          borderRadius: sanitized.borderRadius,
+          typographyScale: sanitized.typographyScale,
+          layoutDensity: sanitized.layoutDensity,
+          navStyle: sanitized.navStyle,
+          mobileNavStyle: sanitized.mobileNavStyle,
+          portalTagline: sanitized.portalTagline,
+        },
+        p_change_note: changeNote.trim() || 'Published global theme update',
+      });
+      if (error || !data) {
+        return { ok: false, message: error?.message || 'Unable to publish theme update.' };
+      }
+      const updated = applyPublishedRow(data);
+      setPreviewState(null);
+      return { ok: true, message: `Published global theme v${updated.version}.`, config: updated };
+    },
+    [applyPublishedRow, config.version],
+  );
+
+  const rollbackGlobalTheme = useCallback(
+    async (targetVersion: number, changeNote = ''): Promise<ThemeMutationResult> => {
+      if (!supabase) {
+        return { ok: false, message: 'Supabase client is unavailable.' };
+      }
+      const { data, error } = await supabase.rpc('admin_rollback_global_theme', {
+        p_expected_version: config.version,
+        p_target_version: targetVersion,
+        p_change_note: changeNote.trim(),
+      });
+      if (error || !data) {
+        return { ok: false, message: error?.message || 'Unable to roll back theme.' };
+      }
+      const updated = applyPublishedRow(data);
+      setPreviewState(null);
+      return { ok: true, message: `Rolled back to v${targetVersion} (now active as v${updated.version}).`, config: updated };
+    },
+    [applyPublishedRow, config.version],
+  );
 
   const value = useMemo(
     () => ({
-      preference,
+      config,
+      effectiveConfig,
+      previewConfig,
       resolvedTheme,
-      systemPrefersDark,
-      setPreference,
+      isPreviewing: Boolean(previewConfig),
+      setPreviewConfig,
+      clearPreview,
+      refreshGlobalTheme,
+      publishGlobalTheme,
+      rollbackGlobalTheme,
     }),
-    [preference, resolvedTheme, systemPrefersDark, setPreference],
+    [
+      clearPreview,
+      config,
+      effectiveConfig,
+      previewConfig,
+      publishGlobalTheme,
+      refreshGlobalTheme,
+      resolvedTheme,
+      rollbackGlobalTheme,
+      setPreviewConfig,
+    ],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

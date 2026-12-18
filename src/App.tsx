@@ -1,14 +1,45 @@
+import { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
 import { SiteLayout, Protected } from './components/SiteLayout';
-import { LandingPage, InfoPage, AboutPage, PricingPage, LoginPage, DashboardPage, OrderPage, LegalPage, MentorshipPage } from './pages/Pages';
-import { ExploreManualsPage } from './pages/ExploreManualsPage';
-import { ManualDetailsPage } from './pages/ManualDetailsPage';
-import { ApplicationPage, ApplicationConfirmationPage, AdminWorkspace, CustomerOrders, HandoverVerifyPage, ProfileWorkspace, RunnerWorkspace, WriterWorkspace } from './pages/Workflows';
-import { ComponentShowcase } from './components/ui/ComponentShowcase';
-import { AdminRunnerApplicationDetailPage } from './components/AdminRunnerApplications';
+import { BrandedSplashScreen } from './components/BrandedSplashScreen';
 import { useAuth } from './auth/AuthProvider';
 import { isNativeApp } from './lib/nativeBridge';
 import { getRoleLandingPath } from './lib/nativeRouting.js';
+
+const LandingPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.LandingPage })));
+const InfoPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.InfoPage })));
+const AboutPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.AboutPage })));
+const PricingPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.PricingPage })));
+const LoginPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.LoginPage })));
+const DashboardPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.DashboardPage })));
+const OrderPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.OrderPage })));
+const LegalPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.LegalPage })));
+const MentorshipPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.MentorshipPage })));
+
+const ExploreManualsPage = lazy(() =>
+  import('./pages/ExploreManualsPage').then(m => ({ default: m.ExploreManualsPage })),
+);
+const ManualDetailsPage = lazy(() =>
+  import('./pages/ManualDetailsPage').then(m => ({ default: m.ManualDetailsPage })),
+);
+
+const ApplicationPage = lazy(() => import('./pages/Workflows').then(m => ({ default: m.ApplicationPage })));
+const ApplicationConfirmationPage = lazy(() =>
+  import('./pages/Workflows').then(m => ({ default: m.ApplicationConfirmationPage })),
+);
+const AdminWorkspace = lazy(() => import('./pages/Workflows').then(m => ({ default: m.AdminWorkspace })));
+const CustomerOrders = lazy(() => import('./pages/Workflows').then(m => ({ default: m.CustomerOrders })));
+const HandoverVerifyPage = lazy(() => import('./pages/Workflows').then(m => ({ default: m.HandoverVerifyPage })));
+const ProfileWorkspace = lazy(() => import('./pages/Workflows').then(m => ({ default: m.ProfileWorkspace })));
+const RunnerWorkspace = lazy(() => import('./pages/Workflows').then(m => ({ default: m.RunnerWorkspace })));
+const WriterWorkspace = lazy(() => import('./pages/Workflows').then(m => ({ default: m.WriterWorkspace })));
+
+const AdminRunnerApplicationDetailPage = lazy(() =>
+  import('./components/AdminRunnerApplications').then(m => ({ default: m.AdminRunnerApplicationDetailPage })),
+);
+const ComponentShowcase = lazy(() =>
+  import('./components/ui/ComponentShowcase').then(m => ({ default: m.ComponentShowcase })),
+);
 
 function RoleHome() {
   const { roles } = useAuth();
@@ -28,4 +59,40 @@ function RoleHome() {
   return <DashboardPage />;
 }
 
-export default function App() { return <Routes><Route element={<SiteLayout/>}><Route index element={<LandingPage/>}/><Route path="how-it-works" element={<InfoPage/>}/><Route path="about" element={<AboutPage/>}/><Route path="pricing" element={<PricingPage/>}/><Route path="login" element={<LoginPage/>}/><Route path="join/:kind" element={<ApplicationPage/>}/><Route path="terms" element={<LegalPage kind="terms"/>}/><Route path="privacy" element={<LegalPage kind="privacy"/>}/>{import.meta.env.DEV&&<Route path="showcase" element={<ComponentShowcase/>}/>}{import.meta.env.DEV&&<Route path="__course-flow-preview" element={<OrderPage/>}/>}<Route path="app" element={<Protected><RoleHome/></Protected>}/><Route path="app/explore" element={<Protected><ExploreManualsPage/></Protected>}/><Route path="app/explore/:subjectId" element={<Protected><ManualDetailsPage/></Protected>}/><Route path="app/mentorship" element={<Protected><MentorshipPage/></Protected>}/><Route path="app/orders" element={<Protected><CustomerOrders/></Protected>}/><Route path="app/orders/new" element={<Protected><OrderPage/></Protected>}/><Route path="app/writer" element={<Protected><WriterWorkspace/></Protected>}/><Route path="app/runner" element={<Protected><RunnerWorkspace/></Protected>}/><Route path="app/profile" element={<Protected><ProfileWorkspace/></Protected>}/><Route path="app/application/:applicationId" element={<Protected><ApplicationConfirmationPage/></Protected>}/><Route path="app/handover" element={<Protected><HandoverVerifyPage/></Protected>}/><Route path="admin" element={<Protected admin><AdminWorkspace/></Protected>}/><Route path="admin/runner-applications/:applicationId" element={<Protected admin><AdminRunnerApplicationDetailPage/></Protected>}/><Route path="*" element={<Navigate to="/" replace/>}/></Route></Routes>; }
+export default function App() {
+  return (
+    <Suspense fallback={<BrandedSplashScreen message="Loading ECHO SCRIBE…" />}>
+      <Routes>
+        <Route element={<SiteLayout />}>
+          <Route index element={<LandingPage />} />
+          <Route path="how-it-works" element={<InfoPage />} />
+          <Route path="about" element={<AboutPage />} />
+          <Route path="pricing" element={<PricingPage />} />
+          <Route path="login" element={<LoginPage />} />
+          <Route path="join/:kind" element={<ApplicationPage />} />
+          <Route path="terms" element={<LegalPage kind="terms" />} />
+          <Route path="privacy" element={<LegalPage kind="privacy" />} />
+          {import.meta.env.DEV && <Route path="showcase" element={<ComponentShowcase />} />}
+          {import.meta.env.DEV && <Route path="__course-flow-preview" element={<OrderPage />} />}
+          <Route path="app" element={<Protected><RoleHome /></Protected>} />
+          <Route path="app/explore" element={<Protected><ExploreManualsPage /></Protected>} />
+          <Route path="app/explore/:subjectId" element={<Protected><ManualDetailsPage /></Protected>} />
+          <Route path="app/mentorship" element={<Protected><MentorshipPage /></Protected>} />
+          <Route path="app/orders" element={<Protected><CustomerOrders /></Protected>} />
+          <Route path="app/orders/new" element={<Protected><OrderPage /></Protected>} />
+          <Route path="app/writer" element={<Protected><WriterWorkspace /></Protected>} />
+          <Route path="app/runner" element={<Protected><RunnerWorkspace /></Protected>} />
+          <Route path="app/profile" element={<Protected><ProfileWorkspace /></Protected>} />
+          <Route path="app/application/:applicationId" element={<Protected><ApplicationConfirmationPage /></Protected>} />
+          <Route path="app/handover" element={<Protected><HandoverVerifyPage /></Protected>} />
+          <Route path="admin" element={<Protected admin><AdminWorkspace /></Protected>} />
+          <Route
+            path="admin/runner-applications/:applicationId"
+            element={<Protected admin><AdminRunnerApplicationDetailPage /></Protected>}
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </Suspense>
+  );
+}
