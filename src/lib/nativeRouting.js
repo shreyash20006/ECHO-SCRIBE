@@ -15,6 +15,7 @@ const ALLOWED_DEEP_LINK_PATTERNS = [
   /^\/app$/,
   /^\/app\/explore$/,
   /^\/app\/explore\/[a-z0-9-]+$/i,
+  /^\/app\/mentorship$/,
   /^\/app\/orders$/,
   /^\/app\/orders\/new$/,
   /^\/app\/writer$/,

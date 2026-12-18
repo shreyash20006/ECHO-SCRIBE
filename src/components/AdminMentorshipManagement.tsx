@@ -17,7 +17,7 @@ import { supabase } from '../lib/supabase';
 import {
   exportMentorshipParticipantsCsv,
   formatMentorshipPrice,
-  generateGoogleMeetUrl,
+  isMissingMentorshipSchemaError,
   validateGuestSpeakerInput,
   validateSessionInput,
   type GuestSpeaker,
@@ -35,6 +35,7 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
   const [selectedSessionId, setSelectedSessionId] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [schemaUnprovisioned, setSchemaUnprovisioned] = useState(false);
 
   // Speaker Modal / Form State
   const [showSpeakerForm, setShowSpeakerForm] = useState(false);
@@ -82,6 +83,11 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
     is_free: true,
     price_paise: 0,
     status: 'draft',
+    meeting_platform: 'Google Meet',
+    google_meet_url: '',
+    external_provider: '',
+    external_booking_url: '',
+    external_booking_approved: false,
   });
 
   const loadAllData = useCallback(async () => {
@@ -97,10 +103,20 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
         supabase.rpc('admin_mentorship_analytics'),
       ]);
 
-      if (spRes.error) throw spRes.error;
-      if (ssRes.error) throw ssRes.error;
-      if (bkRes.error) throw bkRes.error;
+      const firstErr = spRes.error || ssRes.error || bkRes.error;
+      if (firstErr) {
+        if (isMissingMentorshipSchemaError(firstErr)) {
+          setSchemaUnprovisioned(true);
+          setSpeakers([]);
+          setSessions([]);
+          setBookings([]);
+          setAnalytics(null);
+          return;
+        }
+        throw firstErr;
+      }
 
+      setSchemaUnprovisioned(false);
       setSpeakers(spRes.data ?? []);
       setSessions(ssRes.data ?? []);
       setBookings(bkRes.data ?? []);
@@ -200,10 +216,20 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
       let meetStatus = session.google_meet_status || 'unconfigured';
       let calEventId = session.google_calendar_event_id;
 
-      if (newStatus === 'published' && (!meetUrl || meetStatus === 'unconfigured')) {
-        meetUrl = generateGoogleMeetUrl(session.id);
+      if (newStatus === 'published' && ['Google Meet', 'Zoom'].includes(session.meeting_platform || 'Google Meet')) {
+        let parsedMeetUrl: URL | null = null;
+        try { parsedMeetUrl = new URL(meetUrl || ''); } catch { /* Require an admin-provided real link. */ }
+        const validHost = parsedMeetUrl?.protocol === 'https:' && (
+          (session.meeting_platform === 'Zoom' && (parsedMeetUrl.hostname === 'zoom.us' || parsedMeetUrl.hostname.endsWith('.zoom.us')))
+          || (session.meeting_platform !== 'Zoom' && parsedMeetUrl.hostname === 'meet.google.com')
+        );
+        if (!validHost) {
+          onMessage(session.meeting_platform === 'Zoom'
+            ? 'Add a valid Zoom meeting URL before publishing this session.'
+            : 'Add a valid Google Meet URL before publishing this session.');
+          return;
+        }
         meetStatus = 'active';
-        calEventId = `gcal-event-${session.id.slice(0, 8)}`;
       } else if (newStatus === 'cancelled') {
         meetStatus = 'cancelled';
       }
@@ -217,7 +243,7 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
       }).eq('id', session.id);
 
       if (error) throw error;
-      onMessage(`Session status updated to ${newStatus}. ${meetUrl ? 'Google Meet generated.' : ''}`);
+      onMessage(`Session status updated to ${newStatus}.`);
       void loadAllData();
     } catch (err: any) {
       onMessage(`Status update failed: ${err.message}`);
@@ -229,7 +255,11 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
   // Verify Booking Payment Manually
   const handleVerifyBookingPayment = async (booking: MentorshipBooking) => {
     if (!supabase) return;
-    const ref = booking.payment_reference || `admin-verified-${Date.now().toString(36)}`;
+    const ref = booking.payment_reference?.trim();
+    if (!ref) {
+      onMessage('Payment cannot be verified until the student submits a payment reference and the payment is checked.');
+      return;
+    }
     try {
       const { error } = await supabase.rpc('verify_mentorship_payment', {
         p_booking_id: booking.id,
@@ -275,6 +305,11 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
         </button>
       </div>
 
+      {schemaUnprovisioned && (
+        <div className="inline-message" role="status">
+          Guest Mentorship tables are currently inactive on this Supabase instance (students see &ldquo;Mentorship Coming Soon&rdquo;). Run <code>20261213120000_guest_mentorship_system.sql</code> and <code>20261219010000_mentorship_and_profile_hardening.sql</code> in SQL Editor when enabling live sessions.
+        </div>
+      )}
       {loadError && <div className="inline-message inline-message-error" role="alert">{loadError}</div>}
 
       {/* Analytics Counter Grid */}
@@ -623,6 +658,41 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
               </label>
               <label>Start Time (Asia/Kolkata) *
                 <input type="time" required value={sessionForm.start_time || ''} onChange={e => setSessionForm(f => ({ ...f, start_time: e.target.value }))} />
+              </label>
+              <label>Duration (Minutes) *
+                <input type="number" min="15" max="480" required value={sessionForm.duration_minutes || 60} onChange={e => setSessionForm(f => ({ ...f, duration_minutes: Number(e.target.value) || 60 }))} />
+              </label>
+              <label>Meeting Platform
+                <select value={sessionForm.meeting_platform || 'Google Meet'} onChange={e => setSessionForm(f => ({ ...f, meeting_platform: e.target.value }))}>
+                  <option value="Google Meet">Google Meet (Native Server-Gated)</option>
+                  <option value="Zoom">Zoom</option>
+                  <option value="Campus Seminar Hall">Campus Seminar Hall</option>
+                  <option value="SuperProfile">SuperProfile (Optional External)</option>
+                </select>
+              </label>
+              {['Google Meet', 'Zoom'].includes(sessionForm.meeting_platform || 'Google Meet') && (
+                <label>Private Meeting URL (Required Before Publishing)
+                  <input
+                    type="url"
+                    value={sessionForm.google_meet_url || ''}
+                    onChange={e => setSessionForm(f => ({ ...f, google_meet_url: e.target.value.trim() }))}
+                    placeholder={sessionForm.meeting_platform === 'Zoom' ? 'https://zoom.us/j/…' : 'https://meet.google.com/…'}
+                  />
+                </label>
+              )}
+              <label>Cover Image URL (Recommended 1280×720)
+                <input type="url" value={sessionForm.cover_image_url || ''} onChange={e => setSessionForm(f => ({ ...f, cover_image_url: e.target.value }))} placeholder="https://.../cover-1280x720.jpg" />
+              </label>
+              <label>Optional SuperProfile Booking URL (Disabled until approved)
+                <input type="url" value={sessionForm.external_booking_url || ''} onChange={e => setSessionForm(f => ({ ...f, external_booking_url: e.target.value, external_provider: e.target.value.trim() ? 'superprofile' : '' }))} placeholder="https://superprofile.bio/..." />
+              </label>
+              <label className="profile-check">
+                <input
+                  type="checkbox"
+                  checked={Boolean(sessionForm.external_booking_approved)}
+                  onChange={e => setSessionForm(f => ({ ...f, external_booking_approved: e.target.checked }))}
+                />
+                <span>Approve &amp; publish external SuperProfile booking link</span>
               </label>
               <label>Pricing Type
                 <select value={sessionForm.is_free ? 'free' : 'paid'} onChange={e => setSessionForm(f => ({ ...f, is_free: e.target.value === 'free', price_paise: e.target.value === 'free' ? 0 : f.price_paise || 19900 }))}>

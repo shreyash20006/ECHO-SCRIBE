@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { ensureUserProfile } from '../lib/profileBootstrap';
 import { clearAllNativeAuthStorage, purgeLegacyWebViewAuthTokens } from '../lib/supabaseStorage';
 
 type AuthState = {
@@ -169,7 +170,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setLoading(false);
       window.setTimeout(() => {
-        if (active) void refreshRoles(next.user.id);
+        if (active) {
+          void refreshRoles(next.user.id);
+          void ensureUserProfile(supabase, next.user);
+        }
       }, 0);
     });
 
@@ -178,6 +182,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!authEventReceived) setSession(error ? null : data.session);
       if (!error && data.session) {
         hadSession = true;
+        void ensureUserProfile(supabase, data.session.user);
         if (!authEventReceived || rolesLoadedForUserRef.current !== data.session.user.id) {
           await refreshRoles(data.session.user.id);
         }

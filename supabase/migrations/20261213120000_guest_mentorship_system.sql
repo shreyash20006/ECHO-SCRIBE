@@ -78,7 +78,7 @@ grant select on public.public_guest_speakers to anon, authenticated;
 
 create table if not exists public.mentorship_policies (
   id uuid primary key default gen_random_uuid(),
-  version integer not null default 1,
+  version integer not null unique default 1,
   title text not null default 'ECHO SCRIBE Common Session Policy',
   policy_content jsonb not null default '{
     "registration": "All participants must register before the stated deadline.",
@@ -472,8 +472,8 @@ begin
     raise exception 'Booking not found';
   end if;
 
-  if v_booking.student_id <> v_uid and not private.is_admin() then
-    raise exception 'Unauthorized to verify payment for this booking';
+  if not private.is_admin() then
+    raise exception 'Administrator verification is required to confirm paid mentorship bookings';
   end if;
 
   if nullif(btrim(coalesce(p_payment_reference, '')), '') is null then

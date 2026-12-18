@@ -10,6 +10,7 @@ import {
   PlusCircle,
   Search,
   ShieldCheck,
+  Sparkles,
   Truck,
   UserRound,
   X,
@@ -18,7 +19,7 @@ import { NotificationCentre } from './NotificationCentre';
 import { useAuth } from '../auth/AuthProvider';
 import { isNativeApp } from '../lib/nativeBridge';
 
-export type StudentConsoleTab = 'home' | 'explore' | 'orders' | 'new_order' | 'profile';
+export type StudentConsoleTab = 'home' | 'explore' | 'mentorship' | 'orders' | 'new_order' | 'profile';
 
 interface StudentConsoleShellProps {
   title: string;
@@ -66,6 +67,7 @@ export function StudentConsoleShell({
   const primaryNav: Array<{ id: StudentConsoleTab; label: string; to: string; icon: typeof Home }> = [
     { id: 'home', label: 'Home', to: '/app', icon: Home },
     { id: 'explore', label: 'Explore Manuals', to: '/app/explore', icon: Compass },
+    { id: 'mentorship', label: 'Mentorship', to: '/app/mentorship', icon: Sparkles },
     { id: 'orders', label: 'My Orders', to: '/app/orders', icon: Package },
     { id: 'new_order', label: 'New Request', to: '/app/orders/new', icon: PlusCircle },
     { id: 'profile', label: 'Profile', to: '/app/profile', icon: UserRound },

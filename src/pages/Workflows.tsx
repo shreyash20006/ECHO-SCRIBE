@@ -3366,13 +3366,16 @@ export function ProfileWorkspace() {
       const [savedProfile, savedDetails] = await Promise.all([
         supabase
           .from('profiles')
-          .update({
-            full_name: String(profile.full_name || user.user_metadata?.full_name || '').trim(),
-            phone: String(profile.phone || '').trim(),
-            avatar_path: avatarPath,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', user.id),
+          .upsert(
+            {
+              id: user.id,
+              full_name: String(profile.full_name || user.user_metadata?.full_name || '').trim(),
+              phone: String(profile.phone || '').trim(),
+              avatar_path: avatarPath,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: 'id' },
+          ),
         supabase.from('account_profile_details').upsert(
           {
             ...details,

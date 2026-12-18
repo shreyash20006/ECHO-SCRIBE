@@ -1,35 +1,47 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Award,
   Calendar,
   CheckCircle,
   Clock,
+  ExternalLink,
   Linkedin,
   Lock,
   MessageSquare,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   UserCheck,
   Video,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
 import {
   formatMentorshipPrice,
+  isMissingMentorshipSchemaError,
   type GuestSpeaker,
   type MentorshipBooking,
   type MentorshipSession,
 } from '../lib/mentorshipCore';
+import { StudentConsoleShell } from './StudentConsoleShell';
+import { signOut } from './SiteLayout';
 
 export function StudentMentorshipHub() {
   const { user } = useAuth();
+  const nav = useNavigate();
   const [sessions, setSessions] = useState<MentorshipSession[]>([]);
   const [myBookings, setMyBookings] = useState<MentorshipBooking[]>([]);
   const [selectedSpeaker, setSelectedSpeaker] = useState<GuestSpeaker | null>(null);
-  const [activeTab, setActiveTab] = useState<'explore' | 'my-bookings'>('explore');
+  const [activeTab, setActiveTab] = useState<'upcoming' | 'completed' | 'my-bookings'>('upcoming');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [schemaUnprovisioned, setSchemaUnprovisioned] = useState(false);
   const [message, setMessage] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [signingOut, setSigningOut] = useState(false);
 
   // Booking Modal State
   const [bookingSession, setBookingSession] = useState<MentorshipSession | null>(null);
@@ -38,7 +50,7 @@ export function StudentMentorshipHub() {
   const [studentPhone, setStudentPhone] = useState('');
   const [policyAccepted, setPolicyAccepted] = useState(false);
   const [bookingBusy, setBookingBusy] = useState(false);
-  const [paymentRefInput, setPaymentRefInput] = useState('');
+  const [paymentRefsByBooking, setPaymentRefsByBooking] = useState<Record<string, string>>({});
 
   // Unlocked Meet URLs state (keyed by booking ID)
   const [unlockedMeetUrls, setUnlockedMeetUrls] = useState<Record<string, string>>({});
@@ -49,25 +61,58 @@ export function StudentMentorshipHub() {
   const [rating, setRating] = useState<number>(5);
   const [feedbackComment, setFeedbackComment] = useState('');
 
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOut(nav);
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
   const loadData = useCallback(async () => {
-    if (!supabase) return;
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
     setErrorMsg('');
 
     try {
       const [sRes, bRes] = await Promise.all([
-        supabase.from('public_mentorship_sessions').select('*, guest_speaker:guest_speakers(*)').order('session_date', { ascending: true }),
+        supabase
+          .from('public_mentorship_sessions')
+          .select('*, guest_speaker:guest_speakers(*)')
+          .order('session_date', { ascending: true }),
         user?.id
-          ? supabase.from('mentorship_bookings').select('*, session:public_mentorship_sessions(*)').eq('student_id', user.id).order('created_at', { ascending: false })
+          ? supabase
+              .from('mentorship_bookings')
+              .select('*, session:public_mentorship_sessions(*)')
+              .eq('student_id', user.id)
+              .order('created_at', { ascending: false })
           : Promise.resolve({ data: [], error: null }),
       ]);
 
-      if (sRes.error) throw sRes.error;
-      if (bRes.error) throw bRes.error;
+      const firstErr = sRes.error || bRes.error;
+      if (firstErr) {
+        if (isMissingMentorshipSchemaError(firstErr)) {
+          setSchemaUnprovisioned(true);
+          setSessions([]);
+          setMyBookings([]);
+          setErrorMsg('');
+          return;
+        }
+        throw firstErr;
+      }
 
-      setSessions(sRes.data ?? []);
-      setMyBookings(bRes.data ?? []);
+      setSchemaUnprovisioned(false);
+      setSessions((sRes.data ?? []) as MentorshipSession[]);
+      setMyBookings((bRes.data ?? []) as MentorshipBooking[]);
     } catch (err: any) {
-      setErrorMsg(`Mentorship data could not be loaded: ${err.message}`);
+      setErrorMsg(`Mentorship data could not be loaded: ${err?.message || 'Unable to connect right now.'}`);
+    } finally {
+      setLoading(false);
     }
   }, [user?.id]);
 
@@ -78,12 +123,36 @@ export function StudentMentorshipHub() {
     }
   }, [loadData, user?.email]);
 
-  // Handle Registration / Booking Submission
+  const upcomingSessions = useMemo(
+    () => sessions.filter(s => s.status === 'published' || s.status === 'rescheduled'),
+    [sessions],
+  );
+  const completedSessions = useMemo(
+    () => sessions.filter(s => s.status === 'completed'),
+    [sessions],
+  );
+
+  const visibleSessions = useMemo(() => {
+    const base = activeTab === 'completed' ? completedSessions : upcomingSessions;
+    const q = searchQuery.trim().toLowerCase();
+    return base.filter(s => {
+      if (categoryFilter !== 'all' && s.category !== categoryFilter) return false;
+      if (!q) return true;
+      return (
+        s.title.toLowerCase().includes(q) ||
+        s.short_description.toLowerCase().includes(q) ||
+        s.category.toLowerCase().includes(q) ||
+        String(s.guest_speaker?.full_name || '').toLowerCase().includes(q) ||
+        String(s.guest_speaker?.organization || '').toLowerCase().includes(q)
+      );
+    });
+  }, [activeTab, categoryFilter, completedSessions, searchQuery, upcomingSessions]);
+
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!supabase || !bookingSession) return;
     if (!policyAccepted) {
-      setMessage('You must accept the ECHO SCRIBE Common Session Policy v1.');
+      setMessage('Please accept the ECHO SCRIBE Common Session Policy v1 to continue.');
       return;
     }
     setBookingBusy(true);
@@ -92,7 +161,7 @@ export function StudentMentorshipHub() {
     try {
       const { error } = await supabase.rpc('register_mentorship_booking', {
         p_session_id: bookingSession.id,
-        p_student_name: studentName.trim() || user?.email || 'Student',
+        p_student_name: studentName.trim() || user?.email?.split('@')[0] || 'Student',
         p_student_email: studentEmail.trim() || user?.email || '',
         p_student_phone: studentPhone.trim() || null,
       });
@@ -101,42 +170,47 @@ export function StudentMentorshipHub() {
 
       if (bookingSession.is_free) {
         setMessage('Registration confirmed! Your seat is reserved for this free session.');
-        setBookingSession(null);
-        void loadData();
-        setActiveTab('my-bookings');
       } else {
-        setMessage('Registration created. Complete payment below to confirm your seat.');
-        void loadData();
-        setActiveTab('my-bookings');
+        setMessage('Booking saved! Submit your payment reference under My Bookings for server verification.');
       }
+      setBookingSession(null);
+      setPolicyAccepted(false);
+      await loadData();
+      setActiveTab('my-bookings');
     } catch (err: any) {
-      setMessage(`Booking failed: ${err.message}`);
+      setMessage(`Booking failed: ${err?.message || 'Unable to reserve seat.'}`);
     } finally {
       setBookingBusy(false);
     }
   };
 
-  // Confirm Paid Booking with Payment Reference
-  const handleConfirmPayment = async (bookingId: string) => {
-    if (!supabase || !paymentRefInput.trim()) return;
+  // Submits a student's payment reference into verification pending queue (server/Admin verifies before unlock)
+  const handleSubmitPaymentReference = async (bookingId: string) => {
+    const refVal = (paymentRefsByBooking[bookingId] || '').trim();
+    if (!supabase || !refVal) return;
     setBookingBusy(true);
+    setMessage('');
+
     try {
-      const { error } = await supabase.rpc('verify_mentorship_payment', {
+      const submitRes = await supabase.rpc('submit_mentorship_payment_reference', {
         p_booking_id: bookingId,
-        p_payment_reference: paymentRefInput.trim(),
+        p_payment_reference: refVal,
       });
-      if (error) throw error;
-      setMessage('Payment reference submitted and verified! Your booking is now confirmed.');
-      setPaymentRefInput('');
-      void loadData();
+
+      if (submitRes.error) {
+        throw submitRes.error;
+      }
+
+      setMessage('Payment reference submitted! Meeting access unlocks automatically once Admin verifies payment.');
+      setPaymentRefsByBooking(prev => ({ ...prev, [bookingId]: '' }));
+      await loadData();
     } catch (err: any) {
-      setMessage(`Payment verification failed: ${err.message}`);
+      setMessage(`Could not submit payment reference: ${err?.message || 'Please check reference and retry.'}`);
     } finally {
       setBookingBusy(false);
     }
   };
 
-  // SECURE SERVER-SIDE GOOGLE MEET URL UNLOCK RPC
   const handleUnlockMeetUrl = async (bookingId: string) => {
     if (!supabase) return;
     setUnlockingMeet(bookingId);
@@ -152,16 +226,15 @@ export function StudentMentorshipHub() {
         setUnlockedMeetUrls(prev => ({ ...prev, [bookingId]: meetUrl }));
         window.open(meetUrl, '_blank', 'noopener,noreferrer');
       } else {
-        setMessage('Google Meet URL is not available yet.');
+        setMessage('Meeting URL is not published yet. Check back closer to session time.');
       }
     } catch (err: any) {
-      setMessage(`Access denied: ${err.message}`);
+      setMessage(`Access locked: ${err?.message || 'Payment verification required before joining.'}`);
     } finally {
       setUnlockingMeet(null);
     }
   };
 
-  // Submit Feedback & Rating
   const handleSubmitFeedback = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!supabase || !feedbackSessionId || !user?.id) return;
@@ -177,299 +250,535 @@ export function StudentMentorshipHub() {
       setFeedbackSessionId(null);
       setFeedbackComment('');
     } catch (err: any) {
-      setMessage(`Feedback submission failed: ${err.message}`);
+      setMessage(`Feedback submission failed: ${err?.message || 'Could not submit rating.'}`);
     }
   };
 
-  const filteredSessions = categoryFilter === 'all'
-    ? sessions
-    : sessions.filter(s => s.category === categoryFilter);
-
-  // If no published sessions exist, render COMING SOON state as required
-  const hasPublishedSessions = sessions.length > 0;
+  const isSafeExternalUrl = (raw?: string | null) => {
+    if (!raw) return false;
+    try {
+      const parsed = new URL(raw);
+      return parsed.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  };
 
   return (
-    <div className="mentorship-hub-wrap section-wrap">
-      {/* Hero Header */}
-      <div className="mentorship-hero-card">
-        <div className="hero-content">
-          <span className="eyebrow"><Sparkles size={14} /> GUEST EXPERT MENTORSHIP</span>
-          <h1>YOUR JOURNEY, GUIDED.</h1>
-          <p className="hero-tagline">Learn. Guide. Grow.</p>
-          <p className="hero-desc">
-            Connect with verified industry leaders, top university alumni, and senior engineering &amp; medical experts in exclusive live mentorship sessions.
-          </p>
+    <StudentConsoleShell
+      title="Guest Expert Mentorship"
+      subtitle="Verified alumni, industry mentors & live campus guidance"
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+      searchPlaceholder="Search sessions, speakers, topics…"
+      onSignOut={handleSignOut}
+      signingOut={signingOut}
+      headerAction={
+        <button
+          type="button"
+          onClick={() => void loadData()}
+          className="subtle-button"
+          aria-label="Refresh mentorship sessions"
+        >
+          <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+          <span className="hidden sm:inline">Refresh</span>
+        </button>
+      }
+    >
+      {/* Hero Banner */}
+      <section className="rounded-[20px] bg-[#171817] border border-[#343834] p-5 sm:p-7 flex flex-col gap-3 min-w-0">
+        <div className="inline-flex items-center gap-2 self-start px-3 py-1 rounded-full bg-[#263500] border border-[#B6F20D]/30 text-[#D7FF81] text-[11px] font-bold tracking-wider uppercase">
+          <Sparkles size={13} aria-hidden="true" /> GUEST EXPERT MENTORSHIP
         </div>
-      </div>
+        <h2 className="font-headline text-[24px] sm:text-[30px] font-bold text-[#F5F5F0] m-0 leading-tight">
+          Your Journey, Guided.
+        </h2>
+        <p className="text-[14px] text-[#92978F] m-0 leading-relaxed max-w-2xl">
+          Connect with verified industry leaders, top university alumni, and senior engineering &amp; medical experts in live interactive campus mentorship sessions.
+        </p>
+      </section>
 
-      {message && <div className="inline-message" role="status">{message}</div>}
-      {errorMsg && <div className="inline-message inline-message-error" role="alert">{errorMsg}</div>}
+      {message && (
+        <div className="inline-message flex items-center justify-between gap-3" role="status">
+          <span className="min-w-0 break-words">{message}</span>
+          <button type="button" className="subtle-button shrink-0" onClick={() => setMessage('')}>
+            <X size={14} /> Dismiss
+          </button>
+        </div>
+      )}
+
+      {errorMsg && (
+        <div className="inline-message inline-message-error flex flex-wrap items-center justify-between gap-3" role="alert">
+          <span className="min-w-0 break-words">{errorMsg}</span>
+          <button type="button" className="subtle-button shrink-0" onClick={() => void loadData()}>
+            <RefreshCw size={14} /> Retry
+          </button>
+        </div>
+      )}
 
       {/* Navigation Tabs */}
-      <div className="tab-row" role="tablist">
-        <button className={activeTab === 'explore' ? 'tab active' : 'tab'} onClick={() => setActiveTab('explore')}>
-          <Calendar size={15} /> Explore Sessions ({sessions.length})
+      <div className="flex flex-wrap items-center gap-2.5" role="tablist" aria-label="Mentorship sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'upcoming'}
+          onClick={() => setActiveTab('upcoming')}
+          className={
+            activeTab === 'upcoming'
+              ? 'min-h-[42px] px-4 rounded-full bg-[#B6F20D] text-[#141F00] text-[13px] font-bold inline-flex items-center gap-2 border border-[#B6F20D] cursor-pointer'
+              : 'min-h-[42px] px-4 rounded-full bg-[#222522] text-[#F5F5F0] text-[13px] font-semibold inline-flex items-center gap-2 border border-[#343834] hover:border-[#B6F20D] cursor-pointer'
+          }
+        >
+          <Calendar size={15} /> Upcoming ({upcomingSessions.length})
         </button>
-        <button className={activeTab === 'my-bookings' ? 'tab active' : 'tab'} onClick={() => setActiveTab('my-bookings')}>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'completed'}
+          onClick={() => setActiveTab('completed')}
+          className={
+            activeTab === 'completed'
+              ? 'min-h-[42px] px-4 rounded-full bg-[#B6F20D] text-[#141F00] text-[13px] font-bold inline-flex items-center gap-2 border border-[#B6F20D] cursor-pointer'
+              : 'min-h-[42px] px-4 rounded-full bg-[#222522] text-[#F5F5F0] text-[13px] font-semibold inline-flex items-center gap-2 border border-[#343834] hover:border-[#B6F20D] cursor-pointer'
+          }
+        >
+          <Clock size={15} /> Completed ({completedSessions.length})
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'my-bookings'}
+          onClick={() => setActiveTab('my-bookings')}
+          className={
+            activeTab === 'my-bookings'
+              ? 'min-h-[42px] px-4 rounded-full bg-[#B6F20D] text-[#141F00] text-[13px] font-bold inline-flex items-center gap-2 border border-[#B6F20D] cursor-pointer'
+              : 'min-h-[42px] px-4 rounded-full bg-[#222522] text-[#F5F5F0] text-[13px] font-semibold inline-flex items-center gap-2 border border-[#343834] hover:border-[#B6F20D] cursor-pointer'
+          }
+        >
           <CheckCircle size={15} /> My Bookings ({myBookings.length})
         </button>
       </div>
 
-      {/* COMING SOON STATE (If no sessions published) */}
-      {!hasPublishedSessions && activeTab === 'explore' && (
-        <div className="coming-soon-card">
-          <div className="coming-soon-icon">
-            <Sparkles size={32} />
-          </div>
-          <h2>Mentorship Coming Soon</h2>
-          <p className="coming-soon-copy">
-            Our team is actively onboarding distinguished guest speakers from top tech firms, hospitals, and universities. Published sessions will appear here soon.
-          </p>
-          <div className="preview-pillars-grid">
-            <div className="pillar">
-              <UserCheck size={20} />
-              <b>Verified Professionals</b>
-              <small>Industry leaders from LinkedIn and verified alumni networks.</small>
+      {/* Loading Skeleton */}
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" aria-busy="true" aria-label="Loading mentorship sessions">
+          {[1, 2, 3].map(n => (
+            <div key={n} className="rounded-[16px] bg-[#171817] border border-[#343834] p-5 flex flex-col gap-3 animate-pulse">
+              <div className="w-full aspect-video rounded-[12px] bg-[#222522]" />
+              <div className="h-5 w-2/3 rounded bg-[#222522]" />
+              <div className="h-4 w-full rounded bg-[#222522]" />
+              <div className="h-10 w-1/2 rounded-full bg-[#222522] mt-2" />
             </div>
-            <div className="pillar">
-              <Video size={20} />
-              <b>Live Interactive Meet</b>
-              <small>Google Meet interactive Q&amp;A and live guidance.</small>
-            </div>
-            <div className="pillar">
-              <ShieldCheck size={20} />
-              <b>Secure Server Payment</b>
-              <small>Locked meeting links released strictly after server-verified payment.</small>
-            </div>
-          </div>
+          ))}
         </div>
-      )}
+      ) : (
+        <>
+          {/* COMING SOON STATE (When no sessions published or module schema pending activation) */}
+          {activeTab !== 'my-bookings' && visibleSessions.length === 0 && (
+            <section className="rounded-[20px] bg-[#171817] border border-[#343834] p-6 sm:p-8 flex flex-col gap-6 min-w-0">
+              <div className="flex flex-col items-start gap-3">
+                <span className="w-12 h-12 rounded-[14px] bg-[#263500] border border-[#B6F20D]/30 text-[#B6F20D] flex items-center justify-center">
+                  <Sparkles size={24} aria-hidden="true" />
+                </span>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h3 className="font-headline text-[22px] sm:text-[24px] font-bold text-[#F5F5F0] m-0">
+                    {activeTab === 'completed' ? 'No Completed Sessions Yet' : 'Mentorship Coming Soon'}
+                  </h3>
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#222522] border border-[#343834] text-[#92978F] text-[11px] font-semibold">
+                    {schemaUnprovisioned ? 'Module Inactive' : 'Curating Speakers'}
+                  </span>
+                </div>
+                <p className="text-[14px] text-[#92978F] m-0 leading-relaxed max-w-2xl">
+                  {activeTab === 'completed'
+                    ? 'Past mentorship sessions and alumni Q&As will appear here once sessions conclude.'
+                    : 'Our team is actively onboarding verified guest speakers from top tech firms, hospitals, and universities. Published mentorship sessions will appear here automatically.'}
+                </p>
+              </div>
 
-      {/* EXPLORE SESSIONS TAB */}
-      {hasPublishedSessions && activeTab === 'explore' && (
-        <div className="tab-pane">
-          {/* Category Filter Bar */}
-          <div className="category-filter-bar">
-            {['all', 'career', 'tech', 'academic', 'design', 'finance', 'entrepreneurship'].map(cat => (
-              <button
-                key={cat}
-                className={categoryFilter === cat ? 'filter-chip active' : 'filter-chip'}
-                onClick={() => setCategoryFilter(cat)}
-              >
-                {cat.toUpperCase()}
-              </button>
-            ))}
-          </div>
-
-          {/* Sessions Grid */}
-          <div className="sessions-grid">
-            {filteredSessions.map(session => (
-              <article key={session.id} className="session-card">
-                <div className="session-cover">
-                  {session.cover_image_url ? (
-                    <img src={session.cover_image_url} alt={session.title} />
-                  ) : (
-                    <div className="session-cover-placeholder">
-                      <Sparkles size={28} />
-                      <span>{session.category.toUpperCase()}</span>
-                    </div>
-                  )}
-                  <span className="price-tag">{formatMentorshipPrice(session.price_paise, session.is_free)}</span>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="p-4 rounded-[14px] bg-[#222522] border border-[#343834] flex flex-col gap-2 min-w-0">
+                  <UserCheck size={20} className="text-[#B6F20D]" aria-hidden="true" />
+                  <b className="text-[14px] font-semibold text-[#F5F5F0]">Verified Professionals</b>
+                  <small className="text-[12px] text-[#92978F] leading-relaxed">
+                    Industry leaders with Admin-verified profiles and background credentials.
+                  </small>
                 </div>
 
-                <div className="session-body">
-                  <h3>{session.title}</h3>
-                  <p className="session-desc">{session.short_description}</p>
-
-                  <div className="session-meta-row">
-                    <span><Calendar size={13} /> {session.session_date} at {session.start_time} IST</span>
-                    <span><Clock size={13} /> {session.duration_minutes} mins</span>
-                  </div>
-
-                  {session.guest_speaker && (
-                    <div
-                      className="speaker-preview-box"
-                      onClick={() => setSelectedSpeaker(session.guest_speaker!)}
-                    >
-                      <UserCheck size={16} />
-                      <div>
-                        <b>{session.guest_speaker.full_name}</b>
-                        <small>{session.guest_speaker.designation} at {session.guest_speaker.organization}</small>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="session-actions">
-                    <button
-                      className="button button-small"
-                      onClick={() => {
-                        setBookingSession(session);
-                        setStudentName(user?.email?.split('@')[0] || '');
-                      }}
-                    >
-                      Reserve Seat
-                    </button>
-                    <button className="subtle-button" onClick={() => setSelectedSpeaker(session.guest_speaker!)}>
-                      Speaker Bio
-                    </button>
-                  </div>
+                <div className="p-4 rounded-[14px] bg-[#222522] border border-[#343834] flex flex-col gap-2 min-w-0">
+                  <Video size={20} className="text-[#B6F20D]" aria-hidden="true" />
+                  <b className="text-[14px] font-semibold text-[#F5F5F0]">Live Interactive Sessions</b>
+                  <small className="text-[12px] text-[#92978F] leading-relaxed">
+                    Structured Q&amp;A and practical career guidance hosted live with registered students.
+                  </small>
                 </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      )}
 
-      {/* MY BOOKINGS TAB */}
-      {activeTab === 'my-bookings' && (
-        <div className="tab-pane">
-          <h3>My Session Bookings</h3>
-          <div className="activity-list">
-            {myBookings.map(b => {
-              const isConfirmed = b.booking_status === 'confirmed' && (b.payment_status === 'free' || b.payment_status === 'success');
-              const unlockedUrl = unlockedMeetUrls[b.id];
+                <div className="p-4 rounded-[14px] bg-[#222522] border border-[#343834] flex flex-col gap-2 min-w-0">
+                  <ShieldCheck size={20} className="text-[#B6F20D]" aria-hidden="true" />
+                  <b className="text-[14px] font-semibold text-[#F5F5F0]">Server-Verified Access</b>
+                  <small className="text-[12px] text-[#92978F] leading-relaxed">
+                    Private meeting links remain strictly locked until free confirmation or server payment verification.
+                  </small>
+                </div>
+              </div>
+            </section>
+          )}
 
-              return (
-                <article key={b.id} className="activity-row booking-card">
-                  <div className="row-head">
-                    <div>
-                      <b>{b.session?.title || 'Mentorship Session'}</b>
-                      <small>Booked on {b.created_at ? new Date(b.created_at).toLocaleDateString('en-IN') : ''}</small>
-                    </div>
-                    <span className={`pill ${isConfirmed ? 'pill-success' : ''}`}>
-                      {b.booking_status.toUpperCase()}
-                    </span>
-                  </div>
+          {/* SESSIONS GRID (Upcoming / Completed) */}
+          {activeTab !== 'my-bookings' && visibleSessions.length > 0 && (
+            <div className="flex flex-col gap-4 min-w-0">
+              <div className="flex flex-wrap gap-2">
+                {['all', 'career', 'tech', 'academic', 'design', 'finance', 'entrepreneurship'].map(cat => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategoryFilter(cat)}
+                    className={
+                      categoryFilter === cat
+                        ? 'px-3.5 py-1.5 rounded-full bg-[#263500] border border-[#B6F20D] text-[#D7FF81] text-[12px] font-semibold uppercase cursor-pointer'
+                        : 'px-3.5 py-1.5 rounded-full bg-[#171817] border border-[#343834] text-[#92978F] text-[12px] font-semibold uppercase hover:border-[#B6F20D] cursor-pointer'
+                    }
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
 
-                  {/* Payment Verification Input for pending paid bookings */}
-                  {b.booking_status === 'pending_payment' && (
-                    <div className="payment-verify-box">
-                      <p>Payment required: {formatMentorshipPrice(b.amount_paise, false)}. Enter your payment transaction reference below:</p>
-                      <div className="input-group">
-                        <input
-                          type="text"
-                          placeholder="e.g. UPI / Cashfree Ref #123456"
-                          value={paymentRefInput}
-                          onChange={e => setPaymentRefInput(e.target.value)}
-                        />
-                        <button
-                          className="button button-small"
-                          disabled={bookingBusy || !paymentRefInput.trim()}
-                          onClick={() => void handleConfirmPayment(b.id)}
-                        >
-                          Verify Payment
-                        </button>
-                      </div>
-                    </div>
-                  )}
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                {visibleSessions.map(session => {
+                  const showApprovedSuperProfile =
+                    Boolean(session.external_booking_approved) &&
+                    session.external_provider === 'superprofile' &&
+                    isSafeExternalUrl(session.external_booking_url);
 
-                  {/* SECURE PAYMENT-GATED GOOGLE MEET URL UNLOCK */}
-                  <div className="meet-access-box">
-                    {isConfirmed ? (
-                      <div>
-                        <p className="access-granted-copy">
-                          <CheckCircle size={15} /> Payment verified by server. Your Google Meet link is unlocked!
-                        </p>
-                        <button
-                          className="button button-small"
-                          disabled={unlockingMeet === b.id}
-                          onClick={() => void handleUnlockMeetUrl(b.id)}
-                        >
-                          <Video size={16} /> {unlockingMeet === b.id ? 'Opening Meeting…' : 'Join Google Meet'}
-                        </button>
-                        {unlockedUrl && (
-                          <div className="unlocked-url-code">
-                            <code>{unlockedUrl}</code>
+                  return (
+                    <article
+                      key={session.id}
+                      className="rounded-[16px] bg-[#171817] border border-[#343834] overflow-hidden flex flex-col min-w-0"
+                    >
+                      <div className="relative aspect-video bg-[#222522] border-b border-[#343834]">
+                        {session.cover_image_url ? (
+                          <img
+                            src={session.cover_image_url}
+                            alt={session.title}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-cover block"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-[#92978F]">
+                            <Sparkles size={28} className="text-[#B6F20D]" />
+                            <span className="text-[11px] font-bold uppercase tracking-wider">{session.category}</span>
                           </div>
                         )}
-                      </div>
-                    ) : (
-                      <div className="meet-locked-badge">
-                        <Lock size={14} /> <span>Google Meet URL is locked until server verifies payment.</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Feedback & Certificate Actions for Completed / Attended Sessions */}
-                  {isConfirmed && (
-                    <div className="booking-post-actions">
-                      <button className="subtle-button" onClick={() => setFeedbackSessionId(b.session_id)}>
-                        <MessageSquare size={13} /> Rate Session
-                      </button>
-                      {b.attended && (
-                        <span className="cert-pill">
-                          <Award size={13} /> Certificate Issued
+                        <span className="absolute top-3 right-3 px-3 py-1 rounded-full bg-[#0A0A0A]/90 border border-[#343834] text-[#B6F20D] font-mono-code text-[12px] font-bold">
+                          {formatMentorshipPrice(session.price_paise, session.is_free)}
                         </span>
-                      )}
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-            {myBookings.length === 0 && <p className="empty-text">You have not registered for any mentorship sessions yet.</p>}
-          </div>
-        </div>
-      )}
+                      </div>
 
-      {/* SPEAKER PROFILE MODAL */}
-      {selectedSpeaker && (
-        <div className="modal-backdrop">
-          <div className="modal-card speaker-modal">
-            <div className="speaker-modal-head">
-              <h3>{selectedSpeaker.full_name}</h3>
-              <p>{selectedSpeaker.designation} at <b>{selectedSpeaker.organization}</b></p>
+                      <div className="p-5 flex-1 flex flex-col gap-3 min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#92978F]">
+                          <span className="px-2 py-0.5 rounded-full bg-[#222522] border border-[#343834] uppercase font-semibold">
+                            {session.category}
+                          </span>
+                          <span>{session.meeting_platform || 'Google Meet'}</span>
+                        </div>
+
+                        <h3 className="font-headline text-[18px] font-bold text-[#F5F5F0] m-0 break-words">
+                          {session.title}
+                        </h3>
+                        <p className="text-[13px] text-[#92978F] m-0 leading-relaxed break-words">
+                          {session.short_description}
+                        </p>
+
+                        <div className="flex flex-wrap gap-3 text-[12px] text-[#F5F5F0]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Calendar size={13} className="text-[#B6F20D]" /> {session.session_date} · {session.start_time} IST
+                          </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <Clock size={13} className="text-[#B6F20D]" /> {session.duration_minutes} mins
+                          </span>
+                        </div>
+
+                        {session.guest_speaker && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedSpeaker(session.guest_speaker!)}
+                            className="p-3 rounded-[12px] bg-[#222522] border border-[#343834] hover:border-[#B6F20D] flex items-center gap-2.5 text-left cursor-pointer"
+                          >
+                            <UserCheck size={16} className="text-[#B6F20D] shrink-0" />
+                            <div className="min-w-0">
+                              <b className="block text-[13px] text-[#F5F5F0] break-words">{session.guest_speaker.full_name}</b>
+                              <small className="block text-[11px] text-[#92978F] break-words">
+                                {session.guest_speaker.designation} · {session.guest_speaker.organization}
+                              </small>
+                            </div>
+                          </button>
+                        )}
+
+                        <div className="mt-auto pt-2 flex flex-wrap gap-2">
+                          {session.status !== 'completed' && !showApprovedSuperProfile && (
+                            <button
+                              type="button"
+                              className="button button-small flex-1"
+                              onClick={() => {
+                                setBookingSession(session);
+                                setStudentName(user?.email?.split('@')[0] || '');
+                              }}
+                            >
+                              {session.is_free ? 'Reserve Free Seat' : 'Book Seat'}
+                            </button>
+                          )}
+
+                          {session.status !== 'completed' && showApprovedSuperProfile && (
+                            <a
+                              href={session.external_booking_url!}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="button button-small flex-1 no-underline"
+                            >
+                              Book via SuperProfile <ExternalLink size={14} />
+                            </a>
+                          )}
+
+                          {session.guest_speaker && (
+                            <button
+                              type="button"
+                              className="subtle-button"
+                              onClick={() => setSelectedSpeaker(session.guest_speaker!)}
+                            >
+                              Speaker Bio
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
             </div>
-            <p className="speaker-bio">{selectedSpeaker.biography}</p>
-            <div className="speaker-details-grid">
-              {selectedSpeaker.education && <div><small>Education</small><b>{selectedSpeaker.education} ({selectedSpeaker.university})</b></div>}
-              <div><small>Experience</small><b>{selectedSpeaker.years_of_experience}+ Years</b></div>
-            </div>
-            <div className="social-links-row">
-              {selectedSpeaker.linkedin_url && (
-                <a href={selectedSpeaker.linkedin_url} target="_blank" rel="noopener noreferrer" className="button button-small">
-                  <Linkedin size={15} /> LinkedIn Profile
-                </a>
+          )}
+
+          {/* MY BOOKINGS TAB */}
+          {activeTab === 'my-bookings' && (
+            <section className="rounded-[20px] bg-[#171817] border border-[#343834] p-5 sm:p-6 flex flex-col gap-4 min-w-0">
+              <h3 className="font-headline text-[19px] font-bold text-[#F5F5F0] m-0">My Session Bookings</h3>
+
+              {myBookings.length === 0 ? (
+                <div className="p-6 rounded-[14px] bg-[#222522] border border-[#343834] text-center">
+                  <p className="text-[14px] text-[#92978F] m-0">
+                    You have not registered for any mentorship sessions yet.
+                  </p>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-4">
+                  {myBookings.map(b => {
+                    const isConfirmed =
+                      b.booking_status === 'confirmed' && (b.payment_status === 'free' || b.payment_status === 'success');
+                    const unlockedUrl = unlockedMeetUrls[b.id];
+
+                    return (
+                      <article
+                        key={b.id}
+                        className="p-4 sm:p-5 rounded-[14px] bg-[#222522] border border-[#343834] flex flex-col gap-3 min-w-0"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <b className="text-[15px] font-bold text-[#F5F5F0] block break-words">
+                              {b.session?.title || 'Mentorship Session'}
+                            </b>
+                            <small className="text-[12px] text-[#92978F]">
+                              Booked {b.created_at ? new Date(b.created_at).toLocaleDateString('en-IN') : ''}
+                              {b.session ? ` · ${b.session.session_date} ${b.session.start_time} IST` : ''}
+                            </small>
+                          </div>
+                          <span className={`pill ${isConfirmed ? 'pill-success' : ''}`}>
+                            {b.booking_status.replaceAll('_', ' ').toUpperCase()}
+                          </span>
+                        </div>
+
+                        {b.booking_status === 'pending_payment' && (
+                          <div className="p-3.5 rounded-[12px] bg-[#171817] border border-[#343834] flex flex-col gap-2.5">
+                            <p className="text-[13px] text-[#F5F5F0] m-0">
+                              Paid seat: <strong>{formatMentorshipPrice(b.amount_paise, false)}</strong>. Enter your verified payment reference for Admin/server approval:
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              <input
+                                type="text"
+                                placeholder="e.g. Cashfree / UPI Ref ID"
+                                value={paymentRefsByBooking[b.id] || ''}
+                                onChange={e =>
+                                  setPaymentRefsByBooking(prev => ({ ...prev, [b.id]: e.target.value }))
+                                }
+                                className="flex-1 min-w-[200px]"
+                              />
+                              <button
+                                type="button"
+                                className="button button-small"
+                                disabled={bookingBusy || !(paymentRefsByBooking[b.id] || '').trim()}
+                                onClick={() => void handleSubmitPaymentReference(b.id)}
+                              >
+                                Submit for Verification
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {b.booking_status === 'payment_verification_pending' && (
+                          <div className="p-3 rounded-[10px] bg-[#332408] border border-[#F59E0B]/40 text-[#FCD34D] text-[12px]">
+                            Payment reference submitted ({b.payment_reference}). Waiting for server/Admin confirmation before unlocking meeting link.
+                          </div>
+                        )}
+
+                        <div className="p-3.5 rounded-[12px] bg-[#171817] border border-[#343834]">
+                          {isConfirmed ? (
+                            <div className="flex flex-col gap-2">
+                              <p className="text-[13px] text-[#86EFAC] m-0 inline-flex items-center gap-1.5">
+                                <CheckCircle size={15} /> Verified &amp; Confirmed. Your private meeting access is unlocked.
+                              </p>
+                              <div className="flex flex-wrap items-center gap-2">
+                                {['Google Meet', 'Zoom'].includes(b.session?.meeting_platform || 'Google Meet') ? (
+                                  <button
+                                    type="button"
+                                    className="button button-small"
+                                    disabled={unlockingMeet === b.id}
+                                    onClick={() => void handleUnlockMeetUrl(b.id)}
+                                  >
+                                    <Video size={15} /> {unlockingMeet === b.id ? 'Opening…' : 'Join Live Session'}
+                                  </button>
+                                ) : (
+                                  <span className="text-[12px] text-[#92978F]">Session access details will be shared by the host.</span>
+                                )}
+                                <button
+                                  type="button"
+                                  className="subtle-button"
+                                  onClick={() => setFeedbackSessionId(b.session_id)}
+                                >
+                                  <MessageSquare size={14} /> Rate Session
+                                </button>
+                                {b.attended && (
+                                  <span className="pill pill-success inline-flex items-center gap-1">
+                                    <Award size={13} /> Attended
+                                  </span>
+                                )}
+                              </div>
+                              {unlockedUrl && (
+                                <code className="text-[12px] text-[#B6F20D] break-all block mt-1">{unlockedUrl}</code>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="inline-flex items-center gap-2 text-[12px] text-[#92978F]">
+                              <Lock size={14} />
+                              <span>Private meeting URL remains locked until payment is server-verified.</span>
+                            </div>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
               )}
+            </section>
+          )}
+        </>
+      )}
+
+      {/* SPEAKER BIO MODAL */}
+      {selectedSpeaker && (
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-[18px] bg-[#171817] border border-[#343834] p-5 sm:p-6 flex flex-col gap-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-headline text-[20px] font-bold text-[#F5F5F0] m-0">{selectedSpeaker.full_name}</h3>
+                <p className="text-[13px] text-[#92978F] m-0 mt-1">
+                  {selectedSpeaker.designation} at <strong className="text-[#F5F5F0]">{selectedSpeaker.organization}</strong>
+                </p>
+              </div>
+              <button type="button" className="subtle-button" onClick={() => setSelectedSpeaker(null)} aria-label="Close speaker bio">
+                <X size={15} />
+              </button>
             </div>
-            <button className="subtle-button modal-close-btn" onClick={() => setSelectedSpeaker(null)}>Close</button>
+            <p className="text-[13px] text-[#F5F5F0] leading-relaxed m-0">{selectedSpeaker.biography}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {selectedSpeaker.education && (
+                <div className="p-3 rounded-[10px] bg-[#222522] border border-[#343834]">
+                  <small className="text-[10px] uppercase text-[#92978F] block">Education</small>
+                  <b className="text-[13px] text-[#F5F5F0]">
+                    {selectedSpeaker.education} {selectedSpeaker.university ? `(${selectedSpeaker.university})` : ''}
+                  </b>
+                </div>
+              )}
+              <div className="p-3 rounded-[10px] bg-[#222522] border border-[#343834]">
+                <small className="text-[10px] uppercase text-[#92978F] block">Experience</small>
+                <b className="text-[13px] text-[#F5F5F0]">{selectedSpeaker.years_of_experience}+ Years</b>
+              </div>
+            </div>
+            {selectedSpeaker.linkedin_url && (
+              <a
+                href={selectedSpeaker.linkedin_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="button button-small self-start no-underline"
+              >
+                <Linkedin size={15} /> LinkedIn Profile
+              </a>
+            )}
           </div>
         </div>
       )}
 
-      {/* REGISTRATION & POLICY MODAL */}
+      {/* BOOKING MODAL */}
       {bookingSession && (
-        <div className="modal-backdrop">
-          <div className="modal-card">
-            <h3>Register for {bookingSession.title}</h3>
-            <p>{formatMentorshipPrice(bookingSession.price_paise, bookingSession.is_free)} · {bookingSession.session_date} at {bookingSession.start_time} IST</p>
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-[18px] bg-[#171817] border border-[#343834] p-5 sm:p-6 flex flex-col gap-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-headline text-[20px] font-bold text-[#F5F5F0] m-0">
+                  Register: {bookingSession.title}
+                </h3>
+                <p className="text-[13px] text-[#92978F] m-0 mt-1">
+                  {formatMentorshipPrice(bookingSession.price_paise, bookingSession.is_free)} · {bookingSession.session_date} at{' '}
+                  {bookingSession.start_time} IST
+                </p>
+              </div>
+              <button type="button" className="subtle-button" onClick={() => setBookingSession(null)} aria-label="Close registration modal">
+                <X size={15} />
+              </button>
+            </div>
 
-            <form onSubmit={handleRegister} className="form-grid">
-              <label>Your Name *
+            <form onSubmit={e => void handleRegister(e)} className="flex flex-col gap-3.5">
+              <label className="field">
+                <span>Your Name *</span>
                 <input type="text" required value={studentName} onChange={e => setStudentName(e.target.value)} />
               </label>
-              <label>Email Address *
+              <label className="field">
+                <span>Email Address *</span>
                 <input type="email" required value={studentEmail} onChange={e => setStudentEmail(e.target.value)} />
               </label>
-              <label>Phone Number (optional)
+              <label className="field">
+                <span>Phone Number (optional)</span>
                 <input type="tel" value={studentPhone} onChange={e => setStudentPhone(e.target.value)} />
               </label>
 
-              <div className="policy-checkbox-box">
+              <label className="flex items-start gap-2.5 p-3 rounded-[10px] bg-[#222522] border border-[#343834] text-[12px] text-[#F5F5F0] cursor-pointer">
                 <input
                   type="checkbox"
-                  id="accept-policy"
                   checked={policyAccepted}
                   onChange={e => setPolicyAccepted(e.target.checked)}
+                  className="mt-0.5 shrink-0"
                 />
-                <label htmlFor="accept-policy">
-                  I accept the <b>ECHO SCRIBE Common Session Policy v1</b> (covers registration, cancellation, server payment verification, and code of conduct).
-                </label>
-              </div>
+                <span>
+                  I accept the <strong>ECHO SCRIBE Common Session Policy v1</strong> (covers registration, server payment verification, and code of conduct).
+                </span>
+              </label>
 
-              <div className="modal-actions">
-                <button type="button" className="subtle-button" onClick={() => setBookingSession(null)}>Cancel</button>
-                <button type="submit" className="button" disabled={bookingBusy || !policyAccepted}>
-                  {bookingSession.is_free ? 'Confirm Free Booking' : 'Proceed to Payment'}
+              <div className="flex flex-wrap justify-end gap-2 pt-2">
+                <button type="button" className="subtle-button" onClick={() => setBookingSession(null)}>
+                  Cancel
+                </button>
+                <button type="submit" className="button button-small" disabled={bookingBusy || !policyAccepted}>
+                  {bookingBusy ? 'Submitting…' : bookingSession.is_free ? 'Confirm Free Seat' : 'Reserve Seat'}
                 </button>
               </div>
             </form>
@@ -479,30 +788,41 @@ export function StudentMentorshipHub() {
 
       {/* FEEDBACK MODAL */}
       {feedbackSessionId && (
-        <div className="modal-backdrop">
-          <div className="modal-card">
-            <h3>Rate &amp; Review Session</h3>
-            <form onSubmit={handleSubmitFeedback} className="form-grid">
-              <label>Rating (1 to 5 Stars)
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-[18px] bg-[#171817] border border-[#343834] p-5 sm:p-6 flex flex-col gap-4">
+            <h3 className="font-headline text-[20px] font-bold text-[#F5F5F0] m-0">Rate &amp; Review Session</h3>
+            <form onSubmit={e => void handleSubmitFeedback(e)} className="flex flex-col gap-3.5">
+              <label className="field">
+                <span>Rating (1 to 5)</span>
                 <select value={rating} onChange={e => setRating(Number(e.target.value))}>
-                  <option value={5}>⭐⭐⭐⭐⭐ 5 - Excellent</option>
-                  <option value={4}>⭐⭐⭐⭐ 4 - Very Good</option>
-                  <option value={3}>⭐⭐⭐ 3 - Good</option>
-                  <option value={2}>⭐⭐ 2 - Average</option>
-                  <option value={1}>⭐ 1 - Needs Improvement</option>
+                  <option value={5}>5 - Excellent</option>
+                  <option value={4}>4 - Very Good</option>
+                  <option value={3}>3 - Good</option>
+                  <option value={2}>2 - Average</option>
+                  <option value={1}>1 - Needs Improvement</option>
                 </select>
               </label>
-              <label>Your Feedback / Takeaways
-                <textarea value={feedbackComment} onChange={e => setFeedbackComment(e.target.value)} rows={3} placeholder="Share what you learned..." />
+              <label className="field">
+                <span>Your Feedback</span>
+                <textarea
+                  rows={3}
+                  value={feedbackComment}
+                  onChange={e => setFeedbackComment(e.target.value)}
+                  placeholder="Share what you learned..."
+                />
               </label>
-              <div className="modal-actions">
-                <button type="button" className="subtle-button" onClick={() => setFeedbackSessionId(null)}>Cancel</button>
-                <button type="submit" className="button">Submit Feedback</button>
+              <div className="flex justify-end gap-2">
+                <button type="button" className="subtle-button" onClick={() => setFeedbackSessionId(null)}>
+                  Cancel
+                </button>
+                <button type="submit" className="button button-small">
+                  Submit Feedback
+                </button>
               </div>
             </form>
           </div>
         </div>
       )}
-    </div>
+    </StudentConsoleShell>
   );
 }

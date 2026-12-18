@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-r
 import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronLeft, ChevronRight, Clock3, Copy, Download, Eye, EyeOff, LockKeyhole, LogOut, ShieldCheck, Smartphone, Sparkles, Truck, UserRound, Wallet } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
+import { ensureUserProfile } from '../lib/profileBootstrap';
 import { getCachedCatalogueSnapshot, invalidateCatalogueCache } from '../lib/catalogueCache';
 import { getAuthEmailRedirectUrl, isNativeApp, registerBackOverlayHandler, setActiveWorkflowGuard, startGoogleOAuth, startMicrosoftOAuth, subscribeNetworkStatus } from '../lib/nativeBridge';
 import { getRoleLandingPath } from '../lib/nativeRouting.js';
@@ -512,6 +513,13 @@ export function LoginPage() {
         setMessage('Could not establish session. Try signing in with an Email OTP code.');
         return;
       }
+      const profileResult = await ensureUserProfile(supabase, data.session.user);
+      if (!profileResult.ok) {
+        void triggerNativeHaptic('error');
+        setMessageKind('error');
+        setMessage(profileResult.message);
+        return;
+      }
       void triggerNativeHaptic('success');
       await refreshSession().catch(() => {});
       if (mountedRef.current && flowEpochRef.current === epoch) {
@@ -601,6 +609,13 @@ export function LoginPage() {
         return;
       }
       if (data.session) {
+        const profileResult = await ensureUserProfile(supabase, data.session.user);
+        if (!profileResult.ok) {
+          void triggerNativeHaptic('error');
+          setMessageKind('error');
+          setMessage(profileResult.message);
+          return;
+        }
         void triggerNativeHaptic('success');
         await refreshSession().catch(() => {});
         if (mountedRef.current && flowEpochRef.current === epoch) {
@@ -805,6 +820,16 @@ export function LoginPage() {
         setMessageKind('error');
         setMessage(result.message);
         return;
+      }
+
+      if (supabase && result.session?.user) {
+        const profileResult = await ensureUserProfile(supabase, result.session.user);
+        if (!profileResult.ok) {
+          void triggerNativeHaptic('error');
+          setMessageKind('error');
+          setMessage(profileResult.message);
+          return;
+        }
       }
 
       void triggerNativeHaptic('success');

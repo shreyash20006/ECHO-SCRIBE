@@ -44,12 +44,17 @@ export interface MentorshipSession {
   is_free: boolean;
   price_paise: number;
   status: 'draft' | 'published' | 'rescheduled' | 'cancelled' | 'completed';
+  meeting_platform?: string | null;
   google_calendar_event_id?: string;
   google_meet_url?: string; // Private
   google_meet_status?: string;
+  external_provider?: string | null;
+  external_booking_url?: string | null;
+  external_booking_approved?: boolean;
   policy_id?: string;
   guest_speaker?: GuestSpeaker;
   created_at?: string;
+  updated_at?: string;
 }
 
 export interface MentorshipBooking {
@@ -138,14 +143,6 @@ export function formatMentorshipPrice(paise: number, isFree: boolean): string {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(rupees);
 }
 
-export function generateGoogleMeetUrl(sessionId: string): string {
-  const cleanId = sessionId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 10).padEnd(10, 'x');
-  const part1 = cleanId.slice(0, 3).toLowerCase();
-  const part2 = cleanId.slice(3, 7).toLowerCase();
-  const part3 = cleanId.slice(7, 10).toLowerCase();
-  return `https://meet.google.com/${part1}-${part2}-${part3}`;
-}
-
 export function exportMentorshipParticipantsCsv(bookings: MentorshipBooking[], sessionTitle: string): void {
   if (!bookings || bookings.length === 0) return;
   const headers = ['Booking ID', 'Student Name', 'Student Email', 'Student Phone', 'Booking Status', 'Payment Status', 'Amount (INR)', 'Payment Ref', 'Attended', 'Date Booked'];
@@ -171,4 +168,21 @@ export function exportMentorshipParticipantsCsv(bookings: MentorshipBooking[], s
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+}
+
+/**
+ * Returns true when PostgREST / PostgreSQL reports that mentorship tables/views
+ * have not yet been provisioned in the active database schema cache.
+ */
+export function isMissingMentorshipSchemaError(err: { code?: string; message?: string } | null | undefined): boolean {
+  if (!err) return false;
+  const code = String(err.code || '').toUpperCase();
+  const msg = String(err.message || '').toLowerCase();
+  return (
+    code === 'PGRST205' ||
+    code === '42P01' ||
+    msg.includes('schema cache') ||
+    msg.includes('could not find the table') ||
+    msg.includes('does not exist')
+  );
 }
