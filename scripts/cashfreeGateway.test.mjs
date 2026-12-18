@@ -136,7 +136,7 @@ test('4. PaymentLogoStrip renders unique Cashfree partner SVGs seamlessly above 
 
   assert.match(indexCss, /translateX\(-50%\)/);
   assert.match(indexCss, /90s linear infinite/);
-  assert.match(indexCss, /animation-play-state:\s*paused/);
+  assert.doesNotMatch(indexCss, /echo-payment-strip:hover[\s\S]*animation-play-state:\s*paused/);
   assert.match(indexCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
   assert.match(siteLayoutTsx, /\{showFooter && <PaymentLogoStrip \/>\}[\r\n\s]*\{showFooter && <footer className="footer">/);
 });

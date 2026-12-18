@@ -608,9 +608,6 @@ code,
   will-change: transform;
   animation: echo-payment-scroll 90s linear infinite;
 }
-.echo-payment-strip:hover .echo-payment-track {
-  animation-play-state: paused;
-}
 @media (prefers-reduced-motion: reduce) {
   .echo-payment-track {
     animation: none;

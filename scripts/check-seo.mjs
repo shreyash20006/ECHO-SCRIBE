@@ -9,7 +9,6 @@ const expectedPaths = [
   '/how-it-works',
   '/about',
   '/pricing',
-  '/download',
   '/join/writer',
   '/join/delivery-partner',
   '/terms',

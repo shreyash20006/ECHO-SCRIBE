@@ -31,7 +31,7 @@ import { AppUpdateSheet } from './AppUpdateSheet';
 import { BrandedSplashScreen } from './BrandedSplashScreen';
 import { PaymentLogoStrip } from './PaymentLogoStrip';
 
-const publicLinks = [['How it works', '/how-it-works'], ['Mentorship', '/app/mentorship'], ['About us', '/about'], ['Pricing', '/pricing'], ['Download app', '/download'], ['Become a writer', '/join/writer']];
+const publicLinks = [['How it works', '/how-it-works'], ['Mentorship', '/app/mentorship'], ['About us', '/about'], ['Pricing', '/pricing'], ['Become a writer', '/join/writer']];
 
 function getRoleLabel(roles: string[]) {
   if (roles.includes('admin')) return 'Admin';
@@ -419,7 +419,6 @@ export function SiteLayout() {
           <Link to="/how-it-works">How it works</Link>
           <Link to="/about">About Us</Link>
           <Link to="/pricing">Pricing</Link>
-          <Link to="/download">Android app</Link>
           <Link to="/terms">Terms</Link>
           <Link to="/privacy">Privacy</Link>
         </div>

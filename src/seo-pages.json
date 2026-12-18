@@ -19,11 +19,6 @@
     "description": "Learn how ECHO SCRIBE estimates handwritten manual services from course, page count, timing and campus delivery needs.",
     "path": "/pricing"
   },
-  "/download": {
-    "title": "Download ECHO SCRIBE for Android — Official APK",
-    "description": "Download the official ECHO SCRIBE Android app, check release version metadata and SHA-256 verification, and follow safe installation steps.",
-    "path": "/download"
-  },
   "/join/writer": {
     "title": "Become an ECHO SCRIBE Writer — Earn Through Writing",
     "description": "Apply to write handwritten academic manuals with ECHO SCRIBE and choose work that fits your student schedule.",
