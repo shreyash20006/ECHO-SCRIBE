@@ -763,3 +763,5 @@ code,
  .auth-otp-form .auth-otp-input{font-size:18px;letter-spacing:.24em}
 }
 
+.oauth-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.oauth-button{min-width:0;padding-left:8px;padding-right:8px;gap:8px}.google-mark,.microsoft-mark{width:20px;height:20px;display:block;flex:none}.microsoft-mark{padding:2px}
+@media(max-width:520px){.oauth-options{grid-template-columns:1fr;gap:10px}.oauth-button{font-size:14px}}

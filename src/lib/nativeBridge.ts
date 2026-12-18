@@ -226,6 +226,35 @@ export async function startGoogleOAuth(nextPath: string): Promise<{ error: Error
   return { error: null };
 }
 
+export async function startMicrosoftOAuth(nextPath: string): Promise<{ error: Error | null }> {
+  if (!supabase) return { error: new Error('Sign-in is temporarily unavailable. Please try again later.') };
+
+  if (!isNativeApp()) {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'azure',
+      options: {
+        scopes: 'email',
+        redirectTo: `${location.origin}${nextPath}`,
+      },
+    });
+    return { error: error ? new Error(error.message) : null };
+  }
+
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'azure',
+    options: {
+      scopes: 'email',
+      redirectTo: NATIVE_OAUTH_REDIRECT,
+      skipBrowserRedirect: true,
+    },
+  });
+  if (error) return { error: new Error(error.message) };
+  if (data?.url) {
+    await Browser.open({ url: data.url, presentationStyle: 'popover' });
+  }
+  return { error: null };
+}
+
 export function initNativeAppListeners(options: {
   navigate: (to: string, navOptions?: { state?: unknown }) => void;
   getPathname: () => string;

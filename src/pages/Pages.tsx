@@ -4,7 +4,7 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronLeft,
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
 import { getCachedCatalogueSnapshot, invalidateCatalogueCache } from '../lib/catalogueCache';
-import { getAuthEmailRedirectUrl, isNativeApp, registerBackOverlayHandler, setActiveWorkflowGuard, startGoogleOAuth, subscribeNetworkStatus } from '../lib/nativeBridge';
+import { getAuthEmailRedirectUrl, isNativeApp, registerBackOverlayHandler, setActiveWorkflowGuard, startGoogleOAuth, startMicrosoftOAuth, subscribeNetworkStatus } from '../lib/nativeBridge';
 import { getRoleLandingPath } from '../lib/nativeRouting.js';
 import { formatOrderLifecycleLabel } from '../lib/workflowState.js';
 import { triggerNativeHaptic } from '../lib/nativeCapabilities';
@@ -208,7 +208,7 @@ export function LoginPage() {
   const [stage, setStage] = useState<'start' | 'otp' | 'forgot' | 'forgot_reset' | 'forgot_done'>(
     initialMode === 'reset' ? 'forgot_reset' : 'start',
   );
-  const [busyAction, setBusyAction] = useState<'idle' | 'google' | 'send' | 'verify' | 'password'>('idle');
+  const [busyAction, setBusyAction] = useState<'idle' | 'google' | 'microsoft' | 'send' | 'verify' | 'password'>('idle');
   const [message, setMessage] = useState('');
   const [messageKind, setMessageKind] = useState<'info' | 'error'>('info');
   const [resendCooldown, setResendCooldown] = useState(0);
@@ -256,7 +256,7 @@ export function LoginPage() {
   useEffect(() => {
     if (callbackError || oauthErrorFlag) {
       setMessageKind('error');
-      setMessage('Google sign-in could not finish. Please try again or continue with your email verification code.');
+      setMessage('Social sign-in could not finish. Please try again or continue with your email verification code.');
     }
   }, [callbackError, oauthErrorFlag]);
 
@@ -332,6 +332,29 @@ export function LoginPage() {
       if (mountedRef.current) {
         setBusyAction('idle');
       }
+    }
+  };
+
+  const microsoft = async () => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+    setBusyAction('microsoft');
+    setMessage('');
+    setMessageKind('info');
+    try {
+      const { error } = await startMicrosoftOAuth(nextPath);
+      if (mountedRef.current && error) {
+        setMessageKind('error');
+        setMessage(error.message);
+      }
+    } catch (err) {
+      if (mountedRef.current) {
+        setMessageKind('error');
+        setMessage(err instanceof Error ? err.message : 'Microsoft sign-in could not finish. Please try again.');
+      }
+    } finally {
+      inFlightRef.current = false;
+      if (mountedRef.current) setBusyAction('idle');
     }
   };
 
@@ -883,9 +906,14 @@ export function LoginPage() {
 
         {stage !== 'forgot' && stage !== 'forgot_reset' && stage !== 'forgot_done' && (
           <>
-            <button type="button" className="oauth-button" onClick={() => void google()} disabled={busy}>
-              <GoogleMark /> {busyAction === 'google' ? 'Opening Google…' : 'Continue with Google'}
-            </button>
+            <div className="oauth-options">
+              <button type="button" className="oauth-button" onClick={() => void google()} disabled={busy}>
+                <GoogleMark /> {busyAction === 'google' ? 'Opening Google…' : 'Continue with Google'}
+              </button>
+              <button type="button" className="oauth-button" onClick={() => void microsoft()} disabled={busy}>
+                <MicrosoftMark /> {busyAction === 'microsoft' ? 'Opening Microsoft…' : 'Continue with Microsoft'}
+              </button>
+            </div>
             <div className="divider"><span>OR CONTINUE WITH EMAIL</span></div>
           </>
         )}
@@ -1315,6 +1343,7 @@ export function LoginPage() {
   );
 }
 function GoogleMark(){return <svg className="google-mark" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2l6.6 5.1c3.8-3.5 6.1-8.7 6.1-15Z"/><path fill="#34A853" d="M24 44c5.5 0 10.2-1.8 13.6-4.9L31 34a12.2 12.2 0 0 1-18.2-6.4l-6.8 5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.8 27.6a12 12 0 0 1 0-7.2L6 15.2a20 20 0 0 0 0 17.6l6.8-5.2Z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.9-5.9A19.7 19.7 0 0 0 24 4 20 20 0 0 0 6 15.2l6.8 5.2A12.2 12.2 0 0 1 24 12Z"/></svg>}
+function MicrosoftMark(){return <svg className="microsoft-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="#F25022" d="M1 1h10v10H1z"/><path fill="#7FBA00" d="M13 1h10v10H13z"/><path fill="#00A4EF" d="M1 13h10v10H1z"/><path fill="#FFB900" d="M13 13h10v10H13z"/></svg>}
 
 export function ApplyPage(){const {kind='writer'}=useParams();const writer=kind==='writer';const {user}=useAuth();const [form,setForm]=useState<Record<string,string|boolean>>({});const [status,setStatus]=useState('');const [busy,setBusy]=useState(false);const nav=useNavigate();const set=(k:string,v:string|boolean)=>setForm(prev=>({...prev,[k]:v}));
 const submit=async(e:React.FormEvent)=>{e.preventDefault();if(!user){nav('/login');return;}if(!supabase){setStatus('Applications are not available yet. Please try again later.');return;}setBusy(true);
