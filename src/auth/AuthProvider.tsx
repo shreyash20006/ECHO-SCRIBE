@@ -137,6 +137,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: listener } = supabase.auth.onAuthStateChange((event, next) => {
       authEventReceived = true;
       if (!active) return;
+      if (event === 'SIGNED_IN' && typeof window !== 'undefined') {
+        try {
+          window.sessionStorage.setItem('echo-scribe-auth-welcome', '1');
+        } catch {
+          // Session storage can be unavailable in restricted browser contexts.
+        }
+      }
       setSession(next);
       if (!next) {
         roleEpochRef.current += 1;

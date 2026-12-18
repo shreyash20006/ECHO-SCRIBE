@@ -3445,15 +3445,15 @@ export function ProfileWorkspace() {
         {/* LEFT 7 COLUMNS: Academic & Role Profile Form */}
         <form className="xl:col-span-7 form-card profile-form flex flex-col gap-5 min-w-0" onSubmit={save} noValidate>
           {/* Identity Banner */}
-          <div className="p-4 sm:p-5 rounded-[16px] bg-[#222522] border border-[#343834] flex flex-wrap items-center gap-4">
+          <div className="profile-identity-card p-4 sm:p-5 rounded-[16px] bg-[#222522] border border-[#343834] flex flex-wrap items-center gap-4">
             <div className="w-16 h-16 rounded-full bg-[#B6F20D] text-[#141F00] font-bold text-xl flex items-center justify-center border border-[#343834] overflow-hidden shrink-0">
               {photoUrl ? <img src={photoUrl} alt="Your private profile" className="w-full h-full object-cover" /> : user?.email?.substring(0, 2).toUpperCase() || 'ST'}
             </div>
-            <div className="flex-1 min-w-[180px]">
+            <div className="profile-identity-copy flex-1 min-w-0">
               <h2 className="font-headline text-[19px] font-bold text-[#F5F5F0] m-0">{profile.full_name || user?.user_metadata?.full_name || 'Student'}</h2>
               <p className="text-[13px] text-[#92978F] m-0 mt-0.5 truncate">{user?.email}</p>
             </div>
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="profile-identity-actions flex flex-wrap items-center gap-2 shrink-0">
               <label className="subtle-button profile-photo-pick cursor-pointer">
                 <Camera size={16} /> Add photo
                 <input
@@ -4132,7 +4132,7 @@ export function CustomerOrders() {
         <>
           {/* Orders vs Payment History & Receipts View Switch */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 overflow-x-auto pb-1" role="tablist" aria-label="View orders or receipts">
+            <div className="orders-view-tabs flex items-center gap-2 overflow-x-auto pb-1" role="tablist" aria-label="View orders or receipts">
               <button
                 type="button"
                 role="tab"
@@ -4224,7 +4224,7 @@ export function CustomerOrders() {
           ) : (
             <>
               {/* Stitch All / Active / Completed / Cancelled Filter Pills */}
-              <div className="flex items-center gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filter orders">
+              <div className="orders-status-tabs flex items-center gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filter orders">
                 {[
                   { id: 'all', label: `All (${filterCounts.all})` },
                   { id: 'active', label: `Active (${filterCounts.active})` },

@@ -137,27 +137,8 @@ html.native-android-shell .native-signin-chip {
   font-weight: 800;
 }
 
-/* Smooth Route Transitions */
-@keyframes nativeRouteEnter {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-html.native-android-shell .native-route-stage {
-  animation: nativeRouteEnter 180ms cubic-bezier(.2, .8, .2, 1);
+html.native-android-shell .site-route-stage {
   min-width: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html.native-android-shell .native-route-stage {
-    animation: none;
-  }
 }
 
 /* Native Public Welcome Screen */

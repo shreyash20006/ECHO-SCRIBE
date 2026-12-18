@@ -184,7 +184,7 @@ export function ExploreManualsPage() {
           )}
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        <div className="explore-filter-scroll flex items-center gap-2 overflow-x-auto pb-1">
           <button
             type="button"
             onClick={() => { setSelectedCourseId('all'); setSelectedTermId('all'); }}
@@ -213,7 +213,7 @@ export function ExploreManualsPage() {
         </div>
 
         {availableTerms.length > 0 && (
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        <div className="explore-filter-scroll flex items-center gap-2 overflow-x-auto pb-1">
             <button
               type="button"
               onClick={() => setSelectedTermId('all')}

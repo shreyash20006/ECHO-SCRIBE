@@ -1,7 +1,6 @@
-import { Suspense, lazy } from 'react';
+import { lazy } from 'react';
 import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
 import { SiteLayout, Protected } from './components/SiteLayout';
-import { BrandedSplashScreen } from './components/BrandedSplashScreen';
 import { useAuth } from './auth/AuthProvider';
 import { isNativeApp } from './lib/nativeBridge';
 import { getRoleLandingPath } from './lib/nativeRouting.js';
@@ -61,7 +60,6 @@ function RoleHome() {
 
 export default function App() {
   return (
-    <Suspense fallback={<BrandedSplashScreen message="Loading ECHO SCRIBE…" />}>
       <Routes>
         <Route element={<SiteLayout />}>
           <Route index element={<LandingPage />} />
@@ -93,6 +91,5 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
-    </Suspense>
   );
 }

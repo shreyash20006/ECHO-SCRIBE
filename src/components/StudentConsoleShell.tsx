@@ -215,8 +215,8 @@ export function StudentConsoleShell({
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
         {!nativeApp && (
-          <header className="sticky top-0 z-30 bg-[#0A0A0A]/90 backdrop-blur-md border-b border-[#343834] px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0 flex-1">
+          <header className="student-console-header sticky top-0 z-30 bg-[#0A0A0A]/90 backdrop-blur-md border-b border-[#343834] px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="console-header-main flex items-center gap-3 min-w-0 flex-1">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
@@ -226,14 +226,14 @@ export function StudentConsoleShell({
                 <Menu size={19} />
               </button>
               <div className="min-w-0 flex-1">
-                <h1 className="font-headline text-[19px] sm:text-[22px] font-bold text-[#F5F5F0] m-0 leading-tight break-words [overflow-wrap:anywhere]">
+                <h1 className="console-header-title font-headline text-[19px] sm:text-[22px] font-bold text-[#F5F5F0] m-0 leading-tight">
                   {title}
                 </h1>
-                <p className="text-[12px] text-[#92978F] m-0 break-words [overflow-wrap:anywhere]">{subtitle}</p>
+                <p className="console-header-subtitle text-[12px] text-[#92978F] m-0">{subtitle}</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0 flex-wrap">
+            <div className="student-console-header-actions flex items-center gap-2 sm:gap-3 shrink-0 flex-wrap">
               {onSearchChange && (
                 <div className="relative hidden md:block">
                   <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#92978F] pointer-events-none" />

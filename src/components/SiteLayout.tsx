@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType, type NavigateFunction } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, ChevronDown, ClipboardList, Home, Instagram, LogOut, Mail, Menu, PenTool, PlusCircle, Settings, ShieldCheck, Truck, UserRound, WifiOff, X } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
@@ -88,6 +88,7 @@ export function SiteLayout() {
   const [logoutError, setLogoutError] = useState('');
   const [isOnline, setIsOnline] = useState(true);
   const [backNotice, setBackNotice] = useState('');
+  const [authWelcomeName, setAuthWelcomeName] = useState('');
   const accountMenu = useRef<HTMLDivElement>(null);
   const { user, roles, loading: authLoading, sessionNotice, clearSessionNotice, refreshSession } = useAuth();
   const { effectiveConfig: themeConfig } = useTheme();
@@ -116,6 +117,23 @@ export function SiteLayout() {
   const showFooter = !nativeApp && !hideWebChrome;
   const mobileNavItems = nativeApp && user && (isWorkspaceRoute || pathname === '/') ? getAuthorizedMobileNavItems(roles) : [];
   const nativeHeader = getNativeHeaderMeta(pathname, roles);
+
+  useEffect(() => {
+    if (!user || authLoading || typeof window === 'undefined') return;
+    try {
+      if (window.sessionStorage.getItem('echo-scribe-auth-welcome') !== '1') return;
+      window.sessionStorage.removeItem('echo-scribe-auth-welcome');
+      setAuthWelcomeName(String(
+        user.user_metadata?.full_name
+        || user.user_metadata?.name
+        || user.user_metadata?.display_name
+        || user.email?.split('@')[0]
+        || 'there',
+      ));
+    } catch {
+      // Session storage can be unavailable in restricted browser contexts.
+    }
+  }, [user?.id, authLoading]);
 
   useEffect(() => {
     let cleanupShell: (() => void) | undefined;
@@ -247,6 +265,11 @@ export function SiteLayout() {
 
   return <>
     <SeoHead />
+    {authWelcomeName && (
+      <div className="auth-welcome-toast" role="status" onAnimationEnd={() => setAuthWelcomeName('')}>
+        Welcome, {authWelcomeName}
+      </div>
+    )}
     {nativeApp ? (
       <header className="native-app-topbar">
         <div className="native-app-topbar-left">
@@ -343,13 +366,16 @@ export function SiteLayout() {
     )}
     {logoutError && <div className="site-logout-error" role="alert">{logoutError}</div>}
     <main className={mobileNavItems.length ? 'with-native-bottom-nav' : undefined}>
-      {nativeApp ? (
-        <div key={pathname} className="native-route-stage">
+      <Suspense fallback={(
+        <div className="route-loading-state" role="status" aria-label="Loading page content">
+          <img src="/brand/echo-scribe-logo.jpeg" alt="" />
+          <span className="route-loading-copy"><i /><i /><i /></span>
+        </div>
+      )}>
+        <div key={pathname} className="site-route-stage">
           <Outlet />
         </div>
-      ) : (
-        <Outlet />
-      )}
+      </Suspense>
     </main>
     {showInstagramSection && <InstagramFollowSection />}
     {mobileNavItems.length > 0 && (
