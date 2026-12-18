@@ -15,6 +15,7 @@
     "test:auth": "node --test scripts/authOtp.test.mjs",
     "test:workflow": "node --test scripts/workflowAudit.test.mjs",
     "test:email": "node --test scripts/emailAndBrand.test.mjs",
+    "test:auth-email": "node --test scripts/authEmailTemplates.test.mjs",
     "test:android": "node --test scripts/androidFoundation.test.mjs",
     "test:profile": "node --test scripts/profileFix.test.mjs",
     "test:security": "node --test scripts/androidSecurity.test.mjs",

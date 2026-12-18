@@ -1,0 +1,8 @@
+Confirm your identity in ECHO SCRIBE with this one-time code:
+{{ .Token }}
+This code is single-use. Never share it. If you did not request it, contact support@echoscribe.shop.
+
+ECHO SCRIBE
+Student to student. On campus.
+https://www.echoscribe.shop
+Support: support@echoscribe.shop

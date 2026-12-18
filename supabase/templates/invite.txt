@@ -1,0 +1,8 @@
+You have been invited to join ECHO SCRIBE. Accept the invitation here:
+{{ .ConfirmationURL }}
+If you were not expecting this invitation, ignore this email.
+
+ECHO SCRIBE
+Student to student. On campus.
+https://www.echoscribe.shop
+Support: support@echoscribe.shop

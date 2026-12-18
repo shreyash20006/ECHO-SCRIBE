@@ -1,0 +1,6 @@
+The phone number on your ECHO SCRIBE account changed from {{ .OldPhone }} to {{ .Phone }}. If you did not make this change, secure your account and contact support@echoscribe.shop.
+
+ECHO SCRIBE
+Student to student. On campus.
+https://www.echoscribe.shop
+Support: support@echoscribe.shop
