@@ -184,8 +184,8 @@
   cursor: not-allowed;
 }
 
-.echo-admin-console input,
-.echo-admin-console select,
+.echo-admin-console input:not(.echo-console-search):not([type="checkbox"]):not([type="radio"]),
+.echo-admin-console select:not(.adm-bare-select),
 .echo-admin-console textarea {
   border-radius: 12px;
   background: var(--adm-surface-container);
@@ -198,6 +198,36 @@
   box-shadow: none;
 }
 
+.echo-admin-console .field textarea,
+.echo-admin-console textarea {
+  height: auto;
+  min-height: 76px;
+}
+
+.echo-admin-console .echo-console-search {
+  border-radius: 9999px;
+  background: var(--adm-surface-container);
+  color: var(--adm-on-surface);
+  border: 1px solid var(--adm-outline);
+  font-family: inherit;
+  font-size: 13px;
+  min-height: 42px;
+  padding: 9px 16px 9px 44px !important;
+  box-shadow: none;
+}
+
+.echo-admin-console .adm-bare-select {
+  background: transparent;
+  border: 0;
+  padding: 0 4px;
+  min-height: 0;
+  height: auto;
+  color: var(--adm-on-surface);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
 .echo-admin-console input:focus,
 .echo-admin-console select:focus,
 .echo-admin-console textarea:focus {
@@ -207,11 +237,26 @@
 
 .echo-admin-console .activity-row,
 .echo-admin-console .review-row {
-  padding: 14px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px 20px;
+  padding: 16px;
   margin-bottom: 10px;
   border-radius: 12px;
   background: var(--adm-surface-container);
   border: 1px solid var(--adm-outline-variant);
+}
+
+.echo-admin-console .activity-row > div:first-child,
+.echo-admin-console .review-row > div:first-child {
+  flex: 1 1 300px;
+  min-width: min(100%, 240px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
 }
 
 .echo-admin-console .activity-row b,
@@ -363,6 +408,7 @@
 
 .echo-admin-console .adm-table {
   width: 100%;
+  min-width: 680px;
   border-collapse: collapse;
   text-align: left;
   font-size: 13px;

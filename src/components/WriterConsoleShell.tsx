@@ -57,7 +57,7 @@ export function WriterConsoleShell({
   const navItems: Array<{ id: WriterConsoleTab; label: string; icon: typeof Briefcase; badge?: number }> = [
     { id: 'workspace', label: 'Writer Workspace', icon: Briefcase },
     { id: 'available', label: 'Available Orders', icon: ClipboardList, badge: badges.available },
-    { id: 'assigned', label: 'Assigned Manuals', icon: FileText, badge: badges.assigned },
+    { id: 'assigned', label: 'Assigned Work', icon: FileText, badge: badges.assigned },
     { id: 'earnings', label: 'Earnings & UTR', icon: Wallet },
   ];
 
@@ -133,20 +133,20 @@ export function WriterConsoleShell({
           {writerEmail && <p className="font-mono-code text-[11px] text-[#92978F] m-0 mt-1 truncate">{writerEmail}</p>}
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="flex gap-2">
           <Link
             to="/app/profile"
-            className="min-h-[38px] px-3 rounded-[10px] bg-[#222522] border border-[#343834] text-[#F5F5F0] text-[12px] font-semibold flex items-center justify-center gap-1.5 hover:border-[#B6F20D] no-underline"
+            className="flex-1 min-h-[38px] px-3 rounded-[10px] bg-[#222522] border border-[#343834] text-[#F5F5F0] text-[12px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap hover:border-[#B6F20D] no-underline"
           >
-            <UserRound size={14} /> Profile
+            <UserRound size={14} className="shrink-0" /> Profile
           </Link>
           <button
             type="button"
             disabled={signingOut}
             onClick={onSignOut}
-            className="min-h-[38px] px-3 rounded-[10px] bg-[#222522] border border-[#343834] text-[#FCA5A5] text-[12px] font-semibold flex items-center justify-center gap-1.5 hover:border-[#DC2626] cursor-pointer disabled:opacity-50"
+            className="flex-1 min-h-[38px] px-3 rounded-[10px] bg-[#222522] border border-[#343834] text-[#FCA5A5] text-[12px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap hover:border-[#DC2626] cursor-pointer disabled:opacity-50"
           >
-            <LogOut size={14} /> {signingOut ? 'Wait…' : 'Sign out'}
+            <LogOut size={14} className="shrink-0" /> {signingOut ? 'Wait…' : 'Sign out'}
           </button>
         </div>
       </div>
@@ -154,10 +154,10 @@ export function WriterConsoleShell({
   );
 
   return (
-    <div className="echo-writer-console min-h-screen flex flex-col lg:grid lg:grid-cols-12">
+    <div className="echo-writer-console min-h-screen flex flex-col lg:flex-row">
       {/* Desktop Sidebar */}
       {!nativeApp && (
-        <aside className="hidden lg:flex lg:col-span-3 xl:col-span-2 min-h-screen bg-[#171817] border-r border-[#343834] p-5 flex-col sticky top-0 max-h-screen overflow-y-auto">
+        <aside className="hidden lg:flex w-[268px] shrink-0 min-h-screen bg-[#171817] border-r border-[#343834] p-5 flex-col sticky top-0 max-h-screen overflow-y-auto">
           {sidebarContent}
         </aside>
       )}
@@ -172,7 +172,7 @@ export function WriterConsoleShell({
         </div>
       )}
 
-      <div className={`${nativeApp ? 'lg:col-span-12' : 'lg:col-span-9 xl:col-span-10'} flex flex-col min-w-0 bg-[#0A0A0A]`}>
+      <div className="flex-1 flex flex-col min-w-0 bg-[#0A0A0A]">
         {/* Header Bar */}
         <header className="px-4 md:px-8 py-4 border-b border-[#343834] bg-[#171817] flex flex-wrap items-center justify-between gap-4 sticky top-0 z-20">
           <div className="flex items-center gap-3 min-w-0">
@@ -198,22 +198,22 @@ export function WriterConsoleShell({
 
           <div className="flex items-center gap-2.5 flex-wrap">
             <label className="relative flex items-center flex-1 sm:flex-initial">
-              <Search size={16} className="absolute left-3.5 text-[#92978F] pointer-events-none" aria-hidden="true" />
+              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#92978F] pointer-events-none" aria-hidden="true" />
               <input
                 type="search"
                 aria-label="Search writer orders"
                 placeholder="Search order, subject, course..."
                 value={searchQuery}
                 onChange={e => onSearchChange(e.target.value)}
-                className="w-full sm:w-56 md:w-64 min-h-[42px] pl-10 pr-4 rounded-full bg-[#222522] border border-[#343834] text-[13px] text-[#F5F5F0] placeholder:text-[#92978F] focus:border-[#B6F20D]"
+                className="echo-console-search w-full sm:w-64 md:w-72 focus:border-[#B6F20D]"
               />
             </label>
 
             <span
               className={
                 isApproved
-                  ? 'px-3.5 py-1.5 rounded-full bg-[#263500] border border-[#B6F20D] text-[#D7FF81] text-[12px] font-semibold'
-                  : 'px-3.5 py-1.5 rounded-full bg-[#332408] border border-[#F59E0B]/40 text-[#FCD34D] text-[12px] font-semibold capitalize'
+                  ? 'px-3.5 py-1.5 rounded-full bg-[#263500] border border-[#B6F20D] text-[#D7FF81] text-[12px] font-semibold whitespace-nowrap'
+                  : 'px-3.5 py-1.5 rounded-full bg-[#332408] border border-[#F59E0B]/40 text-[#FCD34D] text-[12px] font-semibold capitalize whitespace-nowrap'
               }
             >
               {isApproved ? 'Accepting Orders' : statusBadgeLabel}
@@ -253,10 +253,43 @@ export function WriterConsoleShell({
           </div>
         )}
 
-        <main className="p-4 md:p-8 flex flex-col gap-6 flex-1 min-w-0">
+        <main className="p-4 md:p-8 flex flex-col gap-6 flex-1 min-w-0 with-echo-mobile-bottom-nav">
           {children}
         </main>
       </div>
+
+      {!nativeApp && (
+        <nav className="echo-mobile-bottom-nav" aria-label="Writer mobile navigation">
+          <button
+            type="button"
+            onClick={() => selectTab('workspace')}
+            className={activeTab === 'workspace' ? 'echo-mobile-bottom-link active cursor-pointer' : 'echo-mobile-bottom-link cursor-pointer'}
+          >
+            <Briefcase size={19} aria-hidden="true" />
+            <span>Home</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => selectTab('assigned')}
+            className={activeTab === 'assigned' || activeTab === 'available' ? 'echo-mobile-bottom-link active cursor-pointer' : 'echo-mobile-bottom-link cursor-pointer'}
+          >
+            <ClipboardList size={19} aria-hidden="true" />
+            <span>Work</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => selectTab('earnings')}
+            className={activeTab === 'earnings' ? 'echo-mobile-bottom-link active cursor-pointer' : 'echo-mobile-bottom-link cursor-pointer'}
+          >
+            <Wallet size={19} aria-hidden="true" />
+            <span>Earnings</span>
+          </button>
+          <Link to="/app/profile" className="echo-mobile-bottom-link">
+            <UserRound size={19} aria-hidden="true" />
+            <span>Profile</span>
+          </Link>
+        </nav>
+      )}
     </div>
   );
 }

@@ -4,11 +4,12 @@ import {
   Bell,
   ClipboardList,
   History,
-  LayoutDashboard,
   LogOut,
   Menu,
   Power,
+  QrCode,
   RefreshCw,
+  Route,
   Search,
   Truck,
   UserRound,
@@ -16,11 +17,12 @@ import {
   X,
 } from 'lucide-react';
 import { NotificationCentre } from './NotificationCentre';
+import { formatMoneyInr } from '../lib/workflowState';
 
 export type RunnerConsoleTab =
   | 'dashboard'
-  | 'available'
   | 'active'
+  | 'available'
   | 'history'
   | 'payouts'
   | 'notifications';
@@ -35,6 +37,7 @@ interface RunnerConsoleShellProps {
   canWork: boolean;
   isAvailable: boolean;
   availabilityBusy: boolean;
+  earnedTodayPaise?: number;
   onToggleAvailability: () => void;
   searchQuery: string;
   onSearchChange: (value: string) => void;
@@ -54,12 +57,12 @@ export function RunnerConsoleShell({
   activeTab,
   onSelectTab,
   runnerName,
-  runnerEmail = '',
   serviceArea = '',
   statusLabel,
   canWork,
   isAvailable,
   availabilityBusy,
+  earnedTodayPaise = 0,
   onToggleAvailability,
   searchQuery,
   onSearchChange,
@@ -72,18 +75,10 @@ export function RunnerConsoleShell({
 }: RunnerConsoleShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const initials = runnerName
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map(p => p[0])
-    .join('')
-    .toUpperCase() || 'RN';
-
-  const navItems: Array<{ id: RunnerConsoleTab; label: string; icon: typeof LayoutDashboard; badge?: number }> = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  const navItems: Array<{ id: RunnerConsoleTab; label: string; icon: typeof Route; badge?: number }> = [
+    { id: 'dashboard', label: 'Campus Dispatch', icon: Route },
+    { id: 'active', label: 'QR / OTP Verify', icon: QrCode, badge: badges.active },
     { id: 'available', label: 'Available Tasks', icon: ClipboardList, badge: badges.available },
-    { id: 'active', label: 'Active & Handovers', icon: Truck, badge: badges.active },
     { id: 'history', label: 'Pickup & Delivery', icon: History },
     { id: 'payouts', label: 'Earnings & Payouts', icon: Wallet },
     { id: 'notifications', label: 'Notifications', icon: Bell, badge: badges.unreadNotifications },
@@ -102,14 +97,9 @@ export function RunnerConsoleShell({
             <span className="w-9 h-9 rounded-[12px] bg-[#222522] border border-[#343834] flex items-center justify-center shrink-0">
               <Truck size={19} className="text-[#B6F20D]" aria-hidden="true" />
             </span>
-            <div className="flex flex-col">
-              <span className="font-display text-[17px] font-bold text-[#F5F5F0] leading-none">
-                ECHO <span className="text-[#B6F20D]">SCRIBE</span>
-              </span>
-              <span className="font-mono-code text-[10px] font-semibold text-[#92978F] tracking-wider mt-1">
-                RUNNER PORTAL
-              </span>
-            </div>
+            <span className="font-display text-[17px] font-bold text-[#F5F5F0]">
+              ECHO <span className="text-[#B6F20D]">SCRIBE</span>
+            </span>
           </Link>
           <button
             type="button"
@@ -121,7 +111,7 @@ export function RunnerConsoleShell({
           </button>
         </div>
 
-        <nav aria-label="Runner dashboard navigation" className="flex flex-col gap-1.5">
+        <nav aria-label="Desktop runner navigation" className="flex flex-col gap-1.5">
           {navItems.map(item => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -158,32 +148,28 @@ export function RunnerConsoleShell({
       </div>
 
       <div className="flex flex-col gap-2.5">
-        <div className="p-3.5 rounded-[16px] bg-[#222522] border border-[#343834] flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-[#263500] text-[#D7FF81] flex items-center justify-center font-headline text-[15px] font-bold shrink-0">
-            {initials}
-          </div>
-          <div className="min-w-0">
-            <p className="text-[12px] font-semibold text-[#F5F5F0] truncate m-0">{runnerName}</p>
-            <p className="text-[11px] text-[#92978F] truncate m-0">
-              {statusLabel} {serviceArea ? `· ${serviceArea}` : ''}
-            </p>
-          </div>
+        <div className="p-3.5 rounded-[16px] bg-[#222522] border border-[#343834]">
+          <p className="text-[13px] font-semibold text-[#F5F5F0] m-0 truncate">{runnerName}</p>
+          <p className="text-[12px] text-[#B6F20D] m-0 mt-0.5 truncate">
+            {canWork ? (isAvailable ? 'On Duty' : 'Offline') : statusLabel}
+            {serviceArea ? ` · ${serviceArea}` : ''}
+          </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="flex gap-2">
           <Link
             to="/app/profile"
-            className="min-h-[38px] px-3 rounded-[10px] bg-[#222522] border border-[#343834] text-[#F5F5F0] text-[12px] font-semibold flex items-center justify-center gap-1.5 hover:border-[#B6F20D] no-underline"
+            className="flex-1 min-h-[38px] px-3 rounded-[10px] bg-[#222522] border border-[#343834] text-[#F5F5F0] text-[12px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap hover:border-[#B6F20D] no-underline"
           >
-            <UserRound size={14} /> Profile
+            <UserRound size={14} className="shrink-0" /> Profile
           </Link>
           <button
             type="button"
             disabled={signingOut}
             onClick={onSignOut}
-            className="min-h-[38px] px-3 rounded-[10px] bg-[#222522] border border-[#343834] text-[#FCA5A5] text-[12px] font-semibold flex items-center justify-center gap-1.5 hover:border-[#DC2626] cursor-pointer disabled:opacity-50"
+            className="flex-1 min-h-[38px] px-3 rounded-[10px] bg-[#222522] border border-[#343834] text-[#FCA5A5] text-[12px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap hover:border-[#DC2626] cursor-pointer disabled:opacity-50"
           >
-            <LogOut size={14} /> {signingOut ? 'Wait…' : 'Sign out'}
+            <LogOut size={14} className="shrink-0" /> {signingOut ? 'Wait…' : 'Sign out'}
           </button>
         </div>
       </div>
@@ -191,10 +177,10 @@ export function RunnerConsoleShell({
   );
 
   return (
-    <div className="echo-runner-console min-h-screen flex flex-col lg:grid lg:grid-cols-12">
+    <div className="echo-runner-console min-h-screen flex flex-col lg:flex-row">
       {/* Desktop Sidebar */}
       {!nativeApp && (
-        <aside className="hidden lg:flex lg:col-span-3 xl:col-span-2 min-h-screen bg-[#171817] border-r border-[#343834] p-5 flex-col sticky top-0 max-h-screen overflow-y-auto">
+        <aside className="hidden lg:flex w-[268px] shrink-0 min-h-screen bg-[#171817] border-r border-[#343834] p-5 flex-col sticky top-0 max-h-screen overflow-y-auto">
           {sidebarBody}
         </aside>
       )}
@@ -213,7 +199,7 @@ export function RunnerConsoleShell({
         </div>
       )}
 
-      <div className={`${nativeApp ? 'lg:col-span-12' : 'lg:col-span-9 xl:col-span-10'} flex flex-col min-w-0 bg-[#0A0A0A]`}>
+      <div className="flex-1 flex flex-col min-w-0 bg-[#0A0A0A]">
         {/* Sticky Top Header Bar */}
         <header className="px-4 md:px-8 py-4 border-b border-[#343834] bg-[#171817] flex flex-wrap items-center justify-between gap-4 sticky top-0 z-20">
           <div className="flex items-center gap-3 min-w-0">
@@ -228,38 +214,31 @@ export function RunnerConsoleShell({
               </button>
             )}
             <div className="min-w-0">
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="font-headline text-[20px] md:text-[22px] font-bold text-[#F5F5F0] m-0 leading-tight">
-                  Runner Dashboard
-                </h1>
-                <span
-                  className={
-                    canWork && isAvailable
-                      ? 'px-2.5 py-0.5 rounded-full bg-[#143520] text-[#86EFAC] text-[11px] font-semibold'
-                      : canWork
-                        ? 'px-2.5 py-0.5 rounded-full bg-[#332408] text-[#FCD34D] text-[11px] font-semibold'
-                        : 'px-2.5 py-0.5 rounded-full bg-[#292D28] text-[#92978F] text-[11px] font-semibold'
-                  }
-                >
-                  {canWork ? (isAvailable ? 'Available' : 'Unavailable') : statusLabel}
-                </span>
-              </div>
+              <h1 className="font-headline text-[20px] md:text-[22px] font-bold text-[#F5F5F0] m-0 leading-tight">
+                Campus Delivery &amp; Handover Dispatch
+              </h1>
               <p className="text-[12px] text-[#92978F] truncate m-0">
-                {runnerEmail || 'ECHO SCRIBE Campus Logistics'} {serviceArea ? `· ${serviceArea}` : ''}
+                Verified 4-stage handover · {serviceArea ? `${serviceArea} service area` : 'Campus Logistics'}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="flex items-center gap-3 flex-wrap">
+            {canWork && (
+              <span className="font-mono-code text-[13px] font-semibold text-[#86EFAC] whitespace-nowrap">
+                Today: {formatMoneyInr(earnedTodayPaise)}
+              </span>
+            )}
+
             <label className="relative flex items-center flex-1 sm:flex-initial">
-              <Search size={16} className="absolute left-3.5 text-[#92978F] pointer-events-none" aria-hidden="true" />
+              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#92978F] pointer-events-none" aria-hidden="true" />
               <input
                 type="search"
                 aria-label="Search runner tasks"
                 placeholder="Search order ID, area, subject..."
                 value={searchQuery}
                 onChange={e => onSearchChange(e.target.value)}
-                className="w-full sm:w-56 md:w-64 min-h-[42px] pl-10 pr-4 rounded-full bg-[#222522] border border-[#343834] text-[13px] text-[#F5F5F0] placeholder:text-[#92978F] focus:border-[#B6F20D]"
+                className="echo-console-search w-full sm:w-56 md:w-64 focus:border-[#B6F20D]"
               />
             </label>
 
@@ -270,8 +249,8 @@ export function RunnerConsoleShell({
                 onClick={onToggleAvailability}
                 className={
                   isAvailable
-                    ? 'min-h-[42px] px-4 rounded-[12px] bg-[#222522] border border-[#343834] text-[#F5F5F0] text-[13px] font-semibold inline-flex items-center gap-2 hover:border-[#F59E0B] cursor-pointer disabled:opacity-50'
-                    : 'min-h-[42px] px-4 rounded-[12px] bg-[#B6F20D] text-[#141F00] border border-[#B6F20D] text-[13px] font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50'
+                    ? 'min-h-[42px] px-4 rounded-[12px] bg-[#222522] border border-[#343834] text-[#F5F5F0] text-[13px] font-semibold inline-flex items-center gap-2 whitespace-nowrap hover:border-[#F59E0B] cursor-pointer disabled:opacity-50'
+                    : 'min-h-[42px] px-4 rounded-[12px] bg-[#B6F20D] text-[#141F00] border border-[#B6F20D] text-[13px] font-bold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-50'
                 }
               >
                 <Power size={15} />
@@ -293,7 +272,7 @@ export function RunnerConsoleShell({
           </div>
         </header>
 
-        {/* Native mobile tab bar when running inside Android wrapper */}
+        {/* Native mobile tab bar */}
         {nativeApp && (
           <div className="flex gap-2 overflow-x-auto px-4 py-3 border-b border-[#292D28] bg-[#171817]">
             {navItems.map(item => (
@@ -313,10 +292,43 @@ export function RunnerConsoleShell({
           </div>
         )}
 
-        <main className="p-4 md:p-8 flex flex-col gap-6 flex-1 min-w-0">
+        <main className="p-4 md:p-8 flex flex-col gap-6 flex-1 min-w-0 with-echo-mobile-bottom-nav">
           {children}
         </main>
       </div>
+
+      {!nativeApp && (
+        <nav className="echo-mobile-bottom-nav" aria-label="Runner mobile navigation">
+          <button
+            type="button"
+            onClick={() => selectTab('dashboard')}
+            className={activeTab === 'dashboard' ? 'echo-mobile-bottom-link active cursor-pointer' : 'echo-mobile-bottom-link cursor-pointer'}
+          >
+            <Route size={19} aria-hidden="true" />
+            <span>Home</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => selectTab('available')}
+            className={activeTab === 'available' || activeTab === 'active' || activeTab === 'history' ? 'echo-mobile-bottom-link active cursor-pointer' : 'echo-mobile-bottom-link cursor-pointer'}
+          >
+            <ClipboardList size={19} aria-hidden="true" />
+            <span>Deliveries</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => selectTab('payouts')}
+            className={activeTab === 'payouts' ? 'echo-mobile-bottom-link active cursor-pointer' : 'echo-mobile-bottom-link cursor-pointer'}
+          >
+            <Wallet size={19} aria-hidden="true" />
+            <span>Earnings</span>
+          </button>
+          <Link to="/app/profile" className="echo-mobile-bottom-link">
+            <UserRound size={19} aria-hidden="true" />
+            <span>Profile</span>
+          </Link>
+        </nav>
+      )}
     </div>
   );
 }

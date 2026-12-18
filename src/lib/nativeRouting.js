@@ -13,6 +13,8 @@ const ALLOWED_DEEP_LINK_PATTERNS = [
   /^\/privacy$/,
   /^\/join\/(writer|delivery-partner)$/,
   /^\/app$/,
+  /^\/app\/explore$/,
+  /^\/app\/explore\/[a-z0-9-]+$/i,
   /^\/app\/orders$/,
   /^\/app\/orders\/new$/,
   /^\/app\/writer$/,

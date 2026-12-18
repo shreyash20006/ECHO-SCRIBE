@@ -1,0 +1,281 @@
+import { useState, type ReactNode } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import {
+  BookOpen,
+  Compass,
+  Home,
+  LogOut,
+  Menu,
+  Package,
+  PlusCircle,
+  Search,
+  ShieldCheck,
+  Truck,
+  UserRound,
+  X,
+} from 'lucide-react';
+import { NotificationCentre } from './NotificationCentre';
+import { useAuth } from '../auth/AuthProvider';
+import { isNativeApp } from '../lib/nativeBridge';
+
+export type StudentConsoleTab = 'home' | 'explore' | 'orders' | 'new_order' | 'profile';
+
+interface StudentConsoleShellProps {
+  title: string;
+  subtitle?: string;
+  searchQuery?: string;
+  onSearchChange?: (val: string) => void;
+  searchPlaceholder?: string;
+  headerAction?: ReactNode;
+  onSignOut?: () => void;
+  signingOut?: boolean;
+  children: ReactNode;
+}
+
+export function StudentConsoleShell({
+  title,
+  subtitle = 'Student to student. On campus.',
+  searchQuery,
+  onSearchChange,
+  searchPlaceholder = 'Search subjects, orders, courses…',
+  headerAction,
+  onSignOut,
+  signingOut = false,
+  children,
+}: StudentConsoleShellProps) {
+  const { user, roles } = useAuth();
+  const { pathname } = useLocation();
+  const nativeApp = isNativeApp();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const displayName = String(
+    user?.user_metadata?.full_name
+    || user?.user_metadata?.name
+    || user?.email?.split('@')[0]
+    || 'Student',
+  );
+  const initials = displayName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map(p => p[0])
+    .join('')
+    .toUpperCase() || 'ST';
+  const avatarUrl = String(user?.user_metadata?.avatar_url || user?.user_metadata?.picture || '');
+
+  const primaryNav: Array<{ id: StudentConsoleTab; label: string; to: string; icon: typeof Home }> = [
+    { id: 'home', label: 'Home', to: '/app', icon: Home },
+    { id: 'explore', label: 'Explore Manuals', to: '/app/explore', icon: Compass },
+    { id: 'orders', label: 'My Orders', to: '/app/orders', icon: Package },
+    { id: 'new_order', label: 'New Request', to: '/app/orders/new', icon: PlusCircle },
+    { id: 'profile', label: 'Profile', to: '/app/profile', icon: UserRound },
+  ];
+
+  const mobileBottomNav: Array<{ id: StudentConsoleTab; label: string; to: string; icon: typeof Home }> = [
+    { id: 'home', label: 'Home', to: '/app', icon: Home },
+    { id: 'explore', label: 'Explore', to: '/app/explore', icon: Compass },
+    { id: 'orders', label: 'Orders', to: '/app/orders', icon: Package },
+    { id: 'profile', label: 'Profile', to: '/app/profile', icon: UserRound },
+  ];
+
+  const isNavActive = (to: string) => {
+    if (to === '/app') return pathname === '/app';
+    if (to === '/app/orders') return pathname === '/app/orders';
+    return pathname.startsWith(to);
+  };
+
+  const roleShortcuts = [
+    roles.includes('writer') && { label: 'Writer Workspace', to: '/app/writer', icon: BookOpen },
+    roles.includes('runner') && { label: 'Runner Dispatch', to: '/app/runner', icon: Truck },
+    roles.includes('admin') && { label: 'Admin Console', to: '/admin', icon: ShieldCheck },
+  ].filter(Boolean) as Array<{ label: string; to: string; icon: typeof BookOpen }>;
+
+  const sidebarBody = (
+    <div className="flex flex-col justify-between gap-6 h-full">
+      <div className="flex flex-col gap-6">
+        <div className="flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2.5 no-underline" onClick={() => setMobileOpen(false)}>
+            <span className="w-9 h-9 rounded-[12px] bg-[#222522] border border-[#343834] overflow-hidden flex items-center justify-center shrink-0">
+              <img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" className="w-full h-full object-cover" />
+            </span>
+            <span className="font-display text-[17px] font-bold text-[#F5F5F0]">
+              ECHO <span className="text-[#B6F20D]">SCRIBE</span>
+            </span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Close student menu"
+            className="lg:hidden w-10 h-10 rounded-[10px] bg-[#222522] border border-[#343834] text-[#F5F5F0] flex items-center justify-center"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <nav aria-label="Desktop student navigation" className="flex flex-col gap-1.5">
+          {primaryNav.map(item => {
+            const Icon = item.icon;
+            const active = isNavActive(item.to);
+            return (
+              <Link
+                key={item.id}
+                to={item.to}
+                onClick={() => setMobileOpen(false)}
+                className={
+                  active
+                    ? 'min-h-[44px] px-3.5 rounded-[12px] bg-[#263500] text-[#D7FF81] border border-[#B6F20D]/30 flex items-center gap-3 text-[14px] font-semibold no-underline'
+                    : 'min-h-[44px] px-3.5 rounded-[12px] text-[#92978F] hover:bg-[#222522] hover:text-[#F5F5F0] border border-transparent flex items-center gap-3 text-[14px] font-semibold no-underline transition-colors'
+                }
+              >
+                <Icon size={18} className="shrink-0" aria-hidden="true" />
+                <span className="truncate">{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        {roleShortcuts.length > 0 && (
+          <div className="pt-4 border-t border-[#343834]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#92978F] px-2 mb-2 m-0">
+              Your Portals
+            </p>
+            <div className="flex flex-col gap-1">
+              {roleShortcuts.map(item => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setMobileOpen(false)}
+                    className="min-h-[44px] px-3 rounded-[10px] text-[#C8CDC4] hover:bg-[#222522] hover:text-[#B6F20D] flex items-center gap-2.5 text-[13px] font-medium no-underline"
+                  >
+                    <Icon size={16} className="shrink-0" aria-hidden="true" />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-2.5">
+        <div className="p-3.5 rounded-[16px] bg-[#222522] border border-[#343834] flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-[#263500] border border-[#B6F20D]/40 text-[#D7FF81] font-bold text-[13px] flex items-center justify-center overflow-hidden shrink-0">
+            {avatarUrl ? <img src={avatarUrl} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" /> : initials}
+          </div>
+          <div className="min-w-0">
+            <p className="text-[13px] font-semibold text-[#F5F5F0] m-0 truncate">{displayName}</p>
+            <p className="text-[11px] text-[#92978F] m-0 truncate">{user?.email || 'Student account'}</p>
+          </div>
+        </div>
+
+        <div className="flex gap-2">
+          <Link
+            to="/app/profile"
+            onClick={() => setMobileOpen(false)}
+            className="flex-1 min-h-[44px] px-3 rounded-[10px] bg-[#222522] border border-[#343834] text-[#F5F5F0] text-[12px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap hover:border-[#B6F20D] no-underline"
+          >
+            <UserRound size={14} className="shrink-0" /> Profile
+          </Link>
+          {onSignOut && (
+            <button
+              type="button"
+              disabled={signingOut}
+              onClick={onSignOut}
+              className="flex-1 min-h-[44px] px-3 rounded-[10px] bg-[#222522] border border-[#343834] text-[#FCA5A5] text-[12px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap hover:border-[#DC2626] cursor-pointer disabled:opacity-50"
+            >
+              <LogOut size={14} className="shrink-0" /> {signingOut ? 'Wait…' : 'Sign out'}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="echo-student-console min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
+      {/* Desktop Left Sidebar */}
+      {!nativeApp && (
+        <aside className="hidden lg:flex w-[268px] shrink-0 min-h-screen bg-[#171817] border-r border-[#343834] p-5 flex-col sticky top-0 max-h-screen overflow-y-auto">
+          {sidebarBody}
+        </aside>
+      )}
+
+      {/* Mobile Drawer */}
+      {!nativeApp && mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div className="fixed inset-0 bg-black/75" aria-hidden="true" onClick={() => setMobileOpen(false)} />
+          <aside className="relative z-10 w-[280px] max-w-[85vw] h-full bg-[#171817] border-r border-[#343834] p-5 overflow-y-auto">
+            {sidebarBody}
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {!nativeApp && (
+          <header className="sticky top-0 z-30 bg-[#0A0A0A]/90 backdrop-blur-md border-b border-[#343834] px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                aria-label="Open student menu"
+                className="lg:hidden w-11 h-11 rounded-[12px] bg-[#222522] border border-[#343834] text-[#F5F5F0] flex items-center justify-center shrink-0"
+              >
+                <Menu size={19} />
+              </button>
+              <div className="min-w-0">
+                <h1 className="font-headline text-[19px] sm:text-[22px] font-bold text-[#F5F5F0] m-0 leading-tight truncate">
+                  {title}
+                </h1>
+                <p className="text-[12px] text-[#92978F] m-0 truncate">{subtitle}</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              {onSearchChange && (
+                <div className="relative hidden md:block">
+                  <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#92978F] pointer-events-none" />
+                  <input
+                    type="search"
+                    value={searchQuery ?? ''}
+                    onChange={e => onSearchChange(e.target.value)}
+                    placeholder={searchPlaceholder}
+                    className="echo-console-search w-60 lg:w-72 text-[13px]"
+                  />
+                </div>
+              )}
+              {headerAction}
+              <NotificationCentre />
+            </div>
+          </header>
+        )}
+
+        <div className="flex-1 px-4 sm:px-6 lg:px-8 py-5 sm:py-6 flex flex-col gap-6 with-echo-mobile-bottom-nav">
+          {children}
+        </div>
+      </div>
+
+      {/* Mobile Sticky Bottom Navigation (360x800 & 390x844 safe-area compliant) */}
+      {!nativeApp && (
+        <nav className="echo-mobile-bottom-nav" aria-label="Student mobile navigation">
+          {mobileBottomNav.map(item => {
+            const Icon = item.icon;
+            const active = isNavActive(item.to);
+            return (
+              <Link
+                key={item.id}
+                to={item.to}
+                className={active ? 'echo-mobile-bottom-link active' : 'echo-mobile-bottom-link'}
+              >
+                <Icon size={19} aria-hidden="true" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      )}
+    </div>
+  );
+}

@@ -11,12 +11,14 @@ import '../writer-console.css';
 import { isNativeApp } from '../lib/nativeBridge';
 import { RunnerConsoleShell, type RunnerConsoleTab } from '../components/RunnerConsoleShell';
 import { WriterConsoleShell, type WriterConsoleTab } from '../components/WriterConsoleShell';
+import { StudentConsoleShell } from '../components/StudentConsoleShell';
+import { EchoOrderTrackingView } from '../components/EchoOrderTrackingView';
 import { PayoutPanel } from '../components/PayoutPanel';
 import { AdminPayoutManagement } from '../components/AdminPayoutManagement';
 import { signOut } from '../components/SiteLayout';
-import { RazorpayCheckout } from '../components/RazorpayCheckout';
+import { CashfreeCheckout } from '../components/CashfreeCheckout';
 import { AdminCodControls } from '../components/AdminCodControls';
-import { RazorpayAdminStatus } from '../components/RazorpayAdminStatus';
+import { CashfreeAdminStatus } from '../components/CashfreeAdminStatus';
 import { AdminFinanceControlRoom } from '../components/AdminFinanceControlRoom';
 import { AdminRunnerApplicationsPanel } from '../components/AdminRunnerApplications';
 import { OrderReferenceFilesList } from '../components/StudentReferenceUploader';
@@ -164,11 +166,11 @@ function openPaymentReceipt(payment: any, customer: any, order: any = {}) {
   const phone = escapeReceiptText(customer?.phone || 'Not provided');
   const email = escapeReceiptText(customer?.email || '');
   const receipt = escapeReceiptText(payment.receipt || String(payment.id || '').slice(0, 8).toUpperCase());
-  const paymentId = escapeReceiptText(payment.razorpay_payment_id || '');
-  const method = escapeReceiptText(payment.payment_method || 'Razorpay');
+  const paymentId = escapeReceiptText(payment.cf_payment_id || payment.razorpay_payment_id || '');
+  const method = escapeReceiptText(payment.payment_method || (payment.cf_payment_id ? 'Cashfree' : 'Online Payment'));
   const kind = escapeReceiptText(String(payment.payment_type || 'payment').replaceAll('_', ' '));
   popup.document.write(
-    `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ECHO SCRIBE payment receipt</title><style>*{box-sizing:border-box}body{margin:0;padding:32px;background:#f5f5ef;color:#0a0a0a;font:15px/1.5 Arial,sans-serif}.receipt{max-width:720px;margin:auto;padding:36px;border:2px solid #0a0a0a;background:white;box-shadow:8px 8px 0 #b6f20d}.head{display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:2px solid #0a0a0a;padding-bottom:22px}.head img{width:112px;height:112px;object-fit:contain}.brand{font-weight:900;font-size:28px;letter-spacing:.03em}.tag{font-size:12px;letter-spacing:.15em;font-weight:700}.title{font-size:26px;margin:24px 0 4px}.muted{color:#666}.amount{font-size:34px;font-weight:900;margin:22px 0}.rows{border-top:1px solid #ddd}.row{display:flex;justify-content:space-between;gap:18px;padding:12px 0;border-bottom:1px solid #ddd}.row span:first-child{color:#666}.row strong{text-align:right;overflow-wrap:anywhere}.foot{margin-top:26px;padding-top:18px;border-top:1px solid #ddd;font-size:13px;color:#555}.actions{max-width:720px;margin:18px auto;display:flex;justify-content:flex-end}.actions button{padding:14px 20px;border:2px solid #0a0a0a;background:#b6f20d;font-weight:800;cursor:pointer}@media print{body{padding:0;background:#fff}.receipt{box-shadow:none;border:1px solid #000}.actions{display:none}}@media(max-width:520px){body{padding:14px}.receipt{padding:22px}.head img{width:80px;height:80px}.brand{font-size:21px}.row{font-size:14px}}</style></head><body><main class="receipt"><header class="head"><div><div class="tag">ECHO SCRIBE · PAYMENT CONFIRMED</div><div class="brand">Payment receipt</div></div><img src="${window.location.origin}/brand/echo-scribe-logo.png" alt="ECHO SCRIBE logo"></header><h1 class="title">Thank you for your payment</h1><div class="muted">This receipt confirms a successful payment recorded by ECHO SCRIBE.</div><div class="amount">${escapeReceiptText(amount)}</div><section class="rows"><div class="row"><span>Paid by</span><strong>${payer}</strong></div>${email ? `<div class="row"><span>Email</span><strong>${email}</strong></div>` : ''}<div class="row"><span>Phone</span><strong>${phone}</strong></div><div class="row"><span>Order</span><strong>${escapeReceiptText(String(payment.order_id || '').slice(0, 8).toUpperCase())}</strong></div>${pageCount > 0 ? `<div class="row"><span>Book / manual pages</span><strong>${pageCount} pages</strong></div>` : ''}${pageCount > 0 && orderTotalPaise > 0 ? `<div class="row"><span>Average per page</span><strong>${escapeReceiptText(money(Math.round(orderTotalPaise / pageCount)))}</strong></div>` : ''}${orderTotalPaise > 0 ? `<div class="row"><span>Full order total</span><strong>${escapeReceiptText(money(orderTotalPaise))}</strong></div>` : ''}<div class="row"><span>This payment</span><strong>${escapeReceiptText(amount)}</strong></div>${paidToDatePaise > 0 ? `<div class="row"><span>Total paid to date</span><strong>${escapeReceiptText(money(paidToDatePaise))}</strong></div>` : ''}${orderTotalPaise > 0 ? `<div class="row"><span>Remaining balance</span><strong>${escapeReceiptText(money(balancePaise))}</strong></div>` : ''}<div class="row"><span>Payment type</span><strong>${kind}</strong></div><div class="row"><span>Payment method</span><strong>${method}</strong></div><div class="row"><span>Payment date</span><strong>${escapeReceiptText(date)}</strong></div><div class="row"><span>Receipt number</span><strong>${receipt}</strong></div>${paymentId ? `<div class="row"><span>Razorpay payment reference</span><strong>${paymentId}</strong></div>` : ''}<div className="row"><span>Status</span><strong>CAPTURED</strong></div></section><footer class="foot">ECHO SCRIBE · Student-powered campus services<br>Generated electronically from the verified payment record.</footer></main><div class="actions"><button onclick="window.print()">Print / Save as PDF</button></div></body></html>`,
+    `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ECHO SCRIBE payment receipt</title><style>*{box-sizing:border-box}body{margin:0;padding:32px;background:#f5f5ef;color:#0a0a0a;font:15px/1.5 Arial,sans-serif}.receipt{max-width:720px;margin:auto;padding:36px;border:2px solid #0a0a0a;background:white;box-shadow:8px 8px 0 #b6f20d}.head{display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:2px solid #0a0a0a;padding-bottom:22px}.head img{width:112px;height:112px;object-fit:contain}.brand{font-weight:900;font-size:28px;letter-spacing:.03em}.tag{font-size:12px;letter-spacing:.15em;font-weight:700}.title{font-size:26px;margin:24px 0 4px}.muted{color:#666}.amount{font-size:34px;font-weight:900;margin:22px 0}.rows{border-top:1px solid #ddd}.row{display:flex;justify-content:space-between;gap:18px;padding:12px 0;border-bottom:1px solid #ddd}.row span:first-child{color:#666}.row strong{text-align:right;overflow-wrap:anywhere}.foot{margin-top:26px;padding-top:18px;border-top:1px solid #ddd;font-size:13px;color:#555}.actions{max-width:720px;margin:18px auto;display:flex;justify-content:flex-end}.actions button{padding:14px 20px;border:2px solid #0a0a0a;background:#b6f20d;font-weight:800;cursor:pointer}@media print{body{padding:0;background:#fff}.receipt{box-shadow:none;border:1px solid #000}.actions{display:none}}@media(max-width:520px){body{padding:14px}.receipt{padding:22px}.head img{width:80px;height:80px}.brand{font-size:21px}.row{font-size:14px}}</style></head><body><main class="receipt"><header class="head"><div><div class="tag">ECHO SCRIBE · PAYMENT CONFIRMED</div><div class="brand">Payment receipt</div></div><img src="${window.location.origin}/brand/echo-scribe-logo.png" alt="ECHO SCRIBE logo"></header><h1 class="title">Thank you for your payment</h1><div class="muted">This receipt confirms a successful payment recorded by ECHO SCRIBE.</div><div class="amount">${escapeReceiptText(amount)}</div><section class="rows"><div class="row"><span>Paid by</span><strong>${payer}</strong></div>${email ? `<div class="row"><span>Email</span><strong>${email}</strong></div>` : ''}<div class="row"><span>Phone</span><strong>${phone}</strong></div><div class="row"><span>Order</span><strong>${escapeReceiptText(String(payment.order_id || '').slice(0, 8).toUpperCase())}</strong></div>${pageCount > 0 ? `<div class="row"><span>Book / manual pages</span><strong>${pageCount} pages</strong></div>` : ''}${pageCount > 0 && orderTotalPaise > 0 ? `<div class="row"><span>Average per page</span><strong>${escapeReceiptText(money(Math.round(orderTotalPaise / pageCount)))}</strong></div>` : ''}${orderTotalPaise > 0 ? `<div class="row"><span>Full order total</span><strong>${escapeReceiptText(money(orderTotalPaise))}</strong></div>` : ''}<div class="row"><span>This payment</span><strong>${escapeReceiptText(amount)}</strong></div>${paidToDatePaise > 0 ? `<div class="row"><span>Total paid to date</span><strong>${escapeReceiptText(money(paidToDatePaise))}</strong></div>` : ''}${orderTotalPaise > 0 ? `<div class="row"><span>Remaining balance</span><strong>${escapeReceiptText(money(balancePaise))}</strong></div>` : ''}<div class="row"><span>Payment type</span><strong>${kind}</strong></div><div class="row"><span>Payment method</span><strong>${method}</strong></div><div class="row"><span>Payment date</span><strong>${escapeReceiptText(date)}</strong></div><div class="row"><span>Receipt number</span><strong>${receipt}</strong></div>${paymentId ? `<div class="row"><span>Payment gateway reference</span><strong>${paymentId}</strong></div>` : ''}<div className="row"><span>Status</span><strong>CAPTURED</strong></div></section><footer class="foot">ECHO SCRIBE · Student-powered campus services<br>Generated electronically from the verified payment record.</footer></main><div class="actions"><button onclick="window.print()">Print / Save as PDF</button></div></body></html>`,
   );
   popup.document.close();
 }
@@ -994,6 +996,11 @@ export function WriterWorkspace() {
                       }))
                     }
                   />
+                  {Number(quoteInputs[o.order_id]?.amount || 0) > 0 && (
+                    <span className="font-mono-code text-[11px] text-[#B6F20D] tabular-nums block mt-1">
+                      85% Writer Net: ₹{(Number(quoteInputs[o.order_id]?.amount || 0) * 0.85).toFixed(2)}
+                    </span>
+                  )}
                 </label>
                 <label>
                   Completion time (hours)
@@ -1238,13 +1245,13 @@ export function WriterWorkspace() {
                   </div>
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
+                  <table className="w-full min-w-[640px] text-left border-collapse">
                     <thead>
                       <tr className="border-b border-[#343834] text-[#92978F] text-[12px] font-semibold">
                         <th className="py-3 pr-4">Order</th>
                         <th className="py-3 pr-4">Subject &amp; Pages</th>
                         <th className="py-3 pr-4">Deadline</th>
-                        <th className="py-3 pr-4">Writer Share / Quote</th>
+                        <th className="py-3 pr-4">Writer Net (85%)</th>
                         <th className="py-3 text-right">Action</th>
                       </tr>
                     </thead>
@@ -1260,8 +1267,10 @@ export function WriterWorkspace() {
                           <td className="py-3.5 pr-4 text-[#92978F]">
                             {new Date(o.deadline_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
                           </td>
-                          <td className="py-3.5 pr-4 font-mono-code text-[#B6F20D]">
-                            {myQuotes[o.order_id] ? formatMoneyInr(myQuotes[o.order_id].quote_paise) : 'Open for quote'}
+                          <td className="py-3.5 pr-4 font-mono-code text-[#B6F20D] tabular-nums">
+                            {myQuotes[o.order_id]
+                              ? formatMoneyInr(Math.round(Number(myQuotes[o.order_id].quote_paise) * 0.85))
+                              : 'Open for quote'}
                           </td>
                           <td className="py-3.5 text-right">
                             <button type="button" className="button button-small" onClick={() => setWriterTab('available')}>
@@ -1272,6 +1281,8 @@ export function WriterWorkspace() {
                       ))}
                       {filteredOrders.slice(0, 5).map((x: any) => {
                         const ord = x.orders;
+                        const statusVal = String(ord?.status || 'assigned');
+                        const handedOver = ['ready_for_collection', 'out_for_delivery', 'completed'].includes(statusVal);
                         return (
                           <tr key={`ord-${x.order_id}`}>
                             <td className="py-3.5 pr-4 font-mono-code text-[12px] text-[#F5F5F0]">
@@ -1283,12 +1294,20 @@ export function WriterWorkspace() {
                                 ? new Date(ord.deadline_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
                                 : '—'}
                             </td>
-                            <td className="py-3.5 pr-4 font-mono-code text-[#F5F5F0]">
+                            <td className="py-3.5 pr-4 font-mono-code text-[#F5F5F0] tabular-nums">
                               {ord?.writer_earning_paise ? formatMoneyInr(Number(ord.writer_earning_paise)) : '—'}
                             </td>
                             <td className="py-3.5 text-right">
-                              <button type="button" className="subtle-button" onClick={() => setWriterTab('assigned')}>
-                                {String(ord?.status || 'assigned').replaceAll('_', ' ')}
+                              <button
+                                type="button"
+                                onClick={() => setWriterTab('assigned')}
+                                className={
+                                  handedOver
+                                    ? 'px-3 py-1 rounded-full bg-[#143520] border border-[#22C55E]/40 text-[#86EFAC] text-[12px] font-semibold cursor-pointer capitalize'
+                                    : 'subtle-button capitalize'
+                                }
+                              >
+                                {statusVal === 'completed' ? 'Handed Over' : statusVal.replaceAll('_', ' ')}
                               </button>
                             </td>
                           </tr>
@@ -1594,6 +1613,12 @@ export function RunnerWorkspace() {
     </div>
   );
 
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const earnedTodayPaise = [...pickupHistory, ...deliveryHistory]
+    .filter(t => t.stage === 'runner_to_customer' && t.completed_at && new Date(t.completed_at).getTime() >= todayStart.getTime())
+    .reduce((sum, t) => sum + Number(t.orders?.runner_fee_paise || 0), 0);
+
   return (
     <RunnerConsoleShell
       activeTab={runnerTab}
@@ -1605,6 +1630,7 @@ export function RunnerWorkspace() {
       canWork={canWork}
       isAvailable={Boolean(application?.is_available)}
       availabilityBusy={availabilityBusy}
+      earnedTodayPaise={earnedTodayPaise}
       onToggleAvailability={() => void toggleAvailability()}
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
@@ -1794,221 +1820,276 @@ export function RunnerWorkspace() {
           )}
 
           {/* ================================================================
-              TAB 1: RUNNER DASHBOARD OVERVIEW (Matches Stitch 12-Col Layout)
+              TAB 1: CAMPUS DISPATCH (Matches Stitch 7/5 4-Stage + OTP Verify)
               ================================================================ */}
           {runnerTab === 'dashboard' && (
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-              <div className="xl:col-span-8 flex flex-col gap-6">
-                {/* Active Task Spotlight Hero Card */}
-                {spotlightTask ? (
-                  <section className="p-6 rounded-[16px] bg-[#222522] border border-[#343834] flex flex-col gap-4">
-                    <div className="flex items-center justify-between gap-3 flex-wrap">
-                      <div>
-                        <span className="font-mono-code text-[12px] text-[#B6F20D]">
-                          ACTIVE TASK #{String(spotlightTask.order_id).slice(0, 8).toUpperCase()}
-                        </span>
-                        <h2 className="font-headline text-[20px] font-bold text-[#F5F5F0] m-0 mt-0.5">
-                          {stageLabels[spotlightTask.stage] || spotlightTask.stage}
+            <div className="flex flex-col gap-6">
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+                {/* Left xl:col-span-7: Active Delivery + 4-Stage Tracker */}
+                <section className="xl:col-span-7 p-6 rounded-[16px] bg-[#222522] border border-[#343834] flex flex-col justify-between gap-4">
+                  {spotlightTask ? (
+                    <>
+                      <div className="flex items-center justify-between gap-3 flex-wrap">
+                        <h2 className="font-headline text-[18px] font-bold text-[#F5F5F0] m-0 font-mono-code">
+                          Active Delivery · #{String(spotlightTask.order_id).slice(0, 8).toUpperCase()}
                         </h2>
+                        <span className="px-3 py-1 rounded-full bg-[#332408] text-[#FCD34D] text-[12px] font-semibold">
+                          Stage {stages.indexOf(spotlightTask.stage) + 1}: {stageLabels[spotlightTask.stage] || spotlightTask.stage}
+                        </span>
                       </div>
-                      <span className="px-3 py-1 rounded-full bg-[#332408] text-[#FCD34D] text-[12px] font-semibold">
+                      <p className="text-[14px] text-[#92978F] m-0">
+                        Location: {spotlightTask.orders?.pickup_location || 'Campus pickup'} ·{' '}
+                        {spotlightTask.orders?.page_count ? `${spotlightTask.orders.page_count} pages · ` : ''}
+                        Fee {formatMoneyInr(Number(spotlightTask.orders?.runner_fee_paise || 0))} · Status{' '}
                         {String(spotlightTask.orders?.status || spotlightTask.status).replaceAll('_', ' ')}
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-                      <div className="p-3 rounded-[12px] bg-[#171817] border border-[#343834]">
-                        <span className="text-[11px] text-[#92978F] block">Stage</span>
-                        <p className="font-semibold text-[14px] text-[#F5F5F0] m-0 mt-0.5">{stageLabels[spotlightTask.stage]}</p>
-                      </div>
-                      <div className="p-3 rounded-[12px] bg-[#171817] border border-[#343834]">
-                        <span className="text-[11px] text-[#92978F] block">Location</span>
-                        <p className="font-semibold text-[14px] text-[#F5F5F0] m-0 mt-0.5 truncate">
-                          {spotlightTask.orders?.pickup_location || 'Campus pickup'}
-                        </p>
-                      </div>
-                      <div className="p-3 rounded-[12px] bg-[#171817] border border-[#343834]">
-                        <span className="text-[11px] text-[#92978F] block">Pages</span>
-                        <p className="font-semibold text-[14px] text-[#F5F5F0] font-mono-code m-0 mt-0.5">
-                          {spotlightTask.orders?.page_count || '—'} pages
-                        </p>
-                      </div>
-                      <div className="p-3 rounded-[12px] bg-[#171817] border border-[#343834]">
-                        <span className="text-[11px] text-[#92978F] block">Runner Fee</span>
-                        <p className="font-mono-code text-[15px] font-semibold text-[#B6F20D] m-0 mt-0.5">
-                          {formatMoneyInr(Number(spotlightTask.orders?.runner_fee_paise || 0))}
-                        </p>
-                      </div>
-                    </div>
-
-                    {renderTaskVerificationControls(spotlightTask)}
-                  </section>
-                ) : (
-                  <section className="p-6 rounded-[16px] bg-[#222522] border border-[#343834] flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                      <span className="font-mono-code text-[12px] text-[#B6F20D]">READY FOR DISPATCH</span>
-                      <h2 className="font-headline text-[18px] font-bold text-[#F5F5F0] m-0 mt-0.5">No active handover in progress</h2>
-                      <p className="text-[13px] text-[#92978F] m-0 mt-1">
-                        {availableJobs.length > 0
-                          ? `${availableJobs.length} campus task(s) are open to claim below.`
-                          : 'Switch availability ON to claim upcoming first or return pickups.'}
                       </p>
-                    </div>
-                    <button type="button" className="button button-small" onClick={() => setRunnerTab('available')}>
-                      Browse Available Tasks ({availableJobs.length})
-                    </button>
-                  </section>
-                )}
-
-                {/* Available Tasks Feed Card */}
-                <section className="p-6 rounded-[16px] bg-[#222522] border border-[#343834] flex flex-col gap-4">
-                  <div className="flex items-center justify-between gap-3 flex-wrap">
-                    <h2 className="font-headline text-[18px] font-bold text-[#F5F5F0] m-0">Available Tasks</h2>
-                    <span className="pill">{filteredJobs.length} OPEN</span>
-                  </div>
-                  {!application.is_available && (
-                    <div className="inline-message">
-                      You are currently marked unavailable. Switch availability ON to accept tasks.
-                    </div>
-                  )}
-                  {filteredJobs.length ? (
-                    filteredJobs.slice(0, 5).map((job: any) => (
-                      <article className="activity-row runner-task flex items-center justify-between gap-4 flex-wrap" key={job.offer_id}>
-                        <div>
-                          <b>
-                            {job.job_phase === 'return_pickup'
-                              ? 'Return Pickup · Writer → Runner → Student'
-                              : job.job_phase === 'first_pickup'
-                                ? 'First Pickup · Student → Runner → Writer'
-                                : 'Full Delivery · Student → Writer → Student'}
-                          </b>
-                          <small className="block">
-                            Order {job.order_id.slice(0, 8)} · {job.course_name} / {job.term_name} · {job.subject_name} · {job.page_count} pages
-                          </small>
-                          <small className="block">
-                            Student pickup: {job.pickup_location || 'Campus'} · Writer: {job.writer_location || 'Campus'} · Fee ₹{(Number(job.runner_fee_paise || 0) / 100).toFixed(2)}
-                          </small>
-                        </div>
-                        <button
-                          className="button button-small"
-                          disabled={!application.is_available || claiming === job.offer_id}
-                          onClick={() => void claim(job)}
-                        >
-                          {claiming === job.offer_id ? 'Accepting…' : 'Accept task'} <Check size={15} />
-                        </button>
-                      </article>
-                    ))
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-2">
+                        {stages.map((st, idx) => {
+                          const verifiedList = verifiedStages[spotlightTask.order_id] || [];
+                          const done = verifiedList.includes(st);
+                          const current = spotlightTask.stage === st;
+                          return (
+                            <div
+                              key={st}
+                              className={
+                                done
+                                  ? 'p-3 rounded-[10px] bg-[#143520] text-[#86EFAC] text-[12px] font-semibold'
+                                  : current
+                                    ? 'p-3 rounded-[10px] bg-[#263500] border border-[#B6F20D] text-[#D7FF81] text-[12px] font-semibold'
+                                    : 'p-3 rounded-[10px] bg-[#171817] border border-[#343834] text-[#92978F] text-[12px] font-semibold'
+                              }
+                            >
+                              {idx + 1}. {stageLabels[st]}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </>
                   ) : (
-                    <p className="text-[13px] text-[#92978F] m-0">No eligible pickup or return tasks are available right now.</p>
+                    <div className="flex flex-col justify-between gap-4 h-full">
+                      <div>
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <h2 className="font-headline text-[18px] font-bold text-[#F5F5F0] m-0">
+                            Ready for Campus Dispatch
+                          </h2>
+                          <span
+                            className={
+                              application.is_available
+                                ? 'px-3 py-1 rounded-full bg-[#143520] text-[#86EFAC] text-[12px] font-semibold'
+                                : 'px-3 py-1 rounded-full bg-[#332408] text-[#FCD34D] text-[12px] font-semibold'
+                            }
+                          >
+                            {application.is_available ? 'On Duty' : 'Offline'}
+                          </span>
+                        </div>
+                        <p className="text-[14px] text-[#92978F] m-0 mt-2">
+                          {availableJobs.length > 0
+                            ? `${availableJobs.length} campus task(s) are open to claim in Available Tasks below.`
+                            : 'No active handover in progress. Switch availability ON to claim upcoming pickups.'}
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
+                        <div className="p-3 rounded-[10px] bg-[#171817] border border-[#343834]">
+                          <span className="text-[11px] text-[#92978F] block">Open Jobs</span>
+                          <b className="font-mono-code text-[16px] text-[#B6F20D]">{availableJobs.length}</b>
+                        </div>
+                        <div className="p-3 rounded-[10px] bg-[#171817] border border-[#343834]">
+                          <span className="text-[11px] text-[#92978F] block">Active Tasks</span>
+                          <b className="font-mono-code text-[16px] text-[#F5F5F0]">{activeTasks.length}</b>
+                        </div>
+                        <div className="p-3 rounded-[10px] bg-[#171817] border border-[#343834]">
+                          <span className="text-[11px] text-[#92978F] block">Pickups</span>
+                          <b className="font-mono-code text-[16px] text-[#F5F5F0]">{pickupHistory.length}</b>
+                        </div>
+                        <div className="p-3 rounded-[10px] bg-[#171817] border border-[#343834]">
+                          <span className="text-[11px] text-[#92978F] block">Deliveries</span>
+                          <b className="font-mono-code text-[16px] text-[#F5F5F0]">{deliveryHistory.length}</b>
+                        </div>
+                      </div>
+                    </div>
                   )}
                 </section>
 
-                {/* Recent Pickups & Deliveries Table (Matches Stitch Recent Orders table) */}
-                <section className="p-6 rounded-[16px] bg-[#222522] border border-[#343834] flex flex-col gap-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="font-headline text-[18px] font-bold text-[#F5F5F0] m-0">Recent Pickups &amp; Deliveries</h2>
-                    <button type="button" className="subtle-button" onClick={() => setRunnerTab('history')}>
-                      Full History <ArrowUpRight size={14} />
-                    </button>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
-                      <thead>
-                        <tr className="border-b border-[#343834] text-[#92978F] text-[12px] font-semibold">
-                          <th className="py-3 pr-4">Order ID</th>
-                          <th className="py-3 pr-4">Handover Stage</th>
-                          <th className="py-3 pr-4">Location</th>
-                          <th className="py-3 pr-4">Status</th>
-                          <th className="py-3 text-right">Delivery Fee</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#343834] text-[13px]">
-                        {[...pickupHistory, ...deliveryHistory].slice(0, 6).map(t => (
-                          <tr key={t.id}>
-                            <td className="py-3.5 pr-4 font-mono-code text-[12px] text-[#B6F20D]">
-                              #{String(t.order_id).slice(0, 8).toUpperCase()}
-                            </td>
-                            <td className="py-3.5 pr-4 text-[#F5F5F0]">{stageLabels[t.stage] || t.stage}</td>
-                            <td className="py-3.5 pr-4 text-[#92978F]">{t.orders?.pickup_location || 'Campus'}</td>
-                            <td className="py-3.5 pr-4">
-                              <span className="px-2.5 py-0.5 rounded-full bg-[#143520] text-[#86EFAC] text-[11px] font-semibold">
-                                Completed
-                              </span>
-                            </td>
-                            <td className="py-3.5 text-right font-mono-code text-[#F5F5F0]">
-                              {formatMoneyInr(Number(t.orders?.runner_fee_paise || 0))}
-                            </td>
-                          </tr>
-                        ))}
-                        {pickupHistory.length + deliveryHistory.length === 0 && (
-                          <tr>
-                            <td colSpan={5} className="py-6 text-center text-[#92978F]">
-                              No completed pickups or deliveries yet.
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
+                {/* Right xl:col-span-5: Handover OTP Verification Card */}
+                <section className="xl:col-span-5 p-6 rounded-[16px] bg-[#292D28] border border-[#343834] flex flex-col justify-between gap-4">
+                  {spotlightTask ? (
+                    <>
+                      <div className="flex flex-col gap-2">
+                        <h2 className="font-headline text-[18px] font-bold text-[#F5F5F0] m-0">
+                          Handover OTP Verification
+                        </h2>
+                        <p className="text-[12px] text-[#92978F] m-0">
+                          Enter the 6-digit code presented by the participant or generate a QR challenge for{' '}
+                          <span className="font-mono-code text-[#F5F5F0]">
+                            #{String(spotlightTask.order_id).slice(0, 8).toUpperCase()}
+                          </span>.
+                        </p>
+                      </div>
+
+                      <input
+                        aria-label="Handover code"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        placeholder="Enter 6-digit OTP"
+                        value={code[spotlightTask.id] || ''}
+                        onChange={e =>
+                          setCode(c => ({
+                            ...c,
+                            [spotlightTask.id]: e.target.value.replace(/\D/g, '').slice(0, 6),
+                          }))
+                        }
+                        className="w-full min-h-[48px] px-4 rounded-[10px] bg-[#171817] border border-[#343834] focus:border-[#B6F20D] font-mono-code text-[18px] tracking-[0.22em] text-center text-[#F5F5F0]"
+                      />
+
+                      {codes[spotlightTask.id] && (
+                        <div className="handover-qr handover-qr-box">
+                          <QRCodeSVG value={codes[spotlightTask.id]} size={132} />
+                          <code>{codes[spotlightTask.id]}</code>
+                        </div>
+                      )}
+
+                      <div className="flex flex-col sm:flex-row gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => void run(spotlightTask, 'verify')}
+                          className="button flex-1 min-h-[44px]"
+                        >
+                          Verify Handover
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void run(spotlightTask, 'create')}
+                          className="subtle-button min-h-[44px]"
+                        >
+                          Generate QR + code
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex flex-col gap-2">
+                        <h2 className="font-headline text-[18px] font-bold text-[#F5F5F0] m-0">
+                          Availability &amp; Service Area
+                        </h2>
+                        <p className="text-[12px] text-[#92978F] m-0">
+                          Service Area: <b className="text-[#F5F5F0]">{application.coverage_areas || 'Campus'}</b> ·
+                          Claim an open pickup task or verify active QR/OTP handovers.
+                        </p>
+                      </div>
+                      <div className="flex flex-col gap-2.5">
+                        <button
+                          type="button"
+                          className="button w-full"
+                          disabled={availabilityBusy}
+                          onClick={() => void toggleAvailability()}
+                        >
+                          {availabilityBusy ? 'Saving…' : application.is_available ? 'Pause Availability' : 'Go Available for Tasks'}
+                        </button>
+                        <button
+                          type="button"
+                          className="subtle-button w-full"
+                          onClick={() => setRunnerTab('payouts')}
+                        >
+                          View Earnings &amp; Payouts
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </section>
               </div>
 
-              {/* Right Aside Summary Panel (#292D28 matching Stitch Quick Estimate card) */}
-              <aside className="xl:col-span-4 flex flex-col gap-6">
-                <section className="p-6 rounded-[16px] bg-[#292D28] border border-[#343834] flex flex-col gap-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="font-headline text-[18px] font-bold text-[#F5F5F0] m-0">Runner Availability</h2>
-                    <span
-                      className={
-                        application.is_available
-                          ? 'px-2.5 py-0.5 rounded-full bg-[#143520] text-[#86EFAC] text-[11px] font-semibold'
-                          : 'px-2.5 py-0.5 rounded-full bg-[#332408] text-[#FCD34D] text-[11px] font-semibold'
-                      }
-                    >
-                      {application.is_available ? 'Online' : 'Offline'}
-                    </span>
+              {/* Available Tasks Feed Card */}
+              <section className="p-6 rounded-[16px] bg-[#222522] border border-[#343834] flex flex-col gap-4">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <h2 className="font-headline text-[18px] font-bold text-[#F5F5F0] m-0">Available Tasks</h2>
+                  <span className="pill">{filteredJobs.length} OPEN</span>
+                </div>
+                {!application.is_available && (
+                  <div className="inline-message">
+                    You are currently marked unavailable. Switch availability ON to accept tasks.
                   </div>
-                  <p className="text-[12px] text-[#92978F] m-0">
-                    Coverage Area: <b className="text-[#F5F5F0]">{application.coverage_areas || 'Campus'}</b>
-                  </p>
+                )}
+                {filteredJobs.length ? (
+                  filteredJobs.slice(0, 5).map((job: any) => (
+                    <article className="activity-row runner-task" key={job.offer_id}>
+                      <div>
+                        <b>
+                          {job.job_phase === 'return_pickup'
+                            ? 'Return Pickup · Writer → Runner → Student'
+                            : job.job_phase === 'first_pickup'
+                              ? 'First Pickup · Student → Runner → Writer'
+                              : 'Full Delivery · Student → Writer → Student'}
+                        </b>
+                        <small className="block">
+                          Order {job.order_id.slice(0, 8)} · {job.course_name} / {job.term_name} · {job.subject_name} · {job.page_count} pages
+                        </small>
+                        <small className="block">
+                          Student pickup: {job.pickup_location || 'Campus'} · Writer: {job.writer_location || 'Campus'} · Fee ₹{(Number(job.runner_fee_paise || 0) / 100).toFixed(2)}
+                        </small>
+                      </div>
+                      <button
+                        className="button button-small"
+                        disabled={!application.is_available || claiming === job.offer_id}
+                        onClick={() => void claim(job)}
+                      >
+                        {claiming === job.offer_id ? 'Accepting…' : 'Accept task'} <Check size={15} />
+                      </button>
+                    </article>
+                  ))
+                ) : (
+                  <p className="text-[13px] text-[#92978F] m-0">No eligible pickup or return tasks are available right now.</p>
+                )}
+              </section>
 
-                  <div className="flex flex-col gap-2.5 text-[13px] pt-1">
-                    <div className="flex justify-between">
-                      <span className="text-[#92978F]">Open Available Tasks</span>
-                      <span className="font-mono-code text-[#F5F5F0]">{availableJobs.length}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-[#92978F]">My Active Tasks</span>
-                      <span className="font-mono-code text-[#B6F20D]">{activeTasks.length}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-[#92978F]">Completed Pickups</span>
-                      <span className="font-mono-code text-[#F5F5F0]">{pickupHistory.length}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-[#92978F]">Completed Deliveries</span>
-                      <span className="font-mono-code text-[#F5F5F0]">{deliveryHistory.length}</span>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    className="button w-full"
-                    disabled={availabilityBusy}
-                    onClick={() => void toggleAvailability()}
-                  >
-                    {availabilityBusy ? 'Saving…' : application.is_available ? 'Pause Availability' : 'Go Available for Tasks'}
+              {/* Recent Pickups & Deliveries Table */}
+              <section className="p-6 rounded-[16px] bg-[#222522] border border-[#343834] flex flex-col gap-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-headline text-[18px] font-bold text-[#F5F5F0] m-0">Recent Pickups &amp; Deliveries</h2>
+                  <button type="button" className="subtle-button" onClick={() => setRunnerTab('history')}>
+                    Full History <ArrowUpRight size={14} />
                   </button>
-
-                  <button
-                    type="button"
-                    className="subtle-button w-full"
-                    onClick={() => setRunnerTab('payouts')}
-                  >
-                    View Weekly Payouts (Mondays)
-                  </button>
-                </section>
-              </aside>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[640px] text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-[#343834] text-[#92978F] text-[12px] font-semibold">
+                        <th className="py-3 pr-4">Order ID</th>
+                        <th className="py-3 pr-4">Handover Stage</th>
+                        <th className="py-3 pr-4">Location</th>
+                        <th className="py-3 pr-4">Status</th>
+                        <th className="py-3 text-right">Delivery Fee</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#343834] text-[13px]">
+                      {[...pickupHistory, ...deliveryHistory].slice(0, 6).map(t => (
+                        <tr key={t.id}>
+                          <td className="py-3.5 pr-4 font-mono-code text-[12px] text-[#B6F20D]">
+                            #{String(t.order_id).slice(0, 8).toUpperCase()}
+                          </td>
+                          <td className="py-3.5 pr-4 text-[#F5F5F0]">{stageLabels[t.stage] || t.stage}</td>
+                          <td className="py-3.5 pr-4 text-[#92978F]">{t.orders?.pickup_location || 'Campus'}</td>
+                          <td className="py-3.5 pr-4">
+                            <span className="px-2.5 py-0.5 rounded-full bg-[#143520] text-[#86EFAC] text-[11px] font-semibold">
+                              Completed
+                            </span>
+                          </td>
+                          <td className="py-3.5 text-right font-mono-code text-[#F5F5F0]">
+                            {formatMoneyInr(Number(t.orders?.runner_fee_paise || 0))}
+                          </td>
+                        </tr>
+                      ))}
+                      {pickupHistory.length + deliveryHistory.length === 0 && (
+                        <tr>
+                          <td colSpan={5} className="py-6 text-center text-[#92978F]">
+                            No completed pickups or deliveries yet.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
             </div>
           )}
 
@@ -2252,7 +2333,7 @@ export function AdminWorkspace() {
       supabase.from('runner_tasks').select('id,order_id,runner_id,stage,status,assigned_at,completed_at').order('assigned_at', { ascending: false }).limit(500),
       supabase.from('handover_events').select('id,order_id,stage,actor_id,verification_method,verified_at').order('verified_at', { ascending: false }).limit(300),
       supabase.from('cancellation_requests').select('id,order_id,reason,requested_at,status').eq('status', 'requested').order('requested_at').limit(50),
-      supabase.from('payments').select('id,order_id,customer_id,payment_type,amount_paise,currency,status,payment_method,receipt,razorpay_payment_id,captured_at,created_at').order('created_at', { ascending: false }).limit(100),
+      supabase.from('payments').select('*').order('created_at', { ascending: false }).limit(100),
       supabase.rpc('admin_platform_analytics', { p_days: dateRangeDays }),
     ]);
 
@@ -2911,7 +2992,7 @@ export function AdminWorkspace() {
       )}
 
       {/* ================================================================
-          SECTION 4: FINANCE (Payments, Control Room, Payouts, Razorpay)
+          SECTION 4: FINANCE (Payments, Control Room, Payouts, Cashfree)
           ================================================================ */}
       {adminSection === 'finance' && (
         <>
@@ -2975,7 +3056,7 @@ export function AdminWorkspace() {
             )}
           </section>
 
-          <RazorpayAdminStatus />
+          <CashfreeAdminStatus />
           <AdminFinanceControlRoom />
           <AdminPayoutManagement />
         </>
@@ -3144,6 +3225,31 @@ export function AdminWorkspace() {
           <AdminCataloguePage />
           <SystemHealthPanel analytics={analyticsData} />
           <FutureServicesPanel />
+          <section className="rounded-[16px] bg-[#171817] border border-[#343834] p-5">
+            <div className="mb-3">
+              <span className="eyebrow">RBAC / ROLE ACCESS CONTROL MATRIX</span>
+              <h2 className="font-headline text-[18px] font-bold text-[#F5F5F0] m-0 mt-1">
+                Admin Governance &amp; Operational Tiers
+              </h2>
+              <p className="text-[12px] text-[#92978F] m-0 mt-0.5">
+                All admin RPCs are enforced server-side via <code>private.is_admin()</code> and recorded in immutable audit logs.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {[
+                ['Super Admin', 'Full access to order dispatch, KYC approvals, pricing rules, Cashfree payment reconciliation, payouts, and role audit logs.'],
+                ['Operations', 'Order pipeline management, quote verification, writer/runner assignment, handover inspection, and deadline escalation.'],
+                ['Finance', 'Cashfree order reconciliation, COD verification, customer refunds, and Monday UTR-verified worker payouts (₹100 min).'],
+                ['Support', 'Cancellation request resolution, disputed order mediation, handover timeline investigation, and student follow-ups.'],
+                ['Content & Catalogue', 'Live course, branch, semester, manual type, and subject catalogue curation across campuses.'],
+              ].map(([roleTitle, scope]) => (
+                <div key={roleTitle} className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834]">
+                  <b className="text-[13px] text-[#B6F20D] block mb-1">{roleTitle}</b>
+                  <p className="text-[12px] text-[#C8CDC4] m-0 leading-relaxed">{scope}</p>
+                </div>
+              ))}
+            </div>
+          </section>
           <AdminAuditLogsPanel />
         </>
       )}
@@ -3164,6 +3270,8 @@ export function ProfileWorkspace() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
   const [signingOut, setSigningOut] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [checkingUpdates, setCheckingUpdates] = useState(false);
   const [logoutError, setLogoutError] = useState('');
 
   const isAdmin = roles.includes('admin');
@@ -3308,218 +3416,366 @@ export function ProfileWorkspace() {
             ? `Runner applicant · ${runnerApplication.status.replaceAll('_', ' ')}`
             : 'Student / customer';
 
-  if (loading) return <div className="state-screen">Loading your private profile…</div>;
+  if (loading) return (
+    <StudentConsoleShell title="Account & Profile" subtitle="Loading your private profile…">
+      <div className="state-screen">Loading your private profile…</div>
+    </StudentConsoleShell>
+  );
 
   return (
-    <div id="account-settings" className="section-wrap dashboard-wrap role-profile">
-      <div className="eyebrow">ACCOUNT / ROLE-BASED PROFILE</div>
-      <div className="dash-heading">
-        <div>
-          <h1>Your<br /><span>profile.</span></h1>
-          <p>One account, with profile details tailored to each active ECHO role.</p>
+    <StudentConsoleShell
+      title="Profile & Preferences"
+      subtitle="Academic profile, marketplace workspaces, appearance, and account security"
+      onSignOut={() => setShowLogoutConfirm(true)}
+      signingOut={signingOut}
+      headerAction={
+        <span className="px-3 py-1 rounded-full bg-[#11253E] border border-[#2563EB]/40 text-[#93C5FD] text-[12px] font-semibold whitespace-nowrap">
+          {roleName} {user?.email_confirmed_at ? '· Verified' : ''}
+        </span>
+      }
+    >
+      <div id="account-settings" className="role-profile grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        {/* LEFT 7 COLUMNS: Academic & Role Profile Form */}
+        <form className="xl:col-span-7 form-card profile-form flex flex-col gap-5 min-w-0" onSubmit={save} noValidate>
+          {/* Identity Banner */}
+          <div className="p-4 sm:p-5 rounded-[16px] bg-[#222522] border border-[#343834] flex flex-wrap items-center gap-4">
+            <div className="w-16 h-16 rounded-full bg-[#B6F20D] text-[#141F00] font-bold text-xl flex items-center justify-center border border-[#343834] overflow-hidden shrink-0">
+              {photoUrl ? <img src={photoUrl} alt="Your private profile" className="w-full h-full object-cover" /> : user?.email?.substring(0, 2).toUpperCase() || 'ST'}
+            </div>
+            <div className="flex-1 min-w-[180px]">
+              <h2 className="font-headline text-[19px] font-bold text-[#F5F5F0] m-0">{profile.full_name || user?.user_metadata?.full_name || 'Student'}</h2>
+              <p className="text-[13px] text-[#92978F] m-0 mt-0.5 truncate">{user?.email}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <label className="subtle-button profile-photo-pick cursor-pointer">
+                <Camera size={16} /> Add photo
+                <input
+                  type="file"
+                  className="profile-photo-input-hidden"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={async e => {
+                    const nativeRes = await pickProfilePhotoFromNativeAndroid();
+                    if (nativeRes && nativeRes.status === 'picked') { setPhotoFile(nativeRes.file); return; }
+                    setPhotoFile(e.target.files?.[0] || null);
+                  }}
+                />
+              </label>
+              <StatusBadge label={roleName.toUpperCase()} variant="info" />
+            </div>
+          </div>
+
+          {/* Group 1: Personal Identity */}
+          <section className="profile-section p-4 rounded-[14px] bg-[#0A0A0A] border border-[#292D28]">
+            <div className="eyebrow">01 / PERSONAL DETAILS</div>
+            <div className="form-grid mt-2">
+              <label className="field">
+                <span>Full name</span>
+                <input required maxLength={120} value={profile.full_name || String(user?.user_metadata?.full_name || '')} onChange={e => setProfile((p: any) => ({ ...p, full_name: e.target.value }))} />
+              </label>
+              <label className="field">
+                <span>Email address</span>
+                <div className="read-only">{user?.email || '—'}</div>
+              </label>
+              <label className="field">
+                <span>Mobile number</span>
+                <input type="tel" maxLength={24} value={profile.phone || ''} onChange={e => setProfile((p: any) => ({ ...p, phone: e.target.value }))} />
+              </label>
+            </div>
+          </section>
+
+          {/* Group 2: Academic Profile */}
+          {hasStudent && (
+            <section className="profile-section p-4 rounded-[14px] bg-[#0A0A0A] border border-[#292D28]">
+              <div className="eyebrow">02 / ACADEMIC PROFILE &amp; PICKUP</div>
+              <div className="form-grid mt-2">
+                {field('Date of birth (optional)', 'date_of_birth', 'date')}
+                <label className="field">
+                  <span>Gender (optional)</span>
+                  <select value={details.gender || ''} onChange={e => setDetail('gender', e.target.value)}>
+                    <option value="">Prefer not to say</option>
+                    <option>Woman</option>
+                    <option>Man</option>
+                    <option>Non-binary</option>
+                    <option>Self describe</option>
+                  </select>
+                </label>
+                {field('College & campus', 'institution_name')}
+                <label className="field">
+                  <span>Course</span>
+                  <select value={details.student_course || ''} onChange={e => setDetails((d: any) => ({ ...d, student_course: e.target.value, student_branch: e.target.value === 'B.Tech' ? d.student_branch : '' }))}>
+                    <option value="">Select course</option>
+                    <option>B.Pharm</option>
+                    <option>D.Pharm</option>
+                    <option>B.Tech</option>
+                  </select>
+                </label>
+                {details.student_course === 'B.Tech' && field('Branch / department', 'student_branch')}
+                {field('Current year / semester', 'study_term')}
+                {field('PRN / roll number (optional)', 'prn')}
+                {field('Campus name', 'campus_name')}
+                {field('Hostel / building', 'hostel_building')}
+                {field('Pickup location', 'pickup_location')}
+                {field('Saved delivery addresses (one per line)', 'saved_addresses', 'textarea', 'Private to your account; maximum 10 addresses.')}
+                {field('City', 'city')}
+              </div>
+            </section>
+          )}
+
+          {hasWriter && (
+            <section className="profile-section p-4 rounded-[14px] bg-[#0A0A0A] border border-[#292D28]">
+              <div className="eyebrow">MARKETPLACE / WRITER WORK PROFILE</div>
+              <div className="profile-readonly-grid">
+                <ProfileValue label="Application / approval" value={writerApplication?.status || 'Approved role'} />
+                <ProfileValue label="College" value={writerApplication?.college_name} />
+                <ProfileValue label="Course / year" value={[writerApplication?.course, writerApplication?.current_year, writerApplication?.semester].filter(Boolean).join(' · ')} />
+                <ProfileValue label="Branch / department" value={writerApplication?.department} />
+                <ProfileValue label="Subjects" value={writerApplication?.subject_names?.join(', ')} />
+                <ProfileValue label="Languages" value={writerApplication?.languages} />
+                <ProfileValue label="Experience" value={writerApplication?.writing_experience} />
+                <ProfileValue label="Pages per week" value={writerApplication?.weekly_page_capacity} />
+                <ProfileValue label="Availability" value={writerApplication?.availability} />
+              </div>
+              <div className="form-grid profile-extra mt-3">
+                {field('Handwriting type', 'writer_handwriting_type')}
+                <label className="field">
+                  <span>Preferred work categories</span>
+                  <input maxLength={300} value={details.writer_preferred_categories || ''} onChange={e => setDetail('writer_preferred_categories', e.target.value)} placeholder="e.g. theory, practical journals" />
+                </label>
+                <label className="field profile-check">
+                  <input type="checkbox" checked={Boolean(details.writer_accepts_rush)} onChange={e => setDetail('writer_accepts_rush', e.target.checked)} /> Accept rush orders
+                </label>
+                <label className="field profile-check">
+                  <input type="checkbox" checked={Boolean(details.writer_diagram_capability)} onChange={e => setDetail('writer_diagram_capability', e.target.checked)} /> Can draw diagrams / practical work
+                </label>
+              </div>
+              <Link className="text-link mt-2 inline-flex" to="/app/writer">Open writer dashboard <ArrowUpRight size={16} /></Link>
+            </section>
+          )}
+
+          {hasRunner && (
+            <section className="profile-section p-4 rounded-[14px] bg-[#0A0A0A] border border-[#292D28]">
+              <div className="eyebrow">MARKETPLACE / RUNNER DELIVERY PROFILE</div>
+              <div className="profile-readonly-grid">
+                <ProfileValue label="Approval status" value={runnerApplication?.status || 'Approved role'} />
+                <ProfileValue label="Operational status" value={runnerApplication?.operational_status || 'pending'} />
+                <ProfileValue label="College / organisation" value={runnerApplication?.college_name} />
+                <ProfileValue label="Service areas" value={runnerApplication?.coverage_areas} />
+                <ProfileValue label="Arrangement" value={runnerApplication?.partner_type} />
+              </div>
+              <div className="form-grid profile-extra mt-3">
+                {field('City', 'city')}
+                <label className="field">
+                  <span>Transport mode</span>
+                  <select value={details.transport_mode || ''} onChange={e => setDetail('transport_mode', e.target.value)}>
+                    <option value="">Choose mode</option>
+                    <option>Own vehicle</option>
+                    <option>Walking</option>
+                    <option>Other</option>
+                  </select>
+                </label>
+                {details.transport_mode === 'Own vehicle' && field('Vehicle type', 'vehicle_type')}
+                {field('Availability schedule', 'availability_schedule')}
+                {field('Emergency contact (optional)', 'emergency_contact', 'tel')}
+              </div>
+              <Link className="text-link mt-2 inline-flex" to="/app/runner">Open runner dashboard <ArrowUpRight size={16} /></Link>
+            </section>
+          )}
+
+          {isAdmin && (
+            <section className="profile-section p-4 rounded-[14px] bg-[#0A0A0A] border border-[#292D28]">
+              <div className="eyebrow">ADMIN / ACCOUNT SECURITY</div>
+              <div className="profile-readonly-grid">
+                <ProfileValue label="Official email" value={user?.email} />
+                <ProfileValue label="Permission source" value="Database role assignment" />
+                <ProfileValue label="Last sign-in" value={user?.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString() : 'Not available'} />
+                <ProfileValue label="Email verification" value={user?.email_confirmed_at ? 'Verified' : 'Not verified'} />
+              </div>
+              <p className="fine-print mt-2"><ShieldCheck size={16} /> Roles are read from the secured database role table. Profile fields and user metadata never grant admin access.</p>
+              <Link className="button button-small mt-2" to="/admin">Open admin console <ArrowUpRight size={16} /></Link>
+            </section>
+          )}
+
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <button className="button" disabled={busy}>{busy ? 'Saving…' : 'Save profile'} <ArrowUpRight size={16} /></button>
+            <button
+              type="button"
+              disabled={signingOut}
+              onClick={() => setShowLogoutConfirm(true)}
+              className="min-h-[44px] px-4 rounded-[10px] bg-[#3B1214] border border-[#DC2626]/40 text-[#FCA5A5] text-[13px] font-semibold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <LogOut size={16} /> {signingOut ? 'Logging out…' : 'Log out'}
+            </button>
+          </div>
+          {message && <div className="inline-message" role="status">{message}</div>}
+          {logoutError && <div className="logout-error" role="alert">{logoutError}</div>}
+        </form>
+
+        {/* RIGHT 5 COLUMNS: Preferences, Notifications, Marketplace Spaces, Support & App Info */}
+        <div className="xl:col-span-5 flex flex-col gap-5 min-w-0">
+          <section className="dashboard-list flex flex-col gap-3">
+            <div>
+              <div className="eyebrow">03 / NOTIFICATIONS, APPEARANCE &amp; SUPPORT</div>
+              <h2>Preferences &amp; Support</h2>
+            </div>
+
+            <div className="flex flex-col gap-2.5 text-[13px]">
+              <div className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] flex items-center justify-between gap-2">
+                <span className="text-[#F5F5F0] font-medium">Push &amp; Email Alerts</span>
+                <span className="text-[#86EFAC] font-semibold">
+                  {user?.email_confirmed_at ? 'Enabled' : 'Pending email verification'}
+                </span>
+              </div>
+              <div className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] flex items-center justify-between gap-2">
+                <span className="text-[#F5F5F0] font-medium">Campus Support</span>
+                <a href="mailto:support@echoscribe.shop" className="font-mono-code text-[12px] text-[#B6F20D] no-underline hover:underline">
+                  support@echoscribe.shop
+                </a>
+              </div>
+              <div className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] flex items-center justify-between gap-2">
+                <span className="text-[#F5F5F0] font-medium">Checkout &amp; Billing</span>
+                <Link to="/app/orders" className="text-[#B6F20D] font-semibold no-underline hover:underline inline-flex items-center gap-1">
+                  Cashfree Receipts <ReceiptText size={14} />
+                </Link>
+              </div>
+            </div>
+
+            <div className="pt-2">
+              <ThemeSelector />
+            </div>
+          </section>
+
+          <section className="dashboard-list flex flex-col gap-3">
+            <div>
+              <div className="eyebrow">04 / MARKETPLACE PORTALS</div>
+              <h2>Your ECHO spaces</h2>
+            </div>
+            <div className="flex flex-col gap-2">
+              {hasStudent && (
+                <Link to="/app/orders" className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] hover:border-[#B6F20D] flex items-center justify-between gap-3 no-underline">
+                  <span className="flex items-center gap-3"><BookOpen size={18} className="text-[#B6F20D]" /><span><b className="text-[14px] text-[#F5F5F0] block">My Orders &amp; Manuals</b><small className="text-[12px] text-[#92978F]">Active requests, quotes &amp; receipts</small></span></span>
+                  <ArrowUpRight size={16} className="text-[#92978F]" />
+                </Link>
+              )}
+              <Link to="/app/explore" className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] hover:border-[#B6F20D] flex items-center justify-between gap-3 no-underline">
+                <span className="flex items-center gap-3"><BookOpen size={18} className="text-[#B6F20D]" /><span><b className="text-[14px] text-[#F5F5F0] block">Explore Manuals</b><small className="text-[12px] text-[#92978F]">Browse courses &amp; subjects</small></span></span>
+                <ArrowUpRight size={16} className="text-[#92978F]" />
+              </Link>
+              {hasWriter && (
+                <Link to="/app/writer" className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] hover:border-[#B6F20D] flex items-center justify-between gap-3 no-underline">
+                  <span className="flex items-center gap-3"><UserRound size={18} className="text-[#B6F20D]" /><span><b className="text-[14px] text-[#F5F5F0] block">Manual Writer</b><small className="text-[12px] text-[#92978F]">Offers, assignments &amp; payouts</small></span></span>
+                  <ArrowUpRight size={16} className="text-[#92978F]" />
+                </Link>
+              )}
+              {hasRunner && (
+                <Link to="/app/runner" className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] hover:border-[#B6F20D] flex items-center justify-between gap-3 no-underline">
+                  <span className="flex items-center gap-3"><Truck size={18} className="text-[#B6F20D]" /><span><b className="text-[14px] text-[#F5F5F0] block">ECHO Runner</b><small className="text-[12px] text-[#92978F]">Campus pickups &amp; handovers</small></span></span>
+                  <ArrowUpRight size={16} className="text-[#92978F]" />
+                </Link>
+              )}
+              {isAdmin && (
+                <Link to="/admin" className="p-3.5 rounded-[12px] bg-[#263500] border border-[#B6F20D]/40 flex items-center justify-between gap-3 no-underline">
+                  <span className="flex items-center gap-3"><ShieldCheck size={18} className="text-[#B6F20D]" /><span><b className="text-[14px] text-[#F5F5F0] block">Admin Console</b><small className="text-[12px] text-[#D7FF81]">Approvals, orders &amp; payouts</small></span></span>
+                  <ArrowUpRight size={16} className="text-[#D7FF81]" />
+                </Link>
+              )}
+            </div>
+          </section>
+
+          <section className="dashboard-list flex flex-col gap-4">
+            <div>
+              <div className="eyebrow">05 / APP VERSION &amp; PRIVACY</div>
+              <h2>About App</h2>
+            </div>
+            <div className="profile-readonly-grid">
+              <ProfileValue label="INSTALLED VERSION" value="v1.0.1 (build 2)" />
+              <ProfileValue label="Distribution channel" value="Direct verified APK" />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                className="subtle-button"
+                type="button"
+                disabled={checkingUpdates}
+                onClick={async () => {
+                  setCheckingUpdates(true);
+                  try {
+                    await requestManualAndroidUpdateCheck();
+                  } finally {
+                    setCheckingUpdates(false);
+                  }
+                }}
+              >
+                {checkingUpdates ? 'Checking for updates…' : 'Check for updates'}
+              </button>
+              <Link to="/terms" className="subtle-button">Terms &amp; Conditions</Link>
+              <Link to="/privacy" className="subtle-button">Privacy Policy</Link>
+              <button
+                className="subtle-button text-[#FCA5A5] border-[#7F1D1D]"
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  if (!supabase) return;
+                  if (!window.confirm('Request account deletion? Your active worker availability will be disabled and your profile closure logged. Active orders must be completed first.')) return;
+                  const reason = window.prompt('Optional reason for closing your account:') ?? '';
+                  setBusy(true);
+                  const { error } = await supabase.rpc('request_account_deletion', { p_reason: reason.trim() || null });
+                  setBusy(false);
+                  setMessage(error ? error.message : 'Account deletion request submitted. Our support team will finalize account removal while preserving required ledger records.');
+                }}
+              >
+                Request account deletion
+              </button>
+            </div>
+          </section>
         </div>
-        <UserRound />
       </div>
 
-      <form className="form-card profile-form" onSubmit={save} noValidate>
-        <div className="profile-card-head p-4 rounded-lg bg-[var(--surface)] border border-[var(--border)] mb-6 flex flex-wrap items-center gap-4">
-          <div className="profile-avatar w-16 h-16 rounded-full bg-[var(--lime)] text-[var(--lime-ink)] font-bold text-xl flex items-center justify-center border border-[var(--border)] overflow-hidden shrink-0">
-            {photoUrl ? <img src={photoUrl} alt="Your private profile" className="w-full h-full object-cover" /> : user?.email?.substring(0, 2).toUpperCase() || 'ST'}
-          </div>
-          <div className="flex-1 min-w-[180px]">
-            <h3 className="font-title text-title-lg text-[var(--text)]">{profile.full_name || user?.user_metadata?.full_name || 'Student'}</h3>
-            <p className="font-body text-body-md text-[var(--muted)]">{user?.email}</p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <label className="subtle-button profile-photo-pick inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-[var(--surface-alt)] border border-[var(--border)] font-label text-label-sm cursor-pointer">
-              <Camera size={16} /> Add photo
-              <input type="file" className="hidden" accept="image/jpeg,image/png,image/webp" onChange={async e => {
-                const nativeRes = await pickProfilePhotoFromNativeAndroid();
-                if (nativeRes && nativeRes.status === 'picked') { setPhotoFile(nativeRes.file); return; }
-                setPhotoFile(e.target.files?.[0] || null);
-              }} />
-            </label>
-            <StatusBadge label={roleName.toUpperCase()} variant="info" />
-          </div>
-        </div>
-
-        <section className="profile-section">
-          <div className="eyebrow">ACCOUNT / SIGNED IN</div>
-          <div className="form-grid">
-            <label className="field">
-              <span>Full name</span>
-              <input required maxLength={120} value={profile.full_name || String(user?.user_metadata?.full_name || '')} onChange={e => setProfile((p: any) => ({ ...p, full_name: e.target.value }))} />
-            </label>
-            <label className="field">
-              <span>Email address</span>
-              <div className="read-only">{user?.email || '—'}</div>
-            </label>
-            <label className="field">
-              <span>Mobile number</span>
-              <input type="tel" maxLength={24} value={profile.phone || ''} onChange={e => setProfile((p: any) => ({ ...p, phone: e.target.value }))} />
-            </label>
-          </div>
-        </section>
-
-        {hasStudent && (
-          <section className="profile-section">
-            <div className="eyebrow">STUDENT / ACADEMICS &amp; PICKUP</div>
-            <div className="form-grid">
-              {field('Date of birth (optional)', 'date_of_birth', 'date')}
-              <label className="field">
-                <span>Gender (optional)</span>
-                <select value={details.gender || ''} onChange={e => setDetail('gender', e.target.value)}>
-                  <option value="">Prefer not to say</option>
-                  <option>Woman</option>
-                  <option>Man</option>
-                  <option>Non-binary</option>
-                  <option>Self describe</option>
-                </select>
-              </label>
-              {field('College / institution', 'institution_name')}
-              <label className="field">
-                <span>Course</span>
-                <select value={details.student_course || ''} onChange={e => setDetails((d: any) => ({ ...d, student_course: e.target.value, student_branch: e.target.value === 'B.Tech' ? d.student_branch : '' }))}>
-                  <option value="">Select course</option>
-                  <option>B.Pharm</option>
-                  <option>D.Pharm</option>
-                  <option>B.Tech</option>
-                </select>
-              </label>
-              {details.student_course === 'B.Tech' && field('Branch / department', 'student_branch')}
-              {field('Current year / semester', 'study_term')}
-              {field('PRN / roll number (optional)', 'prn')}
-              {field('Campus name', 'campus_name')}
-              {field('Hostel / building', 'hostel_building')}
-              {field('Pickup location', 'pickup_location')}
-              {field('Saved delivery addresses (one per line)', 'saved_addresses', 'textarea', 'Private to your account; maximum 10 addresses.')}
-              {field('City', 'city')}
-            </div>
-          </section>
-        )}
-
-        {hasWriter && (
-          <section className="profile-section">
-            <div className="eyebrow">MANUAL WRITER / WORK PROFILE</div>
-            <div className="profile-readonly-grid">
-              <ProfileValue label="Application / approval" value={writerApplication?.status || 'Approved role'} />
-              <ProfileValue label="College" value={writerApplication?.college_name} />
-              <ProfileValue label="Course / year" value={[writerApplication?.course, writerApplication?.current_year, writerApplication?.semester].filter(Boolean).join(' · ')} />
-              <ProfileValue label="Branch / department" value={writerApplication?.department} />
-              <ProfileValue label="Subjects" value={writerApplication?.subject_names?.join(', ')} />
-              <ProfileValue label="Languages" value={writerApplication?.languages} />
-              <ProfileValue label="Experience" value={writerApplication?.writing_experience} />
-              <ProfileValue label="Pages per week" value={writerApplication?.weekly_page_capacity} />
-              <ProfileValue label="Availability" value={writerApplication?.availability} />
-            </div>
-            <div className="form-grid profile-extra">
-              {field('Handwriting type', 'writer_handwriting_type')}
-              <label className="field">
-                <span>Preferred work categories</span>
-                <input maxLength={300} value={details.writer_preferred_categories || ''} onChange={e => setDetail('writer_preferred_categories', e.target.value)} placeholder="e.g. theory, practical journals" />
-              </label>
-              <label className="field profile-check">
-                <input type="checkbox" checked={Boolean(details.writer_accepts_rush)} onChange={e => setDetail('writer_accepts_rush', e.target.checked)} /> Accept rush orders
-              </label>
-              <label className="field profile-check">
-                <input type="checkbox" checked={Boolean(details.writer_diagram_capability)} onChange={e => setDetail('writer_diagram_capability', e.target.checked)} /> Can draw diagrams / practical work
-              </label>
-            </div>
-            <Link className="text-link" to="/app/writer">Open writer dashboard <ArrowUpRight size={16} /></Link>
-          </section>
-        )}
-
-        {hasRunner && (
-          <section className="profile-section">
-            <div className="eyebrow">ECHO RUNNER / DELIVERY PROFILE</div>
-            <div className="profile-readonly-grid">
-              <ProfileValue label="Approval status" value={runnerApplication?.status || 'Approved role'} />
-              <ProfileValue label="Operational status" value={runnerApplication?.operational_status || 'pending'} />
-              <ProfileValue label="College / organisation" value={runnerApplication?.college_name} />
-              <ProfileValue label="Service areas" value={runnerApplication?.coverage_areas} />
-              <ProfileValue label="Arrangement" value={runnerApplication?.partner_type} />
-            </div>
-            <div className="form-grid profile-extra">
-              {field('City', 'city')}
-              <label className="field">
-                <span>Transport mode</span>
-                <select value={details.transport_mode || ''} onChange={e => setDetail('transport_mode', e.target.value)}>
-                  <option value="">Choose mode</option>
-                  <option>Own vehicle</option>
-                  <option>Walking</option>
-                  <option>Other</option>
-                </select>
-              </label>
-              {details.transport_mode === 'Own vehicle' && field('Vehicle type', 'vehicle_type')}
-              {field('Availability schedule', 'availability_schedule')}
-              {field('Emergency contact (optional)', 'emergency_contact', 'tel')}
-            </div>
-            <Link className="text-link" to="/app/runner">Open runner dashboard <ArrowUpRight size={16} /></Link>
-          </section>
-        )}
-
-        {isAdmin && (
-          <section className="profile-section">
-            <div className="eyebrow">ADMIN / ACCOUNT SECURITY</div>
-            <div className="profile-readonly-grid">
-              <ProfileValue label="Official email" value={user?.email} />
-              <ProfileValue label="Permission source" value="Database role assignment" />
-              <ProfileValue label="Last sign-in" value={user?.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString() : 'Not available'} />
-              <ProfileValue label="Email verification" value={user?.email_confirmed_at ? 'Verified' : 'Not verified'} />
-            </div>
-            <p className="fine-print"><ShieldCheck size={16} /> Roles are read from the secured database role table. Profile fields and user metadata never grant admin access.</p>
-            <Link className="button button-small" to="/admin">Open admin console <ArrowUpRight size={16} /></Link>
-          </section>
-        )}
-
-        <div className="profile-actions">
-          <button className="button" disabled={busy}>{busy ? 'Saving…' : 'Save profile'} <ArrowUpRight /></button>
-          <button className="subtle-button profile-logout" type="button" disabled={signingOut} onClick={() => void handleSignOut()}>
-            <LogOut size={18} />{signingOut ? 'Logging out…' : 'Log out'}
-          </button>
-          <button
-            className="subtle-button"
-            type="button"
-            disabled={busy}
-            onClick={async () => {
-              if (!supabase) return;
-              if (!window.confirm('Request account deletion? Your active worker availability will be disabled and your profile closure logged. Active orders must be completed first.')) return;
-              const reason = window.prompt('Optional reason for closing your account:') ?? '';
-              setBusy(true);
-              const { error } = await supabase.rpc('request_account_deletion', { p_reason: reason.trim() || null });
-              setBusy(false);
-              setMessage(error ? error.message : 'Account deletion request submitted. Our support team will finalize account removal while preserving required ledger records.');
-            }}
+      {/* Logout Confirmation Dialog */}
+      {showLogoutConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-black/75"
+            aria-hidden="true"
+            onClick={() => !signingOut && setShowLogoutConfirm(false)}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="logout-confirm-title"
+            className="relative z-10 w-full max-w-[380px] rounded-[20px] bg-[#171817] border border-[#343834] p-6 flex flex-col gap-4"
           >
-            Request account deletion
-          </button>
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#B6F20D]">
+                SESSION SECURITY
+              </span>
+              <h2 id="logout-confirm-title" className="font-headline text-[20px] font-bold text-[#F5F5F0] m-0 mt-1">
+                Log out of ECHO SCRIBE?
+              </h2>
+              <p className="text-[13px] text-[#92978F] m-0 mt-1.5">
+                You will be signed out of this device and returned to the public home screen. Your orders and saved profile stay intact.
+              </p>
+            </div>
+            <div className="flex gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={signingOut}
+                onClick={() => setShowLogoutConfirm(false)}
+                className="subtle-button flex-1"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={signingOut}
+                onClick={() => void handleSignOut()}
+                className="min-h-[44px] flex-1 rounded-[10px] bg-[#DC2626] text-white font-semibold text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <LogOut size={15} /> {signingOut ? 'Logging out…' : 'Confirm Log Out'}
+              </button>
+            </div>
+          </div>
         </div>
-        {message && <div className="inline-message" role="status">{message}</div>}
-        {logoutError && <div className="logout-error" role="alert">{logoutError}</div>}
-      </form>
-
-      <section className="dashboard-list profile-shortcuts">
-        <h2>About App</h2>
-        <div className="profile-readonly-grid">
-          <ProfileValue label="INSTALLED VERSION" value="v1.0.1 (build 2)" />
-          <ProfileValue label="Distribution channel" value="Direct verified APK" />
-        </div>
-        <button className="subtle-button" type="button" onClick={() => void requestManualAndroidUpdateCheck()}>
-          Checking for updates… Check for updates
-        </button>
-
-        <ThemeSelector />
-
-        <h2>Your ECHO spaces</h2>
-        <div className="profile-role-links">
-          {hasStudent && <Link to="/app/orders"><BookOpen /><span><b>Student / customer</b><small>My orders, active requests and order history</small></span><ArrowUpRight /></Link>}
-          {hasWriter && <Link to="/app/writer"><UserRound /><span><b>Manual writer</b><small>Offers, assignments, work status and earnings</small></span><ArrowUpRight /></Link>}
-          {hasRunner && <Link to="/app/runner"><Truck /><span><b>ECHO runner</b><small>Assigned handovers and delivery tasks</small></span><ArrowUpRight /></Link>}
-          {isAdmin && <Link to="/admin"><ShieldCheck /><span><b>Admin</b><small>Applications, orders, catalogue and platform operations</small></span><ArrowUpRight /></Link>}
-        </div>
-        <p>Only account data available in the connected system is shown. Worker payout history is available in Writer and Runner dashboards. Customer payments use verified Razorpay checkout when server credentials are configured.</p>
-      </section>
-    </div>
+      )}
+    </StudentConsoleShell>
   );
 }
 
@@ -3534,8 +3790,15 @@ function ProfileValue({ label, value }: { label: string; value: any }) {
 
 export function CustomerOrders() {
   const { user } = useAuth();
+  const nav = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const verifiedReturnRef = useRef<string | null>(null);
   const [orders, setOrders] = useState<any[]>([]);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'needs_action' | 'in_progress' | 'ready' | 'delivered' | 'cancelled'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'completed' | 'cancelled'>('all');
+  const [activeTabView, setActiveTabView] = useState<'orders' | 'receipts'>('orders');
+  const [trackedOrderId, setTrackedOrderId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [signingOut, setSigningOut] = useState(false);
   const [payments, setPayments] = useState<Record<string, any[]>>({});
   const [codCollections, setCodCollections] = useState<Record<string, any[]>>({});
   const [writerQuotes, setWriterQuotes] = useState<Record<string, any[]>>({});
@@ -3543,6 +3806,7 @@ export function CustomerOrders() {
   const [runnerAssignments, setRunnerAssignments] = useState<Record<string, any[]>>({});
   const [orderEvents, setOrderEvents] = useState<Record<string, any[]>>({});
   const [handoversByOrder, setHandoversByOrder] = useState<Record<string, string[]>>({});
+  const [handoverTimesByOrder, setHandoverTimesByOrder] = useState<Record<string, Record<string, string>>>({});
   const [orderFiles, setOrderFiles] = useState<Record<string, any[]>>({});
   const [selectedWriterConfirmation, setSelectedWriterConfirmation] = useState<{ orderId: string; writerName: string; totalPaise: number } | null>(null);
   const [quoteLoading, setQuoteLoading] = useState<string | null>(null);
@@ -3578,18 +3842,19 @@ export function CustomerOrders() {
       setRunnerAssignments({});
       setOrderEvents({});
       setHandoversByOrder({});
+      setHandoverTimesByOrder({});
       setOrderFiles({});
       setLoading(false);
       return;
     }
 
     const [p, c, a, rt, ev, ho, ofiles] = await Promise.all([
-      supabase.from('payments').select('id,order_id,payment_type,amount_paise,currency,status,payment_method,receipt,razorpay_payment_id,captured_at,created_at').in('order_id', ids).order('created_at', { ascending: false }),
+      supabase.from('payments').select('*').in('order_id', ids).order('created_at', { ascending: false }),
       supabase.from('cod_collections').select('id,order_id,amount_paise,method,collected_at').in('order_id', ids),
       supabase.from('order_assignments').select('order_id,writer_id,assigned_at').in('order_id', ids),
       supabase.from('runner_tasks').select('id,order_id,runner_id,stage,status,assigned_at,completed_at').in('order_id', ids),
       supabase.from('marketplace_order_events').select('id,order_id,event_type,event_details,created_at').in('order_id', ids).order('created_at', { ascending: false }),
-      supabase.from('handover_events').select('order_id,stage').in('order_id', ids),
+      supabase.from('handover_events').select('order_id,stage,verified_at').in('order_id', ids),
       supabase.from('order_files').select('id,order_id,object_path,original_name,mime_type,byte_size').in('order_id', ids),
     ]);
 
@@ -3599,6 +3864,18 @@ export function CustomerOrders() {
     setRunnerAssignments((rt.data ?? []).reduce((acc: any, x: any) => ({ ...acc, [x.order_id]: [...(acc[x.order_id] ?? []), x] }), {}));
     setOrderEvents((ev.data ?? []).reduce((acc: any, x: any) => ({ ...acc, [x.order_id]: [...(acc[x.order_id] ?? []), x] }), {}));
     setHandoversByOrder((ho.data ?? []).reduce((acc: any, x: any) => ({ ...acc, [x.order_id]: [...(acc[x.order_id] ?? []), x.stage] }), {}));
+    setHandoverTimesByOrder(
+      (ho.data ?? []).reduce((acc: any, x: any) => {
+        if (!x.verified_at) return acc;
+        return {
+          ...acc,
+          [x.order_id]: {
+            ...(acc[x.order_id] ?? {}),
+            [x.stage]: x.verified_at,
+          },
+        };
+      }, {}),
+    );
     setOrderFiles((ofiles.data ?? []).reduce((acc: any, x: any) => ({ ...acc, [x.order_id]: [...(acc[x.order_id] ?? []), x] }), {}));
 
     const quoteRows = await Promise.all(
@@ -3631,6 +3908,36 @@ export function CustomerOrders() {
       void client.removeChannel(channel);
     };
   }, [load, user?.id]);
+
+  useEffect(() => {
+    const cfOrderId = searchParams.get('cf_order') || '';
+    const cfPaymentId = searchParams.get('payment_id') || '';
+    if (!supabase || !user?.id || !cfPaymentId || !/^[0-9a-f-]{36}$/i.test(cfPaymentId)) return;
+    const key = `${cfPaymentId}:${cfOrderId}`;
+    if (verifiedReturnRef.current === key) return;
+    verifiedReturnRef.current = key;
+
+    const verifyReturn = async () => {
+      setMessage('Verifying Cashfree payment return…');
+      const result = await supabase!.functions.invoke('verify-cashfree-payment', {
+        body: {
+          payment_id: cfPaymentId,
+          ...(cfOrderId ? { cashfree_order_id: cfOrderId } : {}),
+        },
+      });
+      if (result.error) {
+        setMessage('Payment verification is pending. Refresh payment history before retrying.');
+      } else {
+        setMessage(result.data?.message || 'Payment status updated.');
+      }
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete('cf_order');
+      nextParams.delete('payment_id');
+      setSearchParams(nextParams, { replace: true });
+      void load();
+    };
+    void verifyReturn();
+  }, [load, searchParams, setSearchParams, user?.id]);
 
   const confirm = async (id: string) => {
     if (!supabase) return;
@@ -3670,49 +3977,83 @@ export function CustomerOrders() {
 
   const money = formatMoneyInr;
 
-  // Calculate filter counts based on actual order status
+  const handleCustomerSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOut(nav);
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
+  // Calculate filter counts based on actual order status (All / Active / Completed / Cancelled)
   const filterCounts = useMemo(() => {
     return {
       all: orders.length,
-      needs_action: orders.filter(o => ['submitted', 'quoted', 'quote_confirmed'].includes(o.status)).length,
-      in_progress: orders.filter(o => ['matching', 'assigned', 'in_progress', 'out_for_delivery'].includes(o.status)).length,
-      ready: orders.filter(o => o.status === 'ready_for_collection').length,
-      delivered: orders.filter(o => o.status === 'completed').length,
+      active: orders.filter(o => !['completed', 'cancelled', 'expired'].includes(o.status)).length,
+      completed: orders.filter(o => o.status === 'completed').length,
       cancelled: orders.filter(o => ['cancelled', 'expired'].includes(o.status)).length,
     };
   }, [orders]);
 
   const filteredOrders = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return orders.filter(o => {
-      if (statusFilter === 'needs_action') return ['submitted', 'quoted', 'quote_confirmed'].includes(o.status);
-      if (statusFilter === 'in_progress') return ['matching', 'assigned', 'in_progress', 'out_for_delivery'].includes(o.status);
-      if (statusFilter === 'ready') return o.status === 'ready_for_collection';
-      if (statusFilter === 'delivered') return o.status === 'completed';
-      if (statusFilter === 'cancelled') return ['cancelled', 'expired'].includes(o.status);
-      return true;
+      if (statusFilter === 'active' && ['completed', 'cancelled', 'expired'].includes(o.status)) return false;
+      if (statusFilter === 'completed' && o.status !== 'completed') return false;
+      if (statusFilter === 'cancelled' && !['cancelled', 'expired'].includes(o.status)) return false;
+      if (!q) return true;
+      return (
+        String(o.id || '').toLowerCase().includes(q)
+        || String(o.status || '').toLowerCase().includes(q)
+        || String(o.pickup_location || '').toLowerCase().includes(q)
+      );
     });
-  }, [orders, statusFilter]);
+  }, [orders, statusFilter, searchQuery]);
+
+  const allOrderReceipts = useMemo(() => {
+    const items: Array<{ order: any; payment: any; total: number; paid: number; due: number }> = [];
+    for (const o of orders) {
+      const orderPayments = payments[o.id] ?? [];
+      const captured = orderPayments.filter(p => p.status === 'captured').reduce((sum, p) => sum + Number(p.amount_paise), 0);
+      const codPaid = (codCollections[o.id] ?? []).reduce((sum, p) => sum + Number(p.amount_paise), 0);
+      const total = Number(o.total_amount_paise ?? Math.round(Number(o.final_quote || 0) * 100));
+      const due = Math.max(total - captured - codPaid, 0);
+      for (const p of orderPayments) {
+        items.push({ order: o, payment: p, total, paid: captured + codPaid, due });
+      }
+    }
+    return items;
+  }, [orders, payments, codCollections]);
+
+  const trackedOrder = trackedOrderId ? orders.find(o => o.id === trackedOrderId) : null;
 
   return (
-    <div className="section-wrap dashboard-wrap">
-      <div className="eyebrow">CUSTOMER / REQUESTS &amp; PAYMENTS</div>
-      <div className="dash-heading">
-        <div>
-          <h1>My<br /><span>Orders.</span></h1>
-          <p>Review quotes, pay securely online or via approved COD, and track verified handovers.</p>
-          <div className="flex items-center gap-2 mt-3">
-            <Link className="button button-small" to="/app/orders/new">New request <ArrowUpRight /></Link>
-            <button className="subtle-button" type="button" onClick={() => void load()}>
-              <RefreshCw size={15} className={loading ? 'animate-spin text-[var(--lime)]' : ''} /> {loading ? 'Refreshing…' : 'Refresh'}
-            </button>
-          </div>
+    <StudentConsoleShell
+      title="My Orders & Payments"
+      subtitle="Review writer quotes, pay via Cashfree, and track 7-stage campus delivery"
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+      searchPlaceholder="Search order ID, status, pickup spot…"
+      onSignOut={() => void handleCustomerSignOut()}
+      signingOut={signingOut}
+      headerAction={
+        <div className="flex items-center gap-2">
+          <button className="subtle-button" type="button" onClick={() => void load()}>
+            <RefreshCw size={15} className={loading ? 'animate-spin text-[#B6F20D]' : ''} />
+            <span className="hidden sm:inline">{loading ? 'Refreshing…' : 'Refresh'}</span>
+          </button>
+          <Link className="button button-small" to="/app/orders/new">
+            New order <ArrowUpRight size={15} />
+          </Link>
         </div>
-        <BookOpen />
-      </div>
-
+      }
+    >
       {loadError && (
-        <div className="inline-message inline-message-error" role="alert">
-          {loadError} <button className="subtle-button" type="button" onClick={() => void load()}>Retry</button>
+        <div className="inline-message inline-message-error flex items-center justify-between gap-2" role="alert">
+          <span>{loadError}</span>
+          <button className="subtle-button" type="button" onClick={() => void load()}>Retry</button>
         </div>
       )}
 
@@ -3720,81 +4061,244 @@ export function CustomerOrders() {
         <section className="dashboard-list confirmation-summary" role="status">
           <div className="eyebrow">STUDENT / WRITER SELECTED</div>
           <h2>Writer confirmed</h2>
-          <p><b>Order reference ID:</b> <code>{selectedWriterConfirmation.orderId}</code></p>
+          <p><b>Order reference ID:</b> <code className="font-mono-code text-[#B6F20D]">{selectedWriterConfirmation.orderId}</code></p>
           <p><b>Confirmed writer:</b> {selectedWriterConfirmation.writerName}</p>
-          <p><b>Next action:</b> Complete your advance or full payment below on the order card to trigger Runner pickup.</p>
+          <p><b>Next action:</b> Complete your advance or full Cashfree payment below on the order card to trigger Runner pickup.</p>
           <button className="subtle-button" type="button" onClick={() => setSelectedWriterConfirmation(null)}>Dismiss</button>
         </section>
       )}
 
-      {/* Stitch Status Filter Pills with Counts */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-6" role="tablist" aria-label="Filter orders">
-        {[
-          { id: 'all', label: `ALL (${filterCounts.all})` },
-          { id: 'needs_action', label: `NEEDS ACTION (${filterCounts.needs_action})` },
-          { id: 'in_progress', label: `IN PROGRESS (${filterCounts.in_progress})` },
-          { id: 'ready', label: `READY (${filterCounts.ready})` },
-          { id: 'delivered', label: `DELIVERED (${filterCounts.delivered})` },
-          { id: 'cancelled', label: `CANCELLED (${filterCounts.cancelled})` },
-        ].map(filter => (
-          <button
-            key={filter.id}
-            type="button"
-            role="tab"
-            aria-selected={statusFilter === filter.id}
-            onClick={() => setStatusFilter(filter.id as any)}
-            className={`px-3 py-1.5 rounded-full font-label text-label-sm whitespace-nowrap transition-colors duration-150 ${
-              statusFilter === filter.id
-                ? 'bg-[var(--lime)] text-[var(--lime-ink)] font-bold'
-                : 'bg-[var(--surface-alt)] text-[var(--muted)] hover:text-[var(--text)] border border-[var(--border)]'
-            }`}
-          >
-            {filter.label}
-          </button>
-        ))}
-      </div>
+      {trackedOrder ? (
+        (() => {
+          const orderPayments = payments[trackedOrder.id] ?? [];
+          const orderCod = codCollections[trackedOrder.id] ?? [];
+          const captured = orderPayments.filter(p => p.status === 'captured').reduce((sum, p) => sum + Number(p.amount_paise), 0);
+          const codPaid = orderCod.reduce((sum, p) => sum + Number(p.amount_paise), 0);
+          const total = Number(trackedOrder.total_amount_paise ?? Math.round(Number(trackedOrder.final_quote || 0) * 100));
+          const due = Math.max(total - captured - codPaid, 0);
+          const verified = handoversByOrder[trackedOrder.id] ?? [];
+          const hasWriter = Boolean(assignments[trackedOrder.id]);
+          const assignedRunner = (runnerAssignments[trackedOrder.id] ?? []).find(t => t.status !== 'cancelled');
+          const lifecycleLabel = formatOrderLifecycleLabel(trackedOrder, captured + codPaid, verified, hasWriter);
+          const eventTimes = (orderEvents[trackedOrder.id] ?? []).reduce((acc: Record<string, string>, ev: any) => {
+            if (!acc[ev.event_type] && ev.created_at) acc[ev.event_type] = ev.created_at;
+            return acc;
+          }, {});
+          const mergedTimestamps: Record<string, string> = {
+            ...eventTimes,
+            ...(handoverTimesByOrder[trackedOrder.id] ?? {}),
+          };
+          return (
+            <EchoOrderTrackingView
+              order={trackedOrder}
+              statusLabel={lifecycleLabel}
+              verifiedStages={verified}
+              stageTimestamps={mergedTimestamps}
+              payments={orderPayments}
+              codCollections={orderCod}
+              totalPaise={total}
+              paidPaise={captured + codPaid}
+              duePaise={due}
+              writerName={hasWriter ? 'Assigned Verified Writer' : 'Awaiting Writer'}
+              writerStatus={hasWriter ? 'Assigned' : 'Pending'}
+              runnerName={assignedRunner ? 'Assigned ECHO Runner' : 'Awaiting Dispatch'}
+              runnerStatus={assignedRunner ? assignedRunner.status.replaceAll('_', ' ') : 'Pending'}
+              onConfirmQuote={() => void confirm(trackedOrder.id)}
+              onPaymentResult={text => { setMessage(text); void load(); }}
+              onOpenReceipt={p =>
+                openPaymentReceipt(
+                  p,
+                  {
+                    full_name: user?.user_metadata?.full_name || user?.user_metadata?.name,
+                    email: user?.email,
+                    phone: user?.user_metadata?.phone,
+                  },
+                  {
+                    ...trackedOrder,
+                    total_amount_paise: total,
+                    paid_amount_paise: captured + codPaid,
+                    balance_paise: due,
+                  },
+                )
+              }
+              onBack={() => setTrackedOrderId(null)}
+            />
+          );
+        })()
+      ) : (
+        <>
+          {/* Orders vs Payment History & Receipts View Switch */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1" role="tablist" aria-label="View orders or receipts">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTabView === 'orders'}
+                onClick={() => setActiveTabView('orders')}
+                className={`min-h-[44px] px-4 rounded-[12px] text-[13px] font-semibold cursor-pointer whitespace-nowrap ${
+                  activeTabView === 'orders'
+                    ? 'bg-[#B6F20D] text-[#141F00]'
+                    : 'bg-[#171817] border border-[#343834] text-[#C8CDC4]'
+                }`}
+              >
+                My Orders ({orders.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTabView === 'receipts'}
+                onClick={() => setActiveTabView('receipts')}
+                className={`min-h-[44px] px-4 rounded-[12px] text-[13px] font-semibold cursor-pointer whitespace-nowrap ${
+                  activeTabView === 'receipts'
+                    ? 'bg-[#B6F20D] text-[#141F00]'
+                    : 'bg-[#171817] border border-[#343834] text-[#C8CDC4]'
+                }`}
+              >
+                Payment History &amp; Receipts ({allOrderReceipts.length})
+              </button>
+            </div>
+          </div>
 
-      <section className="dashboard-list">
-        {loading && orders.length === 0 ? (
-          <p className="font-body text-body-md text-[var(--muted)] p-4">Loading your orders…</p>
-        ) : filteredOrders.length ? (
-          filteredOrders.map(o => {
-            const orderPayments = payments[o.id] ?? [];
-            const captured = orderPayments.filter(p => p.status === 'captured').reduce((sum, p) => sum + Number(p.amount_paise), 0);
-            const codPaid = (codCollections[o.id] ?? []).reduce((sum, p) => sum + Number(p.amount_paise), 0);
-            const total = Number(o.total_amount_paise ?? Math.round(Number(o.final_quote || 0) * 100));
-            const due = Math.max(total - captured - codPaid, 0);
-            const verified = handoversByOrder[o.id] ?? [];
-            const hasWriter = Boolean(assignments[o.id]);
-            const assignedRunner = (runnerAssignments[o.id] ?? []).find(t => t.status !== 'cancelled');
-            const timelineEvents = orderEvents[o.id] ?? [];
-            const lifecycleLabel = formatOrderLifecycleLabel(o, captured + codPaid, verified, hasWriter);
-
-            return (
-              <SurfaceCard key={o.id} className="mb-4">
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
-                    <div>
-                      <span className="font-mono text-mono-md text-[var(--text)] block">Order {o.id.slice(0, 8)}</span>
-                      <small className="font-body text-body-md text-[var(--muted)]">
-                        {o.page_count ? `${o.page_count} pages` : 'Manual'} · Due {new Date(o.deadline_at).toLocaleDateString('en-IN')}
-                      </small>
+          {activeTabView === 'receipts' ? (
+            <section className="dashboard-list flex flex-col gap-3">
+              <div className="list-heading">
+                <div>
+                  <div className="eyebrow">CASHFREE &amp; COD LEDGER</div>
+                  <h2>Payment History &amp; Receipts</h2>
+                </div>
+              </div>
+              {allOrderReceipts.length > 0 ? (
+                <div className="flex flex-col gap-2.5">
+                  {allOrderReceipts.map(({ order: o, payment: p, total, paid, due }) => (
+                    <div
+                      key={p.id}
+                      className="p-4 rounded-[14px] bg-[#222522] border border-[#343834] flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <b className="font-mono-code text-[14px] text-[#F5F5F0] block">
+                          Order #{o.id.slice(0, 8).toUpperCase()} · {money(p.amount_paise)}
+                        </b>
+                        <small className="text-[12px] text-[#92978F] block mt-0.5">
+                          {p.payment_type.replaceAll('_', ' ')} · {p.status.replaceAll('_', ' ')}
+                          {p.payment_method ? ` · ${p.payment_method}` : ''}
+                          {p.captured_at ? ` · ${new Date(p.captured_at).toLocaleString('en-IN')}` : ''}
+                        </small>
+                      </div>
+                      {p.status === 'captured' && (
+                        <button
+                          type="button"
+                          className="subtle-button"
+                          onClick={() =>
+                            openPaymentReceipt(
+                              p,
+                              {
+                                full_name: user?.user_metadata?.full_name || user?.user_metadata?.name,
+                                email: user?.email,
+                                phone: user?.user_metadata?.phone,
+                              },
+                              {
+                                ...o,
+                                total_amount_paise: total,
+                                paid_amount_paise: paid,
+                                balance_paise: due,
+                              },
+                            )
+                          }
+                        >
+                          <ReceiptText size={15} /> Receipt
+                        </button>
+                      )}
                     </div>
-                    <StatusBadge label={lifecycleLabel} variant={o.status === 'completed' ? 'success' : ['cancelled', 'expired'].includes(o.status) ? 'error' : 'warning'} />
+                  ))}
+                </div>
+              ) : (
+                <div className="empty-state">
+                  <h3>No payment transactions yet</h3>
+                  <p>Verified Cashfree receipts and advance payment records will appear here once you complete checkout on an order.</p>
+                </div>
+              )}
+            </section>
+          ) : (
+            <>
+              {/* Stitch All / Active / Completed / Cancelled Filter Pills */}
+              <div className="flex items-center gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filter orders">
+                {[
+                  { id: 'all', label: `All (${filterCounts.all})` },
+                  { id: 'active', label: `Active (${filterCounts.active})` },
+                  { id: 'completed', label: `Completed (${filterCounts.completed})` },
+                  { id: 'cancelled', label: `Cancelled (${filterCounts.cancelled})` },
+                ].map(filter => (
+                  <button
+                    key={filter.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={statusFilter === filter.id}
+                    onClick={() => setStatusFilter(filter.id as any)}
+                    className={`min-h-[42px] px-4 rounded-full text-[13px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                      statusFilter === filter.id
+                        ? 'bg-[#B6F20D] text-[#141F00]'
+                        : 'bg-[#171817] border border-[#343834] text-[#92978F] hover:text-[#F5F5F0]'
+                    }`}
+                  >
+                    {filter.label}
+                  </button>
+                ))}
+              </div>
+
+              <section className="dashboard-list">
+                {loading && orders.length === 0 ? (
+                  <div className="grid gap-3">
+                    {Array.from({ length: 2 }).map((_, i) => (
+                      <div key={i} className="h-36 rounded-[16px] bg-[#222522] border border-[#343834] animate-pulse" />
+                    ))}
                   </div>
+                ) : filteredOrders.length ? (
+                  filteredOrders.map(o => {
+                    const orderPayments = payments[o.id] ?? [];
+                    const captured = orderPayments.filter(p => p.status === 'captured').reduce((sum, p) => sum + Number(p.amount_paise), 0);
+                    const codPaid = (codCollections[o.id] ?? []).reduce((sum, p) => sum + Number(p.amount_paise), 0);
+                    const total = Number(o.total_amount_paise ?? Math.round(Number(o.final_quote || 0) * 100));
+                    const due = Math.max(total - captured - codPaid, 0);
+                    const verified = handoversByOrder[o.id] ?? [];
+                    const hasWriter = Boolean(assignments[o.id]);
+                    const assignedRunner = (runnerAssignments[o.id] ?? []).find(t => t.status !== 'cancelled');
+                    const timelineEvents = orderEvents[o.id] ?? [];
+                    const lifecycleLabel = formatOrderLifecycleLabel(o, captured + codPaid, verified, hasWriter);
 
-                  <div className="grid grid-cols-2 gap-2 text-body-md font-body text-[var(--muted)]">
-                    <div>
-                      <small className="block text-[11px] uppercase tracking-wider">Pickup Spot</small>
-                      <b className="text-[var(--text)]">{o.pickup_location || 'Campus pickup'}</b>
-                    </div>
-                    <div>
-                      <small className="block text-[11px] uppercase tracking-wider">Assignments</small>
-                      <b className="text-[var(--text)]">
-                        {hasWriter ? 'Writer Assigned' : 'Awaiting Writer'} · {assignedRunner ? 'Runner Assigned' : 'Runner Pending'}
-                      </b>
-                    </div>
-                  </div>
+                    return (
+                      <SurfaceCard key={o.id} className="mb-4">
+                        <div className="flex flex-col gap-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#292D28] pb-3">
+                            <div>
+                              <span className="font-mono-code text-[15px] font-bold text-[#F5F5F0] block">Order #{o.id.slice(0, 8).toUpperCase()}</span>
+                              <small className="text-[12px] text-[#92978F]">
+                                {o.page_count ? `${o.page_count} pages` : 'Manual'} · Due {new Date(o.deadline_at).toLocaleDateString('en-IN')}
+                              </small>
+                            </div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <StatusBadge label={lifecycleLabel} variant={o.status === 'completed' ? 'success' : ['cancelled', 'expired'].includes(o.status) ? 'error' : 'warning'} />
+                              <button
+                                type="button"
+                                className="subtle-button"
+                                onClick={() => setTrackedOrderId(o.id)}
+                              >
+                                7-Stage Tracker <ArrowUpRight size={14} />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[13px] text-[#92978F]">
+                            <div>
+                              <small className="block text-[11px] uppercase tracking-wider">Pickup Spot</small>
+                              <b className="text-[#F5F5F0]">{o.pickup_location || 'Campus pickup'}</b>
+                            </div>
+                            <div>
+                              <small className="block text-[11px] uppercase tracking-wider">Assignments</small>
+                              <b className="text-[#F5F5F0]">
+                                {hasWriter ? 'Writer Assigned' : 'Awaiting Writer'} · {assignedRunner ? 'Runner Assigned' : 'Runner Pending'}
+                              </b>
+                            </div>
+                          </div>
 
                 {Number(o.service_subtotal_paise) > 0 && (
                   <div className="customer-price-breakdown">
@@ -3826,34 +4330,50 @@ export function CustomerOrders() {
                   )}
 
                 {o.status === 'quoted' && (
-                  <div className="payment-actions">
-                    <div><b>Order total: {money(total)}</b></div>
-                    <button className="subtle-button" onClick={() => void confirm(o.id)}>Confirm quote</button>
+                  <div className="p-3.5 rounded-[12px] bg-[#222522] border border-[#B6F20D]/40 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <small className="text-[11px] uppercase tracking-[0.06em] text-[#B6F20D] block">Final Quote Ready</small>
+                      <b className="font-mono-code text-[15px] text-[#F5F5F0]">Order total: {money(total)}</b>
+                    </div>
+                    <button type="button" className="button button-small" onClick={() => void confirm(o.id)}>
+                      Confirm quote <Check size={15} />
+                    </button>
                   </div>
                 )}
 
                 {['quote_confirmed', 'matching', 'assigned', 'in_progress'].includes(o.status) && due > 0 && (
-                  <div className="payment-actions">
-                    <b>Order total {money(total)} · paid {money(captured + codPaid)} · due {money(due)}</b>
+                  <div className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] flex flex-col gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                      <span className="text-[#92978F]">
+                        Total <b className="font-mono-code text-[#F5F5F0]">{money(total)}</b> · Paid{' '}
+                        <b className="font-mono-code text-[#86EFAC]">{money(captured + codPaid)}</b>
+                      </span>
+                      <span className="font-mono-code text-[13px] font-semibold text-[#B6F20D]">
+                        Due: {money(due)}
+                      </span>
+                    </div>
                     {o.payment_mode === 'cod' && o.cod_approved ? (
                       captured === 0 ? (
-                        <RazorpayCheckout order={o} paymentType="cod_advance" onResult={text => { setMessage(text); void load(); }} />
+                        <CashfreeCheckout order={o} paymentType="cod_advance" duePaise={due} variant="primary" onResult={text => { setMessage(text); void load(); }} />
                       ) : (
-                        <small>Advance verified · remaining {money(due)} is payable via approved Pay on Delivery.</small>
+                        <small className="text-[#86EFAC]">Advance verified · remaining {money(due)} is payable via approved Pay on Delivery.</small>
                       )
                     ) : (
-                      <>
-                        <RazorpayCheckout order={o} paymentType="advance" onResult={text => { setMessage(text); void load(); }} />
-                        <RazorpayCheckout order={o} paymentType="full" onResult={text => { setMessage(text); void load(); }} />
-                      </>
+                      <div className="flex flex-wrap gap-2.5">
+                        <CashfreeCheckout order={o} paymentType="advance" duePaise={due} variant="primary" onResult={text => { setMessage(text); void load(); }} />
+                        <CashfreeCheckout order={o} paymentType="full" duePaise={due} variant="secondary" onResult={text => { setMessage(text); void load(); }} />
+                      </div>
                     )}
                   </div>
                 )}
 
                 {['ready_for_collection', 'out_for_delivery'].includes(o.status) && due > 0 && o.payment_mode !== 'cod' && (
-                  <div className="payment-actions">
-                    <b>Remaining payable {money(due)}</b>
-                    <RazorpayCheckout order={o} paymentType="balance" onResult={text => { setMessage(text); void load(); }} />
+                  <div className="p-3.5 rounded-[12px] bg-[#222522] border border-[#B6F20D]/40 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <small className="text-[11px] uppercase tracking-[0.06em] text-[#B6F20D] block">Balance Payable Before Delivery</small>
+                      <b className="font-mono-code text-[15px] text-[#F5F5F0]">{money(due)}</b>
+                    </div>
+                    <CashfreeCheckout order={o} paymentType="balance" duePaise={due} variant="primary" onResult={text => { setMessage(text); void load(); }} />
                   </div>
                 )}
 
@@ -3941,16 +4461,21 @@ export function CustomerOrders() {
               </SurfaceCard>
             );
           })
-        ) : (
-          <div className="empty-state">
-            <h3>No requests yet</h3>
-            <Link className="button" to="/app/orders/new">Create a request <ArrowUpRight /></Link>
-          </div>
-        )}
-      </section>
+                ) : (
+                  <div className="empty-state">
+                    <h3>No orders in this filter</h3>
+                    <p>Switch filter tabs above or create a new handwritten manual request.</p>
+                    <Link className="button" to="/app/orders/new">Create a request <ArrowUpRight size={16} /></Link>
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+        </>
+      )}
 
       {message && <div className="inline-message" role="status">{message}</div>}
-    </div>
+    </StudentConsoleShell>
   );
 }
 

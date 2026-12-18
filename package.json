@@ -22,6 +22,7 @@
     "test:notification-repair": "node --test scripts/notificationWorkflowRepair.test.mjs",
     "test:updates": "node --test scripts/appUpdate.test.mjs",
     "test:theme": "node --test scripts/theme.test.mjs",
+    "test:cashfree": "node --test scripts/cashfreeGateway.test.mjs",
     "android:manifest": "node scripts/generate-update-manifest.mjs",
     "android:sync": "npm run build && npx cap sync android"
   },

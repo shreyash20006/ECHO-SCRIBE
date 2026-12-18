@@ -445,6 +445,7 @@ export function SearchBar({
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
+        style={{ paddingLeft: '2.75rem', paddingRight: value && onClear ? '2.5rem' : '1rem' }}
         className="w-full min-h-[48px] rounded-md bg-[var(--surface)] border border-[var(--border)] pl-11 pr-10 text-body-md text-[var(--text)] placeholder:text-[var(--muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lime)]"
       />
       {value && onClear && (

@@ -437,7 +437,7 @@ export function AdminDisputesAndCancellationsPanel({
     setError('');
     const { data, error: queryError } = await supabase
       .from('refunds')
-      .select('id,payment_id,order_id,customer_id,razorpay_refund_id,amount_paise,reason,status,provider_status,created_at')
+      .select('*')
       .order('created_at', { ascending: false })
       .limit(100);
     setLoading(false);
@@ -566,7 +566,7 @@ export function AdminDisputesAndCancellationsPanel({
             <article className="activity-row" key={ref.id}>
               <div>
                 <b>Order {String(ref.order_id).slice(0, 8)} · {formatMoneyInr(ref.amount_paise)} · {ref.status}</b>
-                <small>{ref.reason} · provider {ref.razorpay_refund_id || 'pending'} · {new Date(ref.created_at).toLocaleString('en-IN')}</small>
+                <small>{ref.reason} · provider {ref.cashfree_refund_id || ref.razorpay_refund_id || 'pending'} · {new Date(ref.created_at).toLocaleString('en-IN')}</small>
               </div>
               <span className="pill">{String(ref.status).toUpperCase()}</span>
             </article>

@@ -167,7 +167,7 @@
   cursor: not-allowed;
 }
 
-.echo-writer-console input,
+.echo-writer-console input:not(.echo-console-search):not([type="checkbox"]):not([type="radio"]),
 .echo-writer-console select,
 .echo-writer-console textarea {
   border-radius: 12px;
@@ -181,6 +181,24 @@
   box-shadow: none;
 }
 
+.echo-writer-console .field textarea,
+.echo-writer-console textarea {
+  height: auto;
+  min-height: 76px;
+}
+
+.echo-writer-console .echo-console-search {
+  border-radius: 9999px;
+  background: var(--wrt-surface-container);
+  color: var(--wrt-on-surface);
+  border: 1px solid var(--wrt-outline);
+  font-family: inherit;
+  font-size: 13px;
+  min-height: 42px;
+  padding: 9px 16px 9px 44px !important;
+  box-shadow: none;
+}
+
 .echo-writer-console input:focus,
 .echo-writer-console select:focus,
 .echo-writer-console textarea:focus {
@@ -189,11 +207,25 @@
 }
 
 .echo-writer-console .activity-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px 20px;
   padding: 16px;
   margin-bottom: 12px;
   border-radius: 14px;
   background: var(--wrt-surface-low);
   border: 1px solid var(--wrt-outline);
+}
+
+.echo-writer-console .activity-row > div:first-child {
+  flex: 1 1 280px;
+  min-width: min(100%, 240px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
 }
 
 .echo-writer-console .activity-row b {

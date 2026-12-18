@@ -42,7 +42,7 @@ function Rows({
     <>
       <div className="finance-row-list">
         {visible.map((row, i) => (
-          <article className="finance-row" key={row.id || row.event_id || row.reference_key || row.razorpay_settlement_id || i}>
+          <article className="finance-row" key={row.id || row.event_id || row.reference_key || row.cashfree_settlement_id || row.razorpay_settlement_id || i}>
             {children(row)}
           </article>
         ))}
@@ -75,14 +75,14 @@ export function AdminFinanceControlRoom() {
     setError('');
     const results = await Promise.all([
       supabase.from('orders').select('id,status,page_count,total_amount_paise,service_subtotal_paise,platform_commission_paise,runner_fee_paise,writer_earning_paise,created_at').order('created_at', { ascending: false }).limit(300),
-      supabase.from('payments').select('id,order_id,customer_id,payment_type,amount_paise,currency,status,razorpay_order_id,razorpay_payment_id,payment_method,failure_code,failure_description,captured_at,created_at').order('created_at', { ascending: false }).limit(300),
-      supabase.from('payment_webhook_events').select('event_id,event_type,razorpay_order_id,razorpay_payment_id,processing_status,retry_count,safe_error,received_at,processed_at').order('received_at', { ascending: false }).limit(300),
+      supabase.from('payments').select('*').order('created_at', { ascending: false }).limit(300),
+      supabase.from('payment_webhook_events').select('*').order('received_at', { ascending: false }).limit(300),
       supabase.from('financial_ledger').select('id,account_user_id,account_type,order_id,payment_id,entry_type,direction,amount_paise,reference_key,description,source,actor_id,created_at').order('created_at', { ascending: false }).limit(500),
       supabase.from('worker_earnings').select('id,worker_id,worker_role,order_id,gross_amount,adjustments,net_amount,status,hold_reason,created_at,released_at,payout_id').order('created_at', { ascending: false }).limit(300),
       supabase.from('worker_payouts').select('id,worker_id,worker_role,cycle_monday,amount,status,reviewed_at,utr_reference,transfer_date,paid_at,failure_reason,created_at').order('created_at', { ascending: false }).limit(300),
       supabase.from('cod_collections').select('id,order_id,customer_id,collected_by,amount_paise,method,reference,collected_at').order('collected_at', { ascending: false }).limit(300),
-      supabase.from('refunds').select('id,payment_id,order_id,customer_id,razorpay_refund_id,amount_paise,reason,status,provider_status,created_at,updated_at').order('created_at', { ascending: false }).limit(300),
-      supabase.from('settlement_records').select('id,razorpay_settlement_id,settlement_date,gross_amount_paise,fee_paise,fee_tax_paise,net_amount_paise,bank_credited_at,reconciliation_status,difference_paise,created_at').order('created_at', { ascending: false }).limit(300),
+      supabase.from('refunds').select('*').order('created_at', { ascending: false }).limit(300),
+      supabase.from('settlement_records').select('*').order('created_at', { ascending: false }).limit(300),
       supabase.from('financial_audit_logs').select('id,actor_id,action,entity_type,entity_id,created_at').order('created_at', { ascending: false }).limit(300),
     ]);
     const labels = ['orders', 'payments', 'webhooks', 'ledger', 'earnings', 'payouts', 'cod', 'refunds', 'settlements', 'audit'];
@@ -165,17 +165,17 @@ export function AdminFinanceControlRoom() {
       )}
       {tab === 'payments' && (
         <Rows rows={payments} page={page} onPage={setPage} empty="No payment attempts recorded.">
-          {p => <><b>Order {String(p.order_id).slice(0, 8)} · {money(p.amount_paise)} · {p.status}</b><small>Razorpay · {p.payment_type.replaceAll('_', ' ')} · {p.payment_method || 'method pending'} · {p.razorpay_payment_id || p.razorpay_order_id || 'No provider reference'} · {when(p.captured_at || p.created_at)}</small>{p.failure_code && <small>Failure: {p.failure_code} · {p.failure_description}</small>}</>}
+          {p => <><b>Order {String(p.order_id).slice(0, 8)} · {money(p.amount_paise)} · {p.status}</b><small>{p.payment_gateway === 'razorpay' || p.razorpay_order_id ? 'Legacy Razorpay' : 'Cashfree'} · {p.payment_type.replaceAll('_', ' ')} · {p.payment_method || 'method pending'} · {p.cf_payment_id || p.cashfree_order_id || p.razorpay_payment_id || p.razorpay_order_id || 'No provider reference'} · {when(p.captured_at || p.created_at)}</small>{p.failure_code && <small>Failure: {p.failure_code} · {p.failure_description}</small>}</>}
         </Rows>
       )}
       {tab === 'captures' && (
         <Rows rows={captures} page={page} onPage={setPage} empty="No captured payments recorded yet.">
-          {p => <><b>Captured {money(p.amount_paise)} · Order {String(p.order_id).slice(0, 8)}</b><small>{p.payment_type.replaceAll('_', ' ')} · {p.payment_method || 'Razorpay'} · Payment {p.razorpay_payment_id} · {when(p.captured_at)}</small></>}
+          {p => <><b>Captured {money(p.amount_paise)} · Order {String(p.order_id).slice(0, 8)}</b><small>{p.payment_type.replaceAll('_', ' ')} · {p.payment_method || (p.cf_payment_id ? 'Cashfree' : 'Gateway')} · Payment {p.cf_payment_id || p.razorpay_payment_id} · {when(p.captured_at)}</small></>}
         </Rows>
       )}
       {tab === 'webhooks' && (
         <Rows rows={data.webhooks || []} page={page} onPage={setPage} empty="No verified webhook events.">
-          {w => <><b>{w.event_type} · {w.processing_status}</b><small>Event {w.event_id} · payment {w.razorpay_payment_id || '—'} · order {w.razorpay_order_id || '—'} · retries {w.retry_count} · {when(w.received_at)}</small>{w.safe_error && <small>{w.safe_error}</small>}</>}
+          {w => <><b>{w.event_type} · {w.processing_status}</b><small>Event {w.event_id} · payment {w.cf_payment_id || w.razorpay_payment_id || '—'} · order {w.cashfree_order_id || w.razorpay_order_id || '—'} · retries {w.retry_count} · {when(w.received_at)}</small>{w.safe_error && <small>{w.safe_error}</small>}</>}
         </Rows>
       )}
       {tab === 'commission' && (
@@ -200,13 +200,13 @@ export function AdminFinanceControlRoom() {
       )}
       {tab === 'refunds' && (
         <Rows rows={refunds} page={page} onPage={setPage} empty="No refund records in the database.">
-          {r => <><b>{money(r.amount_paise)} · {r.status} · Order {String(r.order_id).slice(0, 8)}</b><small>Provider refund {r.razorpay_refund_id || 'not assigned'} · payment {String(r.payment_id).slice(0, 8)} · {r.reason} · {when(r.created_at)}</small></>}
+          {r => <><b>{money(r.amount_paise)} · {r.status} · Order {String(r.order_id).slice(0, 8)}</b><small>Provider refund {r.cashfree_refund_id || r.razorpay_refund_id || 'not assigned'} · payment {String(r.payment_id).slice(0, 8)} · {r.reason} · {when(r.created_at)}</small></>}
         </Rows>
       )}
       {tab === 'reconciliation' && (
         <>
           <Rows rows={settlements} page={page} onPage={setPage} empty="No provider settlements imported yet.">
-            {s => <><b>{s.razorpay_settlement_id} · {s.reconciliation_status} · net {money(s.net_amount_paise)}</b><small>{s.settlement_date} · gross {money(s.gross_amount_paise)} · fees {money(Number(s.fee_paise) + Number(s.fee_tax_paise))} · difference {money(s.difference_paise)} · bank credit {when(s.bank_credited_at)}</small></>}
+            {s => <><b>{s.cashfree_settlement_id || s.razorpay_settlement_id || String(s.id).slice(0, 12)} · {s.reconciliation_status} · net {money(s.net_amount_paise)}</b><small>{s.settlement_date} · gross {money(s.gross_amount_paise)} · fees {money(Number(s.fee_paise) + Number(s.fee_tax_paise))} · difference {money(s.difference_paise)} · bank credit {when(s.bank_credited_at)}</small></>}
           </Rows>
           <p className="finance-empty">Settlements only show confirmed provider/bank records.</p>
         </>

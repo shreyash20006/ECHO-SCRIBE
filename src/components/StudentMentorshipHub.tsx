@@ -348,7 +348,7 @@ export function StudentMentorshipHub() {
                       <div className="input-group">
                         <input
                           type="text"
-                          placeholder="e.g. UPI / Razorpay Ref #123456"
+                          placeholder="e.g. UPI / Cashfree Ref #123456"
                           value={paymentRefInput}
                           onChange={e => setPaymentRefInput(e.target.value)}
                         />

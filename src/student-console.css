@@ -1,0 +1,341 @@
+/* ============================================================================
+   ECHO SCRIBE — Student App & Auth Dark Stitch System
+   Applies strictly inside `.echo-student-console`, `.echo-auth-screen`, and
+   `.echo-mobile-bottom-nav`.
+   ============================================================================ */
+
+.echo-student-console,
+.echo-auth-screen {
+  --stu-primary: #b6f20d;
+  --stu-on-primary: #141f00;
+  --stu-primary-container: #263500;
+  --stu-on-primary-container: #d7ff81;
+  --stu-surface: #0a0a0a;
+  --stu-surface-low: #171817;
+  --stu-surface-container: #222522;
+  --stu-surface-high: #292d28;
+  --stu-on-surface: #f5f5f0;
+  --stu-on-surface-variant: #92978f;
+  --stu-outline: #343834;
+
+  /* Map legacy ECHO CSS tokens locally so shared components inherit Stitch dark styling */
+  --surface: #171817;
+  --paper: #0a0a0a;
+  --surface-alt: #222522;
+  --surface-tint: #1d201d;
+  --surface-hover: #292d28;
+  --surface-field: #171817;
+  --surface-approved: #143520;
+  --text: #f5f5f0;
+  --text-secondary: #c8cdc4;
+  --muted: #92978f;
+  --border: #343834;
+  --line: #292d28;
+  --line-strong: #464b46;
+  --lime: #b6f20d;
+  --lime-ink: #141f00;
+  --accent-text: #b6f20d;
+  --shadow-hard: rgba(0, 0, 0, 0.55);
+  --shadow-card: rgba(0, 0, 0, 0.4);
+  --danger-bg: #3b1214;
+  --danger-fg: #fca5a5;
+  --danger-border: #7f1d1d;
+
+  background: var(--stu-surface);
+  color: var(--stu-on-surface);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.echo-student-console .font-display,
+.echo-student-console .font-headline,
+.echo-auth-screen .font-display,
+.echo-auth-screen .font-headline {
+  font-family: 'Outfit', 'Inter', sans-serif;
+}
+
+.echo-student-console .font-mono-code,
+.echo-auth-screen .font-mono-code {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Override square Neo-Brutalist defaults strictly inside Student & Auth dark wrappers */
+.echo-auth-screen {
+  min-height: calc(100vh - 84px);
+}
+
+.echo-auth-screen .auth-card {
+  background: #171817;
+  border: 1px solid #343834;
+  border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  color: #f5f5f0;
+}
+
+.echo-auth-screen .auth-story h1,
+.echo-auth-screen .auth-card h2 {
+  font-family: 'Outfit', 'Inter', sans-serif;
+  text-transform: none;
+  letter-spacing: -0.02em;
+  color: #f5f5f0;
+}
+
+.echo-auth-screen .auth-story p,
+.echo-auth-screen .auth-card > p {
+  color: #c8cdc4;
+}
+
+.echo-auth-screen .auth-quote {
+  background: #171817;
+  border: 1px solid #343834;
+  border-radius: 14px;
+  color: #f5f5f0;
+}
+
+.echo-auth-screen .oauth-button {
+  background: #222522;
+  border: 1px solid #343834;
+  border-radius: 12px;
+  color: #f5f5f0;
+  min-height: 48px;
+}
+
+.echo-auth-screen .oauth-button:hover:not(:disabled) {
+  background: #292d28;
+  border-color: #b6f20d;
+}
+
+.echo-auth-screen input:not([type='checkbox']):not([type='radio']) {
+  background: #0a0a0a;
+  border: 1px solid #343834;
+  border-radius: 12px;
+  color: #f5f5f0;
+  min-height: 48px;
+  height: auto;
+  padding: 12px 14px;
+}
+
+.echo-auth-screen input.pr-11 {
+  padding-right: 44px;
+}
+
+.echo-auth-screen input[type='checkbox'] {
+  width: 20px !important;
+  height: 20px !important;
+  min-height: 20px !important;
+  padding: 0 !important;
+  accent-color: #b6f20d;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.echo-auth-screen input:focus,
+.echo-student-console input:focus,
+.echo-student-console select:focus,
+.echo-student-console textarea:focus {
+  outline: none;
+  border-color: #b6f20d;
+  box-shadow: 0 0 0 2px rgba(182, 242, 13, 0.16);
+}
+
+.echo-auth-screen .button,
+.echo-student-console .button {
+  min-height: 46px;
+  border-radius: 12px;
+  border: none;
+  background: #b6f20d;
+  color: #141f00;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.12s ease, background 0.12s ease;
+}
+
+.echo-auth-screen .button:hover:not(:disabled),
+.echo-student-console .button:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  background: #c8fb34;
+}
+
+.echo-auth-screen .subtle-button,
+.echo-student-console .subtle-button {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid #343834;
+  background: #222522;
+  color: #f5f5f0;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.echo-auth-screen .subtle-button:hover:not(:disabled),
+.echo-student-console .subtle-button:hover:not(:disabled) {
+  background: #292d28;
+  border-color: #b6f20d;
+}
+
+/* Student Console Structural Overrides */
+.echo-student-console .dashboard-wrap,
+.echo-student-console .wizard-wrap {
+  padding-top: 0;
+  padding-bottom: 24px;
+  max-width: 100%;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.echo-student-console .wizard-top h1,
+.echo-student-console .dash-heading h1,
+.echo-student-console .confirmation-card-page h1 {
+  font-family: 'Outfit', 'Inter', sans-serif;
+  text-transform: none;
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin: 4px 0 8px;
+}
+
+.echo-student-console .wizard-card,
+.echo-student-console .dashboard-list,
+.echo-student-console .form-card,
+.echo-student-console .confirmation-card-page {
+  border-radius: 16px;
+  background: #171817;
+  border: 1px solid #343834;
+  box-shadow: none;
+  padding: 20px;
+}
+
+.echo-student-console .dashboard-list h2 {
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: -0.01em;
+  color: #f5f5f0;
+  margin: 0;
+}
+
+.echo-student-console .field input,
+.echo-student-console .field select,
+.echo-student-console .field textarea {
+  border-radius: 12px;
+  background: #0a0a0a;
+  border: 1px solid #343834;
+  color: #f5f5f0;
+  font-size: 14px;
+  min-height: 44px;
+  height: auto;
+  padding: 10px 14px;
+}
+
+.echo-student-console .field textarea {
+  min-height: 82px;
+}
+
+.echo-student-console .echo-console-search {
+  padding: 9px 16px 9px 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  border-radius: 9999px !important;
+  background: #171817 !important;
+  border: 1px solid #343834 !important;
+  color: #f5f5f0 !important;
+}
+
+.echo-student-console .summary-box {
+  background: #222522;
+  border: 1px solid #343834;
+  border-radius: 14px;
+  padding: 18px;
+}
+
+.echo-student-console .pill,
+.echo-student-console .status-tag {
+  border-radius: 9999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid #343834;
+  background: #222522;
+  color: #f5f5f0;
+}
+
+.echo-student-console .inline-message {
+  border-radius: 12px;
+  background: #222522;
+  border: 1px solid #343834;
+  color: #f5f5f0;
+}
+
+.echo-student-console .inline-message-error {
+  background: #3b1214;
+  border-color: #dc2626;
+  color: #fca5a5;
+}
+
+/* Mobile Bottom Nav for Student / Writer / Runner on mobile screens (< 1024px) */
+.echo-mobile-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  background: rgba(23, 24, 23, 0.96);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid #343834;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+}
+
+.echo-mobile-bottom-link {
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #92978f;
+  text-decoration: none;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+
+.echo-mobile-bottom-link.active {
+  color: #b6f20d;
+  background: #263500;
+}
+
+@media (min-width: 1024px) {
+  .echo-mobile-bottom-nav {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .with-echo-mobile-bottom-nav {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}

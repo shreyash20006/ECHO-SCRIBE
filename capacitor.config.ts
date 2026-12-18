@@ -8,9 +8,12 @@ const config: CapacitorConfig = {
   server: {
     androidScheme: 'https',
     allowNavigation: [
-      'checkout.razorpay.com',
-      'api.razorpay.com',
-      '*.razorpay.com',
+      'sdk.cashfree.com',
+      'api.cashfree.com',
+      'sandbox.cashfree.com',
+      'payments.cashfree.com',
+      'payments-test.cashfree.com',
+      '*.cashfree.com',
       '*.supabase.co',
     ],
   },

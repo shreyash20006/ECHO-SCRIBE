@@ -258,20 +258,20 @@ export function AdminConsoleShell({
           <p className="text-[11px] text-[#86EFAC] m-0">Supabase RLS Enforced</p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="flex gap-2">
           <Link
             to="/app/profile"
-            className="min-h-[38px] px-3 rounded-[10px] bg-[#222522] border border-[#343834] text-[#F5F5F0] text-[12px] font-semibold flex items-center justify-center gap-1.5 hover:border-[#B6F20D] no-underline"
+            className="flex-1 min-h-[38px] px-3 rounded-[10px] bg-[#222522] border border-[#343834] text-[#F5F5F0] text-[12px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap hover:border-[#B6F20D] no-underline"
           >
-            <UserRound size={14} /> Profile
+            <UserRound size={14} className="shrink-0" /> Profile
           </Link>
           <button
             type="button"
             disabled={signingOut}
             onClick={onSignOut}
-            className="min-h-[38px] px-3 rounded-[10px] bg-[#222522] border border-[#343834] text-[#FCA5A5] text-[12px] font-semibold flex items-center justify-center gap-1.5 hover:border-[#DC2626] cursor-pointer disabled:opacity-50"
+            className="flex-1 min-h-[38px] px-3 rounded-[10px] bg-[#222522] border border-[#343834] text-[#FCA5A5] text-[12px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap hover:border-[#DC2626] cursor-pointer disabled:opacity-50"
           >
-            <LogOut size={14} /> {signingOut ? 'Wait…' : 'Sign out'}
+            <LogOut size={14} className="shrink-0" /> {signingOut ? 'Wait…' : 'Sign out'}
           </button>
         </div>
       </div>
@@ -279,11 +279,11 @@ export function AdminConsoleShell({
   );
 
   return (
-    <div className="echo-admin-console min-h-screen flex flex-col lg:grid lg:grid-cols-12">
+    <div className="echo-admin-console min-h-screen flex flex-col lg:flex-row">
       {/* Desktop Sidebar */}
       <aside
         id="admin-sidebar"
-        className="hidden lg:flex lg:col-span-3 xl:col-span-2 min-h-screen bg-[#171817] border-r border-[#343834] p-4 flex-col sticky top-0 max-h-screen overflow-y-auto"
+        className="hidden lg:flex w-[268px] shrink-0 min-h-screen bg-[#171817] border-r border-[#343834] p-4 flex-col sticky top-0 max-h-screen overflow-y-auto"
       >
         {sidebarContent}
       </aside>
@@ -303,7 +303,7 @@ export function AdminConsoleShell({
       )}
 
       {/* Main Workspace */}
-      <div className="lg:col-span-9 xl:col-span-10 flex flex-col min-w-0 bg-[#0A0A0A]">
+      <div className="flex-1 flex flex-col min-w-0 bg-[#0A0A0A]">
         {/* Top Navigation Bar */}
         <header className="px-4 md:px-8 py-3.5 border-b border-[#343834] bg-[#171817] flex flex-wrap items-center justify-between gap-4 sticky top-0 z-20">
           <div className="flex items-center gap-3 min-w-0">
@@ -330,24 +330,24 @@ export function AdminConsoleShell({
 
           <div className="flex items-center gap-2.5 flex-wrap">
             <label className="relative flex items-center flex-1 sm:flex-initial">
-              <Search size={16} className="absolute left-3.5 text-[#92978F] pointer-events-none" aria-hidden="true" />
+              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#92978F] pointer-events-none" aria-hidden="true" />
               <input
                 type="search"
                 aria-label="Global admin search"
                 placeholder="Search Order ID, student, writer..."
                 value={searchQuery}
                 onChange={e => onSearchChange(e.target.value)}
-                className="w-full sm:w-56 md:w-64 min-h-[42px] pl-10 pr-4 rounded-full bg-[#222522] border border-[#343834] text-[13px] text-[#F5F5F0] placeholder:text-[#92978F] focus:border-[#B6F20D]"
+                className="echo-console-search w-full sm:w-64 md:w-72 focus:border-[#B6F20D]"
               />
             </label>
 
             <label className="inline-flex items-center gap-1.5 px-3 min-h-[42px] rounded-full bg-[#222522] border border-[#343834] text-[12px] font-semibold text-[#F5F5F0]">
-              <Calendar size={14} className="text-[#B6F20D]" />
+              <Calendar size={14} className="text-[#B6F20D] shrink-0" />
               <select
                 aria-label="Analytics period"
                 value={dateRangeDays}
                 onChange={e => onDateRangeChange(Number(e.target.value))}
-                className="bg-transparent border-0 text-[#F5F5F0] text-[12px] font-semibold p-0 min-h-0 focus:outline-none cursor-pointer"
+                className="adm-bare-select cursor-pointer focus:outline-none"
               >
                 <option value={1} className="bg-[#171817]">Today</option>
                 <option value={7} className="bg-[#171817]">7D</option>
@@ -796,7 +796,7 @@ export function SystemHealthPanel({ analytics }: { analytics: AdminAnalyticsData
         <div className="health-card">
           <ShieldCheck size={18} className="text-[#B6F20D] shrink-0" />
           <div>
-            <b>Razorpay Payment Gateway</b>
+            <b>Cashfree Payment Gateway</b>
             <small>Captured: {formatMentorshipPrice(analytics?.captured_payments_paise ?? 0, false)} · Failed: {analytics?.failed_payments_count ?? 0}</small>
           </div>
         </div>

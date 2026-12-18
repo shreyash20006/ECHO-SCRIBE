@@ -599,3 +599,25 @@ code,
  .android-web-actions{min-width:0}
 }
 
+/* Supported Payment Logo Strip Marquee */
+@keyframes echo-payment-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.echo-payment-track {
+  will-change: transform;
+  animation: echo-payment-scroll 90s linear infinite;
+}
+.echo-payment-strip:hover .echo-payment-track {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .echo-payment-track {
+    animation: none;
+  }
+  .echo-payment-strip {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronLeft, ChevronRight, Clock3, Copy, Download, LockKeyhole, LogOut, ShieldCheck, Smartphone, Sparkles, Truck, UserRound, Wallet } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronLeft, ChevronRight, Clock3, Copy, Download, Eye, EyeOff, LockKeyhole, LogOut, ShieldCheck, Smartphone, Sparkles, Truck, UserRound, Wallet } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
 import { getAuthEmailRedirectUrl, isNativeApp, registerBackOverlayHandler, setActiveWorkflowGuard, startGoogleOAuth, subscribeNetworkStatus } from '../lib/nativeBridge';
@@ -20,11 +20,14 @@ import {
   verifyEmailOtp,
 } from '../lib/authOtpCore.js';
 import { signOut } from '../components/SiteLayout';
+import { BrandedSplashScreen } from '../components/BrandedSplashScreen';
 import { FounderSection, FOUNDER_LEGAL_NAME, BUSINESS_CONTACT_EMAIL, BUSINESS_WEBSITE_URL } from '../components/FounderSection';
 import { StudentReferenceUploader, type UploadedReferenceItem } from '../components/StudentReferenceUploader';
 import { formatApkBytes, validateUpdateManifest, type UpdateManifest } from '../lib/appUpdateCore.js';
 import { MetricCard, SurfaceCard, StatusBadge, EmptyState, StepIndicator } from '../components/ui/AppStitchUIComponents';
 import { StudentMentorshipHub } from '../components/StudentMentorshipHub';
+import { StudentConsoleShell } from '../components/StudentConsoleShell';
+import { CampusRelaySection } from '../components/CampusRelaySection';
 
 export function MentorshipPage() {
   return <StudentMentorshipHub />;
@@ -168,7 +171,7 @@ export function LandingPage() {
         <div className="native-welcome-highlights">
           <div className="native-highlight-pill"><BookOpen size={16} /> <span>Manual requests &amp; quotes</span></div>
           <div className="native-highlight-pill"><Truck size={16} /> <span>QR &amp; OTP verified pickups</span></div>
-          <div className="native-highlight-pill"><ShieldCheck size={16} /> <span>Razorpay protected checkout</span></div>
+          <div className="native-highlight-pill"><ShieldCheck size={16} /> <span>Cashfree protected checkout</span></div>
         </div>
         <div className="native-welcome-links">
           <Link to="/how-it-works">How it works <ChevronRight size={15} /></Link>
@@ -185,7 +188,7 @@ export function LandingPage() {
       </section>
     );
   }
-  return <><section className="hero section-wrap"><div className="hero-copy"><div className="eyebrow"><span className="pulse"/> CAMPUS SERVICE, REIMAGINED</div><h1>Skip the writing.<br/><span>Or get paid</span><br/>for it.</h1><p className="hero-lede">A student-powered campus service for handwritten manuals, dependable handovers, and flexible work that fits your semester.</p><div className="hero-actions"><Link className="button" to="/login">Order a manual <ArrowUpRight/></Link><Link className="text-link" to="/download"><Smartphone size={15}/> Download Android app</Link></div><div className="social-proof"><div className="avatar-stack"><span>A</span><span>R</span><span>S</span></div><span>Built around real student schedules · <Link className="hero-inline-link" to="/join/writer">Become a writer →</Link></span></div></div><div className="hero-art"><div className="hero-note note-top"><Sparkles size={15}/> MADE FOR CAMPUS LIFE</div><div className="hero-card"><div className="card-top"><span>FIELD NOTE / 001</span><span className="card-dot"/></div><div className="scribble-line l1"/><div className="scribble-line l2"/><div className="scribble-line l3"/><div className="scribble-line l4"/><div className="card-stamp">ECHO<br/>SCRIBE<span>✳</span></div><div className="card-bottom"><span>YOUR SEMESTER, UNSTUCK.</span><ArrowDownRight size={20}/></div></div><div className="hero-note note-bottom">A BETTER WAY TO GET IT DONE <span>↗</span></div><div className="shape-star">✳</div></div><div className="hero-index"><span>01 / 04</span><span>SCROLL TO EXPLORE ↓</span></div></section><section className="ticker"><div>STUDENT POWERED <b>✳</b> CAMPUS READY <b>✳</b> MADE TO MOVE <b>✳</b> STUDENT POWERED <b>✳</b> CAMPUS READY <b>✳</b> MADE TO MOVE <b>✳</b></div></section><section className="section-wrap section-block"><div className="section-heading"><div><div className="eyebrow">THE ECHO WAY / 01</div><h2>More time for<br/><span>what matters.</span></h2></div><p>Good support should feel straightforward. Pick the service you need, see what happens next, and keep every step in one place.</p></div><div className="category-grid">{categories.map(({n,title,text,icon:Icon})=><article className="category-card" key={n}><div className="category-head"><span>{n} — SERVICES</span><Icon size={22}/></div><div className="category-icon"><Icon size={27}/></div><h3>{title}</h3><p>{text}</p><Link to={n==='03'?'/join/writer':'/how-it-works'}>Explore <ArrowUpRight size={17}/></Link></article>)}</div></section><section className="dark-band"><div className="section-wrap dark-inner"><div><div className="eyebrow light">NO GUESSWORK / JUST NEXT STEPS</div><h2>From request<br/>to <span>done.</span></h2></div><div className="steps-list">{[['01','Tell us what you need','Choose your course, manual type, timeline and pickup details.'],['02','Review your estimate','Share reference material and see an estimate before you submit.'],['03','Confirm the final quote','We confirm scope and pricing with you before any work starts.']].map(([n,t,d])=><div className="step-row" key={n}><span>{n}</span><div><h3>{t}</h3><p>{d}</p></div><ArrowUpRight size={19}/></div>)}</div></div></section><section className="section-wrap section-block why-grid"><div><div className="eyebrow">WHY ECHO / 03</div><h2>Made for the<br/><span>in-between.</span></h2><p className="body-copy">The packed weeks, the practicals, the commute, the deadlines that bunch up. ECHO is designed around the real rhythm of student life.</p><Link className="text-link" to="/how-it-works">See how it works <ArrowRight/></Link></div><div className="why-poster"><span>LESS<br/>CHAOS.</span><span className="poster-star">✳</span><span>MORE<br/>MOMENTUM.</span><small>ECHO SCRIBE / CAMPUS SERVICE</small></div></section><AndroidWebsiteBanner /><FounderSection variant="home" /><section className="section-wrap faq-block"><div className="eyebrow">GOOD QUESTIONS / 04</div><div className="section-heading"><h2>Before you<br/><span>jump in.</span></h2><p>Clear answers, so you know what to expect.</p></div><div className="faq-list">{[['Do I send my blank manual?','No. Upload reference material and instructions only. A campus runner coordinates collection of the blank physical manual separately.'],['When does work begin?','After we review your request and you confirm the final quote. Submitting an estimate request does not start work.'],['Can I apply from another college?','Yes. Writer and delivery partner applications are open to people from other colleges and outside campus, subject to review.']].map(([q,a])=><details key={q}><summary>{q}<span>+</span></summary><p>{a}</p></details>)}</div></section><section className="cta-strip section-wrap"><div><div className="eyebrow">YOUR SEMESTER, YOUR CALL</div><h2>Ready when<br/>you are.</h2></div><div className="cta-buttons"><Link to="/login" className="button">Get started <ArrowUpRight/></Link><Link to="/download" className="text-link">Download Android app <ArrowRight/></Link></div><span className="cta-star">✳</span></section></>;
+  return <><section className="hero section-wrap"><div className="hero-copy"><div className="eyebrow"><span className="pulse"/> CAMPUS SERVICE, REIMAGINED</div><h1>Skip the writing.<br/><span>Or get paid</span><br/>for it.</h1><p className="hero-lede">A student-powered campus service for handwritten manuals, dependable handovers, and flexible work that fits your semester.</p><div className="hero-actions"><Link className="button" to="/login">Order a manual <ArrowUpRight/></Link><Link className="text-link" to="/download"><Smartphone size={15}/> Download Android app</Link></div><div className="social-proof"><div className="avatar-stack"><span>A</span><span>R</span><span>S</span></div><span>Built around real student schedules · <Link className="hero-inline-link" to="/join/writer">Become a writer →</Link></span></div></div><div className="hero-art"><div className="hero-note note-top"><Sparkles size={15}/> MADE FOR CAMPUS LIFE</div><div className="hero-card"><div className="card-top"><span>FIELD NOTE / 001</span><span className="card-dot"/></div><div className="scribble-line l1"/><div className="scribble-line l2"/><div className="scribble-line l3"/><div className="scribble-line l4"/><div className="card-stamp">ECHO<br/>SCRIBE<span>✳</span></div><div className="card-bottom"><span>YOUR SEMESTER, UNSTUCK.</span><ArrowDownRight size={20}/></div></div><div className="hero-note note-bottom">A BETTER WAY TO GET IT DONE <span>↗</span></div><div className="shape-star">✳</div></div><div className="hero-index"><span>01 / 04</span><span>SCROLL TO EXPLORE ↓</span></div></section><section className="ticker"><div>STUDENT POWERED <b>✳</b> CAMPUS READY <b>✳</b> MADE TO MOVE <b>✳</b> STUDENT POWERED <b>✳</b> CAMPUS READY <b>✳</b> MADE TO MOVE <b>✳</b></div></section><section className="section-wrap section-block"><div className="section-heading"><div><div className="eyebrow">THE ECHO WAY / 01</div><h2>More time for<br/><span>what matters.</span></h2></div><p>Good support should feel straightforward. Pick the service you need, see what happens next, and keep every step in one place.</p></div><div className="category-grid">{categories.map(({n,title,text,icon:Icon})=><article className="category-card" key={n}><div className="category-head"><span>{n} — SERVICES</span><Icon size={22}/></div><div className="category-icon"><Icon size={27}/></div><h3>{title}</h3><p>{text}</p><Link to={n==='03'?'/join/writer':'/how-it-works'}>Explore <ArrowUpRight size={17}/></Link></article>)}</div></section><section className="dark-band"><div className="section-wrap dark-inner"><div><div className="eyebrow light">NO GUESSWORK / JUST NEXT STEPS</div><h2>From request<br/>to <span>done.</span></h2></div><div className="steps-list">{[['01','Tell us what you need','Choose your course, manual type, timeline and pickup details.'],['02','Review your estimate','Share reference material and see an estimate before you submit.'],['03','Confirm the final quote','We confirm scope and pricing with you before any work starts.']].map(([n,t,d])=><div className="step-row" key={n}><span>{n}</span><div><h3>{t}</h3><p>{d}</p></div><ArrowUpRight size={19}/></div>)}</div></div></section><CampusRelaySection /><section className="section-wrap section-block why-grid"><div><div className="eyebrow">WHY ECHO / 03</div><h2>Made for the<br/><span>in-between.</span></h2><p className="body-copy">The packed weeks, the practicals, the commute, the deadlines that bunch up. ECHO is designed around the real rhythm of student life.</p><Link className="text-link" to="/how-it-works">See how it works <ArrowRight/></Link></div><div className="why-poster"><span>LESS<br/>CHAOS.</span><span className="poster-star">✳</span><span>MORE<br/>MOMENTUM.</span><small>ECHO SCRIBE / CAMPUS SERVICE</small></div></section><AndroidWebsiteBanner /><FounderSection variant="home" /><section className="section-wrap faq-block"><div className="eyebrow">GOOD QUESTIONS / 04</div><div className="section-heading"><h2>Before you<br/><span>jump in.</span></h2><p>Clear answers, so you know what to expect.</p></div><div className="faq-list">{[['Do I send my blank manual?','No. Upload reference material and instructions only. A campus runner coordinates collection of the blank physical manual separately.'],['When does work begin?','After we review your request and you confirm the final quote. Submitting an estimate request does not start work.'],['Can I apply from another college?','Yes. Writer and delivery partner applications are open to people from other colleges and outside campus, subject to review.']].map(([q,a])=><details key={q}><summary>{q}<span>+</span></summary><p>{a}</p></details>)}</div></section><section className="cta-strip section-wrap"><div><div className="eyebrow">YOUR SEMESTER, YOUR CALL</div><h2>Ready when<br/>you are.</h2></div><div className="cta-buttons"><Link to="/login" className="button">Get started <ArrowUpRight/></Link><Link to="/download" className="text-link">Download Android app <ArrowRight/></Link></div><span className="cta-star">✳</span></section></>;
 }
 
 export function AboutPage() {
@@ -216,23 +219,36 @@ export function AboutPage() {
 }
 
 export function InfoPage(){return <PageFrame eyebrow="HOW IT WORKS / 01" title={<>A clear path<br/><span>from here.</span></>} intro="ECHO helps students coordinate handwritten manual services and campus handovers in a few simple steps."><div className="feature-list">{[['01','Start with the details','Choose a course and manual type, add your deadline and pickup location.'],['02','Share the right material','Upload source notes or reference files. Please do not upload a blank physical manual.'],['03','Review and confirm','We review the request, then share a final quote for your confirmation before work begins.'],['04','Track the handovers','The team coordinates collection, writing and return. Secure verification is being rolled out with the backend workflows.']].map(([n,t,d])=><div className="feature-row" key={n}><span>{n}</span><div><h3>{t}</h3><p>{d}</p></div><ArrowUpRight/></div>)}</div></PageFrame>}
-export function PricingPage(){return <PageFrame eyebrow="PRICING / CLEAR BY DESIGN" title={<>Know what<br/><span>comes next.</span></>} intro="Your estimate is based on the service details you provide. Final pricing is reviewed and confirmed with you before work starts."><div className="pricing-note"><div className="category-icon"><Wallet/></div><div><h3>No surprise checkout</h3><p>Pricing depends on the course, manual type, page count, timing and delivery requirements. The live quote flow is enabled when the connected catalog and pricing rules are configured.</p></div><span className="pill">QUOTE BEFORE WORK</span></div><Link className="button" to="/login">Start an estimate <ArrowUpRight/></Link></PageFrame>}
+export function PricingPage(){return <PageFrame eyebrow="PRICING / CLEAR BY DESIGN" title={<>Know what<br/><span>comes next.</span></>} intro="Your estimate is based on the service details you provide. Final pricing is reviewed and confirmed with you before work starts."><div className="pricing-note"><div className="category-icon"><Wallet/></div><div><h3>No surprise checkout</h3><p>Pricing depends on the course, manual type, page count, timing and delivery requirements. The live quote flow is enabled when the connected catalog and pricing rules are configured.</p></div><span className="pill">QUOTE BEFORE WORK</span></div><div className="flex flex-wrap items-center gap-4"><Link className="button" to="/login">Start an estimate <ArrowUpRight/></Link><div className="inline-flex items-center gap-2 px-3 py-2 rounded-[10px] bg-[#F5F5F0] border border-[#0a0a0a] text-[#0a0a0a]"><span className="text-[11px] font-bold uppercase tracking-wider">Payments by</span><img src="/brand/cashfree-logo.png" alt="Cashfree Payments" className="h-[18px] w-auto object-contain block"/></div></div></PageFrame>}
 
 export function LoginPage() {
-  const { user, refreshSession } = useAuth();
+  const { user, roles, loading: authLoading, refreshSession } = useAuth();
   const nav = useNavigate();
   const [searchParams] = useSearchParams();
   const requested = searchParams.get('next') || '';
   const oauthErrorFlag = searchParams.get('oauth_error') === '1';
-  const initialSignup = searchParams.get('mode') === 'signup';
+  const initialMode = searchParams.get('mode');
+  const initialSignup = initialMode === 'signup';
   const [localSignupMode, setLocalSignupMode] = useState(initialSignup);
   const signupMode = localSignupMode;
+
+  const [signInMethod, setSignInMethod] = useState<'password' | 'otp'>('password');
+  const [fullName, setFullName] = useState('');
+  const [mobileNumber, setMobileNumber] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [otpVerifyType, setOtpVerifyType] = useState<'email' | 'signup'>('email');
 
   const [email, setEmail] = useState('');
   const [sentEmail, setSentEmail] = useState('');
   const [otp, setOtp] = useState('');
-  const [stage, setStage] = useState<'start' | 'otp'>('start');
-  const [busyAction, setBusyAction] = useState<'idle' | 'google' | 'send' | 'verify'>('idle');
+  const [stage, setStage] = useState<'start' | 'otp' | 'forgot' | 'forgot_reset' | 'forgot_done'>(
+    initialMode === 'reset' ? 'forgot_reset' : 'start',
+  );
+  const [busyAction, setBusyAction] = useState<'idle' | 'google' | 'send' | 'verify' | 'password'>('idle');
   const [message, setMessage] = useState('');
   const [messageKind, setMessageKind] = useState<'info' | 'error'>('info');
   const [resendCooldown, setResendCooldown] = useState(0);
@@ -323,11 +339,11 @@ export function LoginPage() {
   }, [stage]);
 
   if (user) {
-    return (
-      <PageFrame eyebrow="YOU’RE SIGNED IN" title={<>Welcome<br /><span>back.</span></>}>
-        <Link className="button" to={nextPath}>Continue to ECHO <ArrowUpRight /></Link>
-      </PageFrame>
-    );
+    if (authLoading) {
+      return <BrandedSplashScreen message="Signing you in…" />;
+    }
+    const landingTarget = nextPath === '/app' ? getRoleLandingPath(roles) : nextPath;
+    return <Navigate to={landingTarget} replace />;
   }
 
   const busy = busyAction !== 'idle';
@@ -384,6 +400,30 @@ export function LoginPage() {
     setMessageKind('info');
 
     try {
+      if (isResend && otpVerifyType === 'signup' && supabase) {
+        const { error: resendError } = await supabase.auth.resend({
+          type: 'signup',
+          email: emailCheck.email,
+          options: { emailRedirectTo: getAuthEmailRedirectUrl(nextPath) },
+        });
+        if (!mountedRef.current || flowEpochRef.current !== epoch) return;
+        if (resendError) {
+          void triggerNativeHaptic('error');
+          setMessageKind('error');
+          setMessage(mapOtpSendError(resendError));
+          return;
+        }
+        void triggerNativeHaptic('light');
+        setSentEmail(emailCheck.email);
+        setEmail(emailCheck.email);
+        setOtp('');
+        setStage('otp');
+        setResendCooldown(60);
+        setMessageKind('info');
+        setMessage(`A fresh ${OTP_LENGTH}-digit verification code was sent to ${emailCheck.email}.`);
+        return;
+      }
+
       const result = await requestEmailOtp({
         authClient: supabase?.auth ?? null,
         email: emailCheck.email,
@@ -404,6 +444,7 @@ export function LoginPage() {
       void triggerNativeHaptic('light');
       setSentEmail(result.email);
       setEmail(result.email);
+      setOtpVerifyType('email');
       setOtp('');
       setStage('otp');
       setResendCooldown(result.cooldownSeconds);
@@ -419,6 +460,299 @@ export function LoginPage() {
         void triggerNativeHaptic('error');
         setMessageKind('error');
         setMessage(mapOtpSendError(err));
+      }
+    } finally {
+      inFlightRef.current = false;
+      if (mountedRef.current) {
+        setBusyAction('idle');
+      }
+    }
+  };
+
+  const passwordSignIn = async () => {
+    if (inFlightRef.current) return;
+    const emailCheck = validateEmailInput(normalizedEmail);
+    if (!emailCheck.ok) {
+      setMessageKind('error');
+      setMessage(emailCheck.error);
+      return;
+    }
+    if (password.length < 6) {
+      setMessageKind('error');
+      setMessage('Enter your password (minimum 6 characters).');
+      return;
+    }
+    if (!isOnline) {
+      setMessageKind('error');
+      setMessage('You are offline. Reconnect to the internet to sign in.');
+      return;
+    }
+    if (!supabase) {
+      setMessageKind('error');
+      setMessage('Authentication service is currently unavailable.');
+      return;
+    }
+    const epoch = ++flowEpochRef.current;
+    inFlightRef.current = true;
+    setBusyAction('password');
+    setMessage('');
+    setMessageKind('info');
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: emailCheck.email,
+        password,
+      });
+      if (!mountedRef.current || flowEpochRef.current !== epoch) return;
+      if (error) {
+        void triggerNativeHaptic('error');
+        setMessageKind('error');
+        setMessage(
+          /email not confirmed/i.test(error.message)
+            ? 'Your email address is not verified yet. Request a 6-digit verification code below.'
+            : 'Invalid email or password. Double-check your credentials or continue with Email OTP.',
+        );
+        return;
+      }
+      if (!data.session) {
+        setMessageKind('error');
+        setMessage('Could not establish session. Try signing in with an Email OTP code.');
+        return;
+      }
+      void triggerNativeHaptic('success');
+      await refreshSession().catch(() => {});
+      if (mountedRef.current && flowEpochRef.current === epoch) {
+        nav(nextPath);
+      }
+    } catch (err) {
+      console.warn('[ECHO Auth]', safeAuthDiagnostic('password_signin_unexpected', err));
+      if (mountedRef.current && flowEpochRef.current === epoch) {
+        void triggerNativeHaptic('error');
+        setMessageKind('error');
+        setMessage('Sign-in failed. Please try again.');
+      }
+    } finally {
+      inFlightRef.current = false;
+      if (mountedRef.current) {
+        setBusyAction('idle');
+      }
+    }
+  };
+
+  const passwordSignUp = async () => {
+    if (inFlightRef.current) return;
+    if (!fullName.trim() || fullName.trim().length < 2) {
+      setMessageKind('error');
+      setMessage('Enter your full name.');
+      return;
+    }
+    const emailCheck = validateEmailInput(normalizedEmail);
+    if (!emailCheck.ok) {
+      setMessageKind('error');
+      setMessage(emailCheck.error);
+      return;
+    }
+    const cleanPhone = mobileNumber.replace(/\D/g, '');
+    if (cleanPhone.length < 10) {
+      setMessageKind('error');
+      setMessage('Enter a valid 10-digit mobile number.');
+      return;
+    }
+    if (password.length < 8) {
+      setMessageKind('error');
+      setMessage('Create a password with at least 8 characters.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setMessageKind('error');
+      setMessage('Passwords do not match.');
+      return;
+    }
+    if (!termsAccepted) {
+      setMessageKind('error');
+      setMessage('Please accept the Terms & Conditions and Privacy Policy to create an account.');
+      return;
+    }
+    if (!isOnline) {
+      setMessageKind('error');
+      setMessage('You are offline. Reconnect to create your account.');
+      return;
+    }
+    if (!supabase) {
+      setMessageKind('error');
+      setMessage('Registration service is currently unavailable.');
+      return;
+    }
+    const epoch = ++flowEpochRef.current;
+    inFlightRef.current = true;
+    setBusyAction('password');
+    setMessage('');
+    setMessageKind('info');
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: emailCheck.email,
+        password,
+        options: {
+          emailRedirectTo: getAuthEmailRedirectUrl(nextPath),
+          data: {
+            full_name: fullName.trim(),
+            phone: cleanPhone,
+          },
+        },
+      });
+      if (!mountedRef.current || flowEpochRef.current !== epoch) return;
+      if (error) {
+        void triggerNativeHaptic('error');
+        setMessageKind('error');
+        setMessage(mapOtpSendError(error));
+        return;
+      }
+      if (data.session) {
+        void triggerNativeHaptic('success');
+        await refreshSession().catch(() => {});
+        if (mountedRef.current && flowEpochRef.current === epoch) {
+          nav(nextPath);
+        }
+        return;
+      }
+      void triggerNativeHaptic('light');
+      setSentEmail(emailCheck.email);
+      setEmail(emailCheck.email);
+      setOtpVerifyType('signup');
+      setOtp('');
+      setStage('otp');
+      setResendCooldown(60);
+      setMessageKind('info');
+      setMessage(`Enter the ${OTP_LENGTH}-digit verification code sent to ${emailCheck.email} to activate your account.`);
+    } catch (err) {
+      console.warn('[ECHO Auth]', safeAuthDiagnostic('password_signup_unexpected', err));
+      if (mountedRef.current && flowEpochRef.current === epoch) {
+        void triggerNativeHaptic('error');
+        setMessageKind('error');
+        setMessage(mapOtpSendError(err));
+      }
+    } finally {
+      inFlightRef.current = false;
+      if (mountedRef.current) {
+        setBusyAction('idle');
+      }
+    }
+  };
+
+  const sendRecoveryCode = async (isResend = false) => {
+    if (inFlightRef.current) return;
+    if (isResend && resendCooldown > 0) return;
+    const target = isResend ? activeOtpEmail : normalizedEmail;
+    const emailCheck = validateEmailInput(target);
+    if (!emailCheck.ok) {
+      setMessageKind('error');
+      setMessage(emailCheck.error);
+      return;
+    }
+    if (!isOnline || !supabase) {
+      setMessageKind('error');
+      setMessage(!isOnline ? 'You are offline. Reconnect to reset your password.' : 'Auth service unavailable.');
+      return;
+    }
+    const epoch = ++flowEpochRef.current;
+    inFlightRef.current = true;
+    setBusyAction('send');
+    setMessage('');
+    setMessageKind('info');
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(emailCheck.email, {
+        redirectTo: getAuthEmailRedirectUrl('/login?mode=reset'),
+      });
+      if (!mountedRef.current || flowEpochRef.current !== epoch) return;
+      if (error) {
+        void triggerNativeHaptic('error');
+        setMessageKind('error');
+        setMessage(mapOtpSendError(error));
+        return;
+      }
+      void triggerNativeHaptic('light');
+      setSentEmail(emailCheck.email);
+      setEmail(emailCheck.email);
+      setOtp('');
+      setPassword('');
+      setConfirmPassword('');
+      setStage('forgot_reset');
+      setResendCooldown(60);
+      setMessageKind('info');
+      setMessage(`Recovery instructions and 6-digit code sent to ${emailCheck.email}.`);
+    } catch (err) {
+      if (mountedRef.current && flowEpochRef.current === epoch) {
+        void triggerNativeHaptic('error');
+        setMessageKind('error');
+        setMessage(mapOtpSendError(err));
+      }
+    } finally {
+      inFlightRef.current = false;
+      if (mountedRef.current) {
+        setBusyAction('idle');
+      }
+    }
+  };
+
+  const completePasswordReset = async () => {
+    if (inFlightRef.current) return;
+    const otpCheck = validateOtpInput(otp);
+    if (!otpCheck.ok) {
+      setMessageKind('error');
+      setMessage(otpCheck.error);
+      return;
+    }
+    if (password.length < 8) {
+      setMessageKind('error');
+      setMessage('New password must be at least 8 characters.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setMessageKind('error');
+      setMessage('Passwords do not match.');
+      return;
+    }
+    if (!isOnline || !supabase) {
+      setMessageKind('error');
+      setMessage(!isOnline ? 'You are offline. Reconnect to continue.' : 'Auth service unavailable.');
+      return;
+    }
+    const epoch = flowEpochRef.current;
+    inFlightRef.current = true;
+    setBusyAction('verify');
+    setMessage('');
+    setMessageKind('info');
+    try {
+      const verifyRes = await supabase.auth.verifyOtp({
+        email: activeOtpEmail,
+        token: otpCheck.token,
+        type: 'recovery',
+      });
+      if (verifyRes.error) {
+        void triggerNativeHaptic('error');
+        setMessageKind('error');
+        setMessage(mapOtpVerifyError(verifyRes.error));
+        return;
+      }
+      const updateRes = await supabase.auth.updateUser({ password });
+      if (updateRes.error) {
+        void triggerNativeHaptic('error');
+        setMessageKind('error');
+        setMessage(updateRes.error.message || 'Could not update password.');
+        return;
+      }
+      void triggerNativeHaptic('success');
+      setOtp('');
+      setPassword('');
+      setConfirmPassword('');
+      setStage('forgot_done');
+      setMessageKind('info');
+      setMessage('Your password has been updated.');
+      await refreshSession().catch(() => {});
+    } catch (err) {
+      if (mountedRef.current && flowEpochRef.current === epoch) {
+        void triggerNativeHaptic('error');
+        setMessageKind('error');
+        setMessage(mapOtpVerifyError(err));
       }
     } finally {
       inFlightRef.current = false;
@@ -452,13 +786,21 @@ export function LoginPage() {
     setMessageKind('info');
 
     try {
-      const result = await verifyEmailOtp({
-        authClient: supabase?.auth ?? null,
-        email: activeOtpEmail,
-        otp: otpCheck.token,
-        isOnline,
-        onDiagnostic: diag => console.warn('[ECHO Auth]', diag),
-      });
+      const result = otpVerifyType === 'signup' && supabase
+        ? await supabase.auth
+            .verifyOtp({ email: activeOtpEmail, token: otpCheck.token, type: 'signup' })
+            .then(({ data, error }) =>
+              error
+                ? { ok: false as const, message: mapOtpVerifyError(error), session: null }
+                : { ok: true as const, message: '', session: data.session },
+            )
+        : await verifyEmailOtp({
+            authClient: supabase?.auth ?? null,
+            email: activeOtpEmail,
+            otp: otpCheck.token,
+            isOnline,
+            onDiagnostic: diag => console.warn('[ECHO Auth]', diag),
+          });
 
       if (!mountedRef.current || flowEpochRef.current !== epoch) return;
 
@@ -495,25 +837,35 @@ export function LoginPage() {
   };
 
   return (
-    <div className="auth-layout section-wrap">
+    <div className="auth-layout section-wrap echo-auth-screen">
       <div className="auth-story">
-        <div className="eyebrow"><span className="pulse" /> ECHO SCRIBE / YOUR SPACE</div>
+        <div className="inline-flex items-center gap-2.5 mb-4">
+          <img
+            src="/brand/echo-scribe-logo.jpeg"
+            alt="ECHO SCRIBE"
+            className="w-10 h-10 rounded-[10px] border border-[#343834] object-cover"
+          />
+          <span className="font-display text-[17px] font-bold text-[#F5F5F0]">
+            ECHO <span className="text-[#B6F20D]">SCRIBE</span>
+          </span>
+        </div>
+        <div className="eyebrow"><span className="pulse" /> STUDENT TO STUDENT. ON CAMPUS.</div>
         <h1>Get back<br />to <span>your thing.</span></h1>
-        <p>Sign in to manage requests, follow updates, or pick up work that fits your week.</p>
+        <p>Sign in to create manual requests, track 7-stage handovers, or pick up verified campus writing &amp; runner tasks.</p>
         <div className="auth-quote">“A little more breathing room changes the whole week.”<span>— THE ECHO IDEA</span></div>
       </div>
       <div className="auth-card">
         {/* Stitch Auth Flow Tabs */}
-        <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[var(--surface)] border border-[var(--border)] mb-4" role="tablist" aria-label="Authentication flow">
+        <div className="grid grid-cols-3 gap-1 p-1 rounded-[12px] bg-[#0A0A0A] border border-[#343834] mb-4" role="tablist" aria-label="Authentication flow">
           <button
             type="button"
             role="tab"
             aria-selected={stage === 'start' && !signupMode}
             onClick={() => { resetToEmailStep(); setLocalSignupMode(false); }}
-            className={`min-h-[44px] rounded-md font-label text-label-sm transition-colors duration-150 ${
+            className={`min-h-[44px] rounded-[9px] font-label text-label-sm transition-colors duration-150 cursor-pointer ${
               stage === 'start' && !signupMode
-                ? 'bg-[var(--lime)] text-[var(--lime-ink)] font-bold'
-                : 'text-[var(--muted)] hover:text-[var(--text)]'
+                ? 'bg-[#B6F20D] text-[#141F00] font-bold'
+                : 'text-[#92978F] hover:text-[#F5F5F0]'
             }`}
           >
             Sign In
@@ -523,10 +875,10 @@ export function LoginPage() {
             role="tab"
             aria-selected={stage === 'start' && signupMode}
             onClick={() => { resetToEmailStep(); setLocalSignupMode(true); }}
-            className={`min-h-[44px] rounded-md font-label text-label-sm transition-colors duration-150 ${
+            className={`min-h-[44px] rounded-[9px] font-label text-label-sm transition-colors duration-150 cursor-pointer ${
               stage === 'start' && signupMode
-                ? 'bg-[var(--lime)] text-[var(--lime-ink)] font-bold'
-                : 'text-[var(--muted)] hover:text-[var(--text)]'
+                ? 'bg-[#B6F20D] text-[#141F00] font-bold'
+                : 'text-[#92978F] hover:text-[#F5F5F0]'
             }`}
           >
             Sign Up
@@ -537,25 +889,190 @@ export function LoginPage() {
             aria-selected={stage === 'otp'}
             onClick={() => { if (sentEmail) setStage('otp'); }}
             disabled={!sentEmail}
-            className={`min-h-[44px] rounded-md font-label text-label-sm transition-colors duration-150 ${
+            className={`min-h-[44px] rounded-[9px] font-label text-label-sm transition-colors duration-150 cursor-pointer ${
               stage === 'otp'
-                ? 'bg-[var(--lime)] text-[var(--lime-ink)] font-bold'
-                : 'text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-40 disabled:cursor-not-allowed'
+                ? 'bg-[#B6F20D] text-[#141F00] font-bold'
+                : 'text-[#92978F] hover:text-[#F5F5F0] disabled:opacity-40 disabled:cursor-not-allowed'
             }`}
           >
             Verify OTP
           </button>
         </div>
 
-        <div className="eyebrow">{signupMode ? 'CREATE ACCOUNT' : 'SIGN IN'}</div>
-        <h2>{signupMode ? 'Create your account.' : 'Let’s get you in.'}</h2>
-        <p>Continue with Google or receive a single-use verification code by email.</p>
-        <button type="button" className="oauth-button" onClick={() => void google()} disabled={busy}>
-          <GoogleMark /> {busyAction === 'google' ? 'Opening Google…' : 'Continue with Google'}
-        </button>
-        <div className="divider"><span>OR EMAIL CODE</span></div>
-        {stage === 'start' ? (
-          <form onSubmit={e => { e.preventDefault(); void sendOtp(false); }} noValidate>
+        <div className="eyebrow">
+          {stage === 'forgot' || stage === 'forgot_reset' || stage === 'forgot_done'
+            ? 'PASSWORD RECOVERY'
+            : signupMode
+              ? 'CREATE ACCOUNT'
+              : 'SIGN IN'}
+        </div>
+        <h2>
+          {stage === 'forgot'
+            ? 'Reset your password.'
+            : stage === 'forgot_reset'
+              ? 'Enter recovery code.'
+              : stage === 'forgot_done'
+                ? 'Password updated.'
+                : signupMode
+                  ? 'Create your account.'
+                  : 'Let’s get you in.'}
+        </h2>
+        <p>
+          {stage === 'forgot' || stage === 'forgot_reset' || stage === 'forgot_done'
+            ? 'Recover access with your registered email and a 6-digit verification code.'
+            : 'Continue with Google, password, or a single-use 6-digit email code.'}
+        </p>
+
+        {stage !== 'forgot' && stage !== 'forgot_reset' && stage !== 'forgot_done' && (
+          <>
+            <button type="button" className="oauth-button" onClick={() => void google()} disabled={busy}>
+              <GoogleMark /> {busyAction === 'google' ? 'Opening Google…' : 'Continue with Google'}
+            </button>
+            <div className="divider"><span>OR CONTINUE WITH EMAIL</span></div>
+          </>
+        )}
+
+        {stage === 'start' && !signupMode && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-[10px] bg-[#0A0A0A] border border-[#343834]">
+              <button
+                type="button"
+                onClick={() => { setSignInMethod('password'); setMessage(''); }}
+                className={`min-h-[40px] rounded-[8px] text-[12px] font-semibold cursor-pointer ${
+                  signInMethod === 'password'
+                    ? 'bg-[#263500] text-[#D7FF81] border border-[#B6F20D]/40'
+                    : 'text-[#92978F] hover:text-[#F5F5F0]'
+                }`}
+              >
+                Password
+              </button>
+              <button
+                type="button"
+                onClick={() => { setSignInMethod('otp'); setMessage(''); }}
+                className={`min-h-[40px] rounded-[8px] text-[12px] font-semibold cursor-pointer ${
+                  signInMethod === 'otp'
+                    ? 'bg-[#263500] text-[#D7FF81] border border-[#B6F20D]/40'
+                    : 'text-[#92978F] hover:text-[#F5F5F0]'
+                }`}
+              >
+                6-Digit Email OTP
+              </button>
+            </div>
+
+            {signInMethod === 'otp' ? (
+              <form onSubmit={e => { e.preventDefault(); void sendOtp(false); }} noValidate>
+                <label htmlFor="login-email">Email address</label>
+                <input
+                  id="login-email"
+                  required
+                  type="email"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  autoComplete="email"
+                  enterKeyHint="send"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={e => {
+                    const nextValue = e.target.value;
+                    setEmail(nextValue);
+                    if (sentEmail && normalizeEmailInput(nextValue) !== sentEmail) {
+                      setSentEmail('');
+                      setOtp('');
+                      setResendCooldown(0);
+                    }
+                    if (message) {
+                      setMessage('');
+                      setMessageKind('info');
+                    }
+                  }}
+                />
+                <button type="submit" className="button full" disabled={busy}>
+                  {busyAction === 'send' ? 'Sending…' : 'Send email code'} <ArrowRight />
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={e => { e.preventDefault(); void passwordSignIn(); }} noValidate>
+                <label htmlFor="login-email">Email address</label>
+                <input
+                  id="login-email"
+                  required
+                  type="email"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={e => {
+                    setEmail(e.target.value);
+                    if (message) { setMessage(''); setMessageKind('info'); }
+                  }}
+                />
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="login-password">Password</label>
+                  <button
+                    type="button"
+                    onClick={() => { setStage('forgot'); setMessage(''); setMessageKind('info'); }}
+                    className="text-[12px] font-semibold text-[#B6F20D] hover:underline cursor-pointer min-h-[32px]"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+                <div className="relative">
+                  <input
+                    id="login-password"
+                    required
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    placeholder="Enter your password"
+                    value={password}
+                    className="w-full pr-11"
+                    onChange={e => {
+                      setPassword(e.target.value);
+                      if (message) { setMessage(''); setMessageKind('info'); }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(v => !v)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-[#92978F] hover:text-[#F5F5F0] cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
+                </div>
+                <button type="submit" className="button full" disabled={busy}>
+                  {busyAction === 'password' ? 'Signing in…' : 'Sign in'} <ArrowRight />
+                </button>
+              </form>
+            )}
+
+            <p className="text-[12px] text-[#92978F] text-center m-0 pt-1">
+              New to ECHO SCRIBE?{' '}
+              <button
+                type="button"
+                onClick={() => { resetToEmailStep(); setLocalSignupMode(true); }}
+                className="text-[#B6F20D] font-semibold hover:underline cursor-pointer"
+              >
+                Create an account
+              </button>
+            </p>
+          </div>
+        )}
+
+        {stage === 'start' && signupMode && (
+          <form onSubmit={e => { e.preventDefault(); void passwordSignUp(); }} noValidate>
+            <label htmlFor="signup-name">Full name</label>
+            <input
+              id="signup-name"
+              required
+              type="text"
+              autoComplete="name"
+              placeholder="e.g. Aarav Kulkarni"
+              value={fullName}
+              onChange={e => { setFullName(e.target.value); if (message) { setMessage(''); setMessageKind('info'); } }}
+            />
             <label htmlFor="login-email">Email address</label>
             <input
               id="login-email"
@@ -565,28 +1082,93 @@ export function LoginPage() {
               autoCapitalize="none"
               autoCorrect="off"
               autoComplete="email"
-              enterKeyHint="send"
               placeholder="you@example.com"
               value={email}
-              onChange={e => {
-                const nextValue = e.target.value;
-                setEmail(nextValue);
-                if (sentEmail && normalizeEmailInput(nextValue) !== sentEmail) {
-                  setSentEmail('');
-                  setOtp('');
-                  setResendCooldown(0);
-                }
-                if (message) {
-                  setMessage('');
-                  setMessageKind('info');
-                }
-              }}
+              onChange={e => { setEmail(e.target.value); if (message) { setMessage(''); setMessageKind('info'); } }}
             />
+            <label htmlFor="signup-mobile">Mobile number</label>
+            <input
+              id="signup-mobile"
+              required
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="10-digit mobile number"
+              value={mobileNumber}
+              onChange={e => { setMobileNumber(e.target.value); if (message) { setMessage(''); setMessageKind('info'); } }}
+            />
+            <label htmlFor="signup-password">Password</label>
+            <div className="relative">
+              <input
+                id="signup-password"
+                required
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                placeholder="Minimum 8 characters"
+                value={password}
+                className="w-full pr-11"
+                onChange={e => { setPassword(e.target.value); if (message) { setMessage(''); setMessageKind('info'); } }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(v => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-[#92978F] hover:text-[#F5F5F0] cursor-pointer"
+              >
+                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            </div>
+            <label htmlFor="signup-confirm-password">Confirm password</label>
+            <div className="relative">
+              <input
+                id="signup-confirm-password"
+                required
+                type={showConfirmPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                placeholder="Re-enter password"
+                value={confirmPassword}
+                className="w-full pr-11"
+                onChange={e => { setConfirmPassword(e.target.value); if (message) { setMessage(''); setMessageKind('info'); } }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword(v => !v)}
+                aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-[#92978F] hover:text-[#F5F5F0] cursor-pointer"
+              >
+                {showConfirmPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            </div>
+            <label className="flex items-start gap-2.5 text-[12px] text-[#C8CDC4] cursor-pointer min-h-[44px] pt-1">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={e => { setTermsAccepted(e.target.checked); if (message) { setMessage(''); setMessageKind('info'); } }}
+              />
+              <span>
+                I agree to the{' '}
+                <Link to="/terms" className="text-[#B6F20D] underline">Terms &amp; Conditions</Link>{' '}
+                and{' '}
+                <Link to="/privacy" className="text-[#B6F20D] underline">Privacy Policy</Link>.
+              </span>
+            </label>
             <button type="submit" className="button full" disabled={busy}>
-              {busyAction === 'send' ? 'Sending…' : 'Send email code'} <ArrowRight />
+              {busyAction === 'password' ? 'Creating account…' : 'Create account'} <ArrowRight />
             </button>
+            <p className="text-[12px] text-[#92978F] text-center m-0 pt-1">
+              Already registered?{' '}
+              <button
+                type="button"
+                onClick={() => { resetToEmailStep(); setLocalSignupMode(false); }}
+                className="text-[#B6F20D] font-semibold hover:underline cursor-pointer"
+              >
+                Sign in
+              </button>
+            </p>
           </form>
-        ) : (
+        )}
+
+        {stage === 'otp' && (
           <form onSubmit={e => { e.preventDefault(); void verify(); }} noValidate>
             <div className="auth-otp-header">
               <button
@@ -600,6 +1182,30 @@ export function LoginPage() {
               <span className="pill">6-DIGIT EMAIL CODE</span>
             </div>
             <label htmlFor="login-otp">Verification code sent to <strong>{activeOtpEmail}</strong></label>
+            <div
+              className="grid grid-cols-6 gap-2 my-1 cursor-text"
+              onClick={() => otpInputRef.current?.focus()}
+              aria-hidden="true"
+            >
+              {Array.from({ length: 6 }).map((_, idx) => {
+                const char = otp[idx] || '';
+                const isActive = idx === Math.min(otp.length, 5);
+                return (
+                  <div
+                    key={idx}
+                    className={`h-12 rounded-[10px] border flex items-center justify-center font-mono-code text-[20px] font-bold ${
+                      isActive
+                        ? 'border-[#B6F20D] bg-[#263500]/40 text-[#D7FF81]'
+                        : char
+                          ? 'border-[#464b46] bg-[#222522] text-[#F5F5F0]'
+                          : 'border-[#343834] bg-[#0A0A0A] text-[#92978F]'
+                    }`}
+                  >
+                    {char || '·'}
+                  </div>
+                );
+              })}
+            </div>
             <input
               ref={otpInputRef}
               id="login-otp"
@@ -651,6 +1257,108 @@ export function LoginPage() {
             </div>
           </form>
         )}
+
+        {stage === 'forgot' && (
+          <form onSubmit={e => { e.preventDefault(); void sendRecoveryCode(false); }} noValidate>
+            <label htmlFor="forgot-email">Registered email address</label>
+            <input
+              id="forgot-email"
+              required
+              type="email"
+              inputMode="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={e => { setEmail(e.target.value); if (message) { setMessage(''); setMessageKind('info'); } }}
+            />
+            <button type="submit" className="button full" disabled={busy}>
+              {busyAction === 'send' ? 'Sending code…' : 'Send recovery code'} <ArrowRight />
+            </button>
+            <button
+              type="button"
+              className="subtle-button w-full"
+              onClick={resetToEmailStep}
+            >
+              <ChevronLeft size={16} /> Back to Sign In
+            </button>
+          </form>
+        )}
+
+        {stage === 'forgot_reset' && (
+          <form onSubmit={e => { e.preventDefault(); void completePasswordReset(); }} noValidate>
+            <label htmlFor="recovery-otp">6-digit recovery code sent to <strong>{activeOtpEmail || email}</strong></label>
+            <input
+              id="recovery-otp"
+              required
+              type="text"
+              inputMode="numeric"
+              maxLength={12}
+              placeholder="000000"
+              value={otp}
+              onChange={e => setOtp(normalizeOtpInput(e.target.value))}
+            />
+            <label htmlFor="reset-new-password">New password</label>
+            <div className="relative">
+              <input
+                id="reset-new-password"
+                required
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Minimum 8 characters"
+                value={password}
+                className="w-full pr-11"
+                onChange={e => setPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(v => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-[#92978F]"
+              >
+                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            </div>
+            <label htmlFor="reset-confirm-password">Confirm new password</label>
+            <input
+              id="reset-confirm-password"
+              required
+              type={showConfirmPassword ? 'text' : 'password'}
+              placeholder="Re-enter new password"
+              value={confirmPassword}
+              onChange={e => setConfirmPassword(e.target.value)}
+            />
+            <button type="submit" className="button full" disabled={busy}>
+              {busyAction === 'verify' ? 'Updating password…' : 'Update password'} <ArrowRight />
+            </button>
+            <div className="auth-otp-actions">
+              <button
+                type="button"
+                className="subtle-button"
+                disabled={busy || resendCooldown > 0}
+                onClick={() => void sendRecoveryCode(true)}
+              >
+                {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend code'}
+              </button>
+              <button type="button" className="subtle-button" onClick={resetToEmailStep}>
+                Back to Sign In
+              </button>
+            </div>
+          </form>
+        )}
+
+        {stage === 'forgot_done' && (
+          <div className="space-y-3">
+            <div className="p-4 rounded-[12px] bg-[#143520] border border-[#22C55E]/40 text-[#86EFAC] text-[13px]">
+              Your password has been updated. Continue to your ECHO SCRIBE account.
+            </div>
+            <button
+              type="button"
+              className="button full"
+              onClick={() => { resetToEmailStep(); setLocalSignupMode(false); setSignInMethod('password'); }}
+            >
+              Sign in with new password <ArrowRight />
+            </button>
+          </div>
+        )}
+
         {message && (
           <div
             className={messageKind === 'error' ? 'inline-message inline-message-error' : 'inline-message'}
@@ -659,7 +1367,13 @@ export function LoginPage() {
             {message}
           </div>
         )}
-        <div className="safe-note"><LockKeyhole size={15} /> Secure sign-in. Codes are single-use and expire after 1 hour.</div>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 mt-2 border-t border-[#343834] text-[11px] text-[#92978F]">
+          <span className="inline-flex items-center gap-1.5"><LockKeyhole size={14} /> Single-use codes · Encrypted session</span>
+          <span className="inline-flex items-center gap-3">
+            <Link to="/terms" className="text-[#C8CDC4] hover:text-[#B6F20D]">Terms</Link>
+            <Link to="/privacy" className="text-[#C8CDC4] hover:text-[#B6F20D]">Privacy</Link>
+          </span>
+        </div>
       </div>
     </div>
   );
@@ -676,13 +1390,23 @@ return <div className="section-wrap apply-layout"><div className="apply-intro"><
 function Field({label,name,value,set,required,options}:any){return <div className="field"><label htmlFor={name}>{label}{required?' *':''}</label>{options?<select id={name} required={required} value={String(value||'')} onChange={e=>set(name,e.target.value)}><option value="">Select</option>{options.map((x:string)=><option key={x}>{x}</option>)}</select>:<input id={name} type={name==='deadline'?'datetime-local':'text'} required={required} value={String(value||'')} onChange={e=>set(name,e.target.value)}/>}</div>}
 
 export function OrderPage(){
- const {user}=useAuth(); const [step,setStep]=useState(0); const [data,setData]=useState<Record<string,any>>({});
+ const {user}=useAuth(); const nav=useNavigate(); const [searchParams]=useSearchParams();
+ const [step,setStep]=useState(0); const [data,setData]=useState<Record<string,any>>(()=>({
+  course:searchParams.get('course')||'',
+  branch:searchParams.get('branch')||'',
+  term:searchParams.get('term')||'',
+  subject:searchParams.get('subject')||'',
+  manual:searchParams.get('manual')||'',
+  pages:searchParams.get('pages')||'',
+ }));
  const [uploadedItems,setUploadedItems]=useState<UploadedReferenceItem[]>([]);
  const [uploadsBusy,setUploadsBusy]=useState(false);
  const [catalog,setCatalog]=useState<{courses:any[];branches:any[];terms:any[];subjects:any[];types:any[]}>({courses:[],branches:[],terms:[],subjects:[],types:[]});const [pricePerPage,setPricePerPage]=useState<number|null>(null);
- const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');const [submittedOrderId,setSubmittedOrderId]=useState<string|null>(null);const update=(k:string,v:any)=>setData(p=>({...p,[k]:v}));const steps=['Course','Manual','Schedule','References','Confirm'];
+ const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');const [submittedOrderId,setSubmittedOrderId]=useState<string|null>(null);const [signingOut,setSigningOut]=useState(false);
+ const update=(k:string,v:any)=>setData(p=>({...p,[k]:v}));const steps=['Course','Manual','Schedule','References','Confirm'];
+ const handleSignOut=async()=>{if(signingOut)return;setSigningOut(true);try{await signOut(nav);}finally{setSigningOut(false);}};
  useEffect(()=>{setActiveWorkflowGuard(Boolean((step>0||data.course||uploadedItems.length||uploadsBusy)&&!submittedOrderId));return()=>setActiveWorkflowGuard(false);},[step,data.course,uploadedItems.length,uploadsBusy,submittedOrderId]);
- useEffect(()=>{if(!supabase)return;supabase.from('courses').select('id,code,name').eq('active',true).order('name').then(({data})=>setCatalog(c=>({...c,courses:data??[]})));supabase.from('manual_types').select('id,name').eq('active',true).then(({data})=>setCatalog(c=>({...c,types:data??[]})));supabase.from('pricing_rules').select('amount_per_page,is_estimate').eq('rule_key','text_page').eq('active',true).maybeSingle().then(({data})=>setPricePerPage(data?.amount_per_page===null||data?.amount_per_page===undefined?null:Number(data.amount_per_page)));},[]);
+ useEffect(()=>{if(!supabase)return;supabase.from('courses').select('id,code,name').eq('active',true).order('name').then(({data:cRows})=>{const rows=cRows??[];setCatalog(c=>({...c,courses:rows}));const matched=rows.find((x:any)=>x.id===data.course);if(matched?.code)setData(p=>({...p,code:matched.code}));});supabase.from('manual_types').select('id,name').eq('active',true).then(({data})=>setCatalog(c=>({...c,types:data??[]})));supabase.from('pricing_rules').select('amount_per_page,is_estimate').eq('rule_key','text_page').eq('active',true).maybeSingle().then(({data})=>setPricePerPage(data?.amount_per_page===null||data?.amount_per_page===undefined?null:Number(data.amount_per_page)));},[]);
  useEffect(()=>{if(!supabase||!data.course){setCatalog(c=>({...c,branches:[],terms:[],subjects:[]}));return;}let live=true;const course=catalog.courses.find(c=>c.id===data.course);const branchQuery=supabase.from('course_branches').select('id,code,name').eq('course_id',data.course).eq('active',true).order('sort_order');const termQuery=supabase.from('terms').select('id,name,branch_id').eq('course_id',data.course).eq('active',true).order('sort_order');Promise.all([branchQuery,termQuery]).then(([b,t])=>{if(live)setCatalog(c=>({...c,branches:b.data??[],terms:(t.data??[]).filter(row=>course?.code==='BTECH'?row.branch_id===data.branch:!row.branch_id),subjects:[]}));});return()=>{live=false;};},[data.course,data.branch,catalog.courses]);
  useEffect(()=>{if(!supabase||!data.term){setCatalog(c=>({...c,subjects:[]}));return;}let live=true;supabase.from('subjects').select('id,name').eq('term_id',data.term).eq('active',true).order('name').then(({data:rows})=>{if(live)setCatalog(c=>({...c,subjects:rows??[]}));});return()=>{live=false;};},[data.term]);
  const hasFailedUploads=uploadedItems.some(item=>item.status==='failed');
@@ -690,86 +1414,236 @@ export function OrderPage(){
  const submit=async()=>{if(!supabase||!user){setMessage('Please sign in to submit your request. If it still fails, contact the ECHO team.');return;}if(uploadsBusy){setMessage('Please wait for all reference file uploads to finish.');return;}if(hasFailedUploads){setMessage('Retry or remove failed file uploads before submitting.');return;}if(busy)return;setBusy(true);setMessage('');const {data:created,error}=await supabase.rpc('create_order_request',{p_course_id:data.course,p_branch_id:data.code==='BTECH'?data.branch:null,p_branch_other:data.branchOther||null,p_term_id:data.term,p_subject_id:data.subject==='__other__'?null:data.subject||null,p_subject_other:data.subject==='__other__'?data.subjectOther:null,p_manual_type_id:data.manual,p_page_count:Number(data.pages),p_deadline:new Date(data.deadline).toISOString(),p_pickup_point_id:null,p_pickup_location:data.location,p_instructions:data.instructions||'',p_reference_files:completedRefs});setBusy(false);if(error){void triggerNativeHaptic('error');setMessage(`We could not submit this request: ${error.message}`);return;}if(!created){void triggerNativeHaptic('error');setMessage('We could not verify that your order was saved. Please check your requests or retry.');return;}void triggerNativeHaptic('success');uploadedItems.forEach(item=>{if(item.localPreviewUrl)URL.revokeObjectURL(item.localPreviewUrl);if(item.thumbnailUrl&&item.thumbnailUrl!==item.localPreviewUrl)URL.revokeObjectURL(item.thumbnailUrl);});setUploadedItems([]);setSubmittedOrderId(String(created));setData({});setStep(0);};
  const courseChange=(id:string)=>{const course=catalog.courses.find(c=>c.id===id);setData(p=>({...p,course:id,code:course?.code,branch:'',branchOther:'',term:'',subject:'',subjectOther:''}));};
  const stepsValid=()=>step===0?Boolean(data.course&&data.term&&data.subject&&(data.subject!=='__other__'||data.subjectOther?.trim())&&(data.code!=='BTECH'||(data.branch&&(catalog.branches.find(x=>x.id===data.branch)?.code!=='OTHER'||data.branchOther?.trim())))):step===1?Boolean(data.manual&&Number(data.pages)>0):step===2?Boolean(data.deadline&&data.location):true;
- if(submittedOrderId){return <section className="section-wrap page-frame confirmation-card-page"><div className="eyebrow">STUDENT / ORDER CONFIRMATION</div><h1>Order<br/><span>created.</span></h1><p className="page-intro">Your manual request has been saved and shared with matching verified writers and ECHO Admin.</p><div className="dashboard-list confirmation-summary"><p><b>Order reference ID:</b> <code>{submittedOrderId}</code></p><p><b>Current order stage:</b> Submitted · Awaiting writer quotes / Admin review</p><p><b>Next action:</b> Review incoming writer quotes or Admin final quote in My Orders, select your writer, and complete payment before pickup begins.</p></div><div className="choice-row"><Link className="button" to="/app/orders">Track order &amp; quotes <ArrowUpRight/></Link><button className="subtle-button" type="button" onClick={()=>setSubmittedOrderId(null)}>Submit another order</button><Link className="subtle-button" to="/app">Return to dashboard</Link></div></section>;}
- return <div className="section-wrap wizard-wrap"><div className="eyebrow">NEW REQUEST / CUSTOMER WORKSPACE</div><div className="wizard-top"><div><h1>Let’s get it<br/><span>moving.</span></h1><p>Share the essentials first. Your blank physical manual is collected separately by an ECHO Runner.</p></div><div className="wizard-number">0{step+1}<span> / 05</span></div></div><div className="mb-6"><StepIndicator steps={steps} currentStep={step}/></div><div className="wizard-card"><div className="wizard-card-head"><span>STEP 0{step+1} / 05</span><span>{steps[step]}</span></div>
- {step===0&&<div className="form-grid"><div className="field"><label>Course *</label><select value={data.course||''} onChange={e=>courseChange(e.target.value)}><option value="">Choose course</option>{catalog.courses.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select></div>
- {data.code==='BTECH'&&<div className="field"><label>Branch *</label><select value={data.branch||''} onChange={e=>setData(p=>({...p,branch:e.target.value,branchOther:'',term:'',subject:'',subjectOther:''}))}><option value="">Choose branch</option>{catalog.branches.map(b=><option value={b.id} key={b.id}>{b.name}</option>)}</select></div>}
- {data.code==='BTECH'&&catalog.branches.find(b=>b.id===data.branch)?.code==='OTHER'&&<Field label="Enter your branch *" name="branchOther" value={data.branchOther} set={update} required/>}
- {data.course&&<div className="field"><label>{data.code==='DPHARM'?'Year':'Semester'} *</label><select value={data.term||''} disabled={data.code==='BTECH'&&!data.branch} onChange={e=>setData(p=>({...p,term:e.target.value,subject:'',subjectOther:''}))}><option value="">Choose {data.code==='DPHARM'?'year':'semester'}</option>{catalog.terms.map(t=><option value={t.id} key={t.id}>{t.name}</option>)}</select></div>}
- {data.term&&<div className="field"><label>Subject *</label><select value={data.subject||''} onChange={e=>setData(p=>({...p,subject:e.target.value,subjectOther:''}))}><option value="">Choose subject</option>{catalog.subjects.map(s=><option value={s.id} key={s.id}>{s.name}</option>)}{catalog.subjects.length===0&&<option value="__other__">Subject not listed?</option>}</select>{catalog.subjects.length===0&&<small>No subjects are configured for this selection yet. You can enter it manually.</small>}</div>}
- {data.subject==='__other__'&&<Field label="Enter subject name *" name="subjectOther" value={data.subjectOther} set={update} required/>}
- </div>}
- {step===1&&<div className="form-grid"><div className="field"><label>Manual type *</label><select value={data.manual||''} onChange={e=>update('manual',e.target.value)}><option value="">Choose type</option>{catalog.types.map(t=><option value={t.id} key={t.id}>{t.name}</option>)}</select></div><Field label="Approximate page count *" name="pages" value={data.pages} set={update} required/></div>}
- {step===2&&<div className="form-grid"><Field label="Needed by *" name="deadline" value={data.deadline} set={update} required/><Field label="Campus pickup location *" name="location" value={data.location} set={update} required/></div>}
- {step===3&&<div className="form-grid"><div className="field full-span"><label>Reference / source material</label>{user?<StudentReferenceUploader userId={user.id} items={uploadedItems} onChange={setUploadedItems} onUploadBusyChange={setUploadsBusy}/>:<p className="fine-print">Sign in to upload reference files.</p>}</div><Field label="Anything else we should know?" name="instructions" value={data.instructions} set={update}/></div>}
- {step===4&&<div className="summary-box"><h3>Request summary</h3><SummaryRow label="Course" value={catalog.courses.find(x=>x.id===data.course)?.name||'—'}/>{data.code==='BTECH'&&<SummaryRow label="Branch" value={catalog.branches.find(x=>x.id===data.branch)?.name==='Other'?data.branchOther:catalog.branches.find(x=>x.id===data.branch)?.name||'—'}/>}<SummaryRow label={data.code==='DPHARM'?'Year':'Semester'} value={catalog.terms.find(x=>x.id===data.term)?.name||'—'}/><SummaryRow label="Subject" value={data.subject==='__other__'?data.subjectOther:catalog.subjects.find(x=>x.id===data.subject)?.name||'—'}/><SummaryRow label="Manual type / pages" value={`${catalog.types.find(x=>x.id===data.manual)?.name||'—'} · ${data.pages||'—'} pages`}/><SummaryRow label="Deadline / pickup" value={`${data.deadline||'—'} · ${data.location||'—'}`}/><SummaryRow label="Reference files" value={`${completedRefs.length} uploaded`}/><SummaryRow label="Indicative estimate" value={pricePerPage===null?'Available after admin review':`₹${(pricePerPage*Number(data.pages||0)).toFixed(2)} · based on the configured per-page rate`}/><p>This estimate uses the live admin pricing rule. ECHO will confirm the final quote with you; work starts only after you accept it. Pay when you receive it. After final quote confirmation, choose 30% advance or full Razorpay payment. Pay on delivery requires Admin approval. after merchant approval.</p></div>}
- {message&&<div className="inline-message">{message}</div>}<div className="wizard-actions">{step>0&&<button className="subtle-button" onClick={()=>setStep(step-1)}><ChevronLeft/> Back</button>}<span className="wizard-spacer"/>{step<4?<button className="button" disabled={!stepsValid()} onClick={()=>setStep(step+1)}>Continue <ChevronRight/></button>:<button className="button" onClick={()=>void submit()} disabled={busy||uploadsBusy||hasFailedUploads}>{busy?'Submitting…':uploadsBusy?'Uploading files…':hasFailedUploads?'Fix failed uploads':'Submit request'} <ArrowUpRight/></button>}</div></div><p className="wizard-safe"><ShieldCheck size={16}/> References are stored privately. Your blank manual is handled separately.</p></div>}
+ if(submittedOrderId){return (
+  <StudentConsoleShell title="Order Confirmation" subtitle="Your request is saved and visible to matching campus writers" onSignOut={()=>void handleSignOut()} signingOut={signingOut}>
+   <section className="confirmation-card-page max-w-[720px]">
+    <div className="eyebrow">STUDENT / ORDER CONFIRMATION</div>
+    <h1>Order <span>created.</span></h1>
+    <p className="text-[14px] text-[#C8CDC4] mb-4">Your manual request has been saved and shared with matching verified writers and ECHO Admin.</p>
+    <div className="dashboard-list confirmation-summary mb-5 space-y-2 text-[13px]">
+     <p className="m-0"><b>Order reference ID:</b> <code className="font-mono-code text-[#B6F20D]">{submittedOrderId}</code></p>
+     <p className="m-0"><b>Current order stage:</b> Submitted · Awaiting writer quotes / Admin review</p>
+     <p className="m-0"><b>Next action:</b> Review incoming writer quotes or Admin final quote in My Orders, select your writer, and complete 30% Cashfree advance or full payment before pickup begins.</p>
+    </div>
+    <div className="flex flex-wrap gap-2.5">
+     <Link className="button" to="/app/orders">Review Quotes &amp; Pay Advance <ArrowUpRight size={16}/></Link>
+     <button className="subtle-button" type="button" onClick={()=>setSubmittedOrderId(null)}>Submit another order</button>
+     <Link className="subtle-button" to="/app">Return to dashboard</Link>
+    </div>
+   </section>
+  </StudentConsoleShell>
+ );}
+ const courseName=catalog.courses.find(x=>x.id===data.course)?.name||'Not selected';
+ const branchName=data.code==='BTECH'?(catalog.branches.find(x=>x.id===data.branch)?.name==='Other'?data.branchOther:catalog.branches.find(x=>x.id===data.branch)?.name||'Not selected'):'';
+ const termName=catalog.terms.find(x=>x.id===data.term)?.name||'Not selected';
+ const subjectName=data.subject==='__other__'?(data.subjectOther||'Custom subject'):(catalog.subjects.find(x=>x.id===data.subject)?.name||'Not selected');
+ const manualTypeName=catalog.types.find(x=>x.id===data.manual)?.name||'Not selected';
+ const numericPages=Math.max(0,Number(data.pages||0));
+ const estimatedTotal=pricePerPage!==null&&numericPages>0?pricePerPage*numericPages:null;
+ const estimatedAdvance=estimatedTotal!==null?Math.round(estimatedTotal*0.3):null;
+ const allReady=Boolean(
+  data.course&&data.term&&data.subject&&(data.subject!=='__other__'||data.subjectOther?.trim())
+  &&(data.code!=='BTECH'||(data.branch&&(catalog.branches.find(x=>x.id===data.branch)?.code!=='OTHER'||data.branchOther?.trim())))
+  &&data.manual&&numericPages>0&&data.deadline&&data.location
+ );
+ return (
+  <StudentConsoleShell title="Create New Manual Order" subtitle="Academic details, page counts, campus delivery & Cashfree advance estimate" onSignOut={()=>void handleSignOut()} signingOut={signingOut} headerAction={<Link className="subtle-button" to="/app/orders">My orders</Link>}>
+   <div className="wizard-wrap max-w-6xl w-full">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+     {/* LEFT 7 COLUMNS: Interactive 5-Step Form */}
+     <div className="lg:col-span-7 flex flex-col gap-5 min-w-0">
+      <div className="flex items-center justify-between gap-4">
+       <div>
+        <div className="eyebrow">NEW REQUEST / STUDENT WORKSPACE</div>
+        <h2 className="font-headline text-[22px] sm:text-[26px] font-bold text-[#F5F5F0] m-0 mt-1">Let’s get your manual moving</h2>
+       </div>
+       <div className="font-mono-code text-[18px] font-bold text-[#B6F20D] shrink-0">0{step+1}<span className="text-[#92978F]"> / 05</span></div>
+      </div>
+
+      <div><StepIndicator steps={steps} currentStep={step}/></div>
+
+      <div className="wizard-card">
+       <div className="flex items-center justify-between text-[12px] font-semibold text-[#92978F] border-b border-[#343834] pb-3 mb-4">
+        <span>STEP 0{step+1} / 05</span>
+        <span className="text-[#B6F20D] uppercase">{steps[step]}</span>
+       </div>
+       {step===0&&<div className="form-grid"><div className="field"><label>Course *</label><select value={data.course||''} onChange={e=>courseChange(e.target.value)}><option value="">Choose course</option>{catalog.courses.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select></div>
+       {data.code==='BTECH'&&<div className="field"><label>Branch *</label><select value={data.branch||''} onChange={e=>setData(p=>({...p,branch:e.target.value,branchOther:'',term:'',subject:'',subjectOther:''}))}><option value="">Choose branch</option>{catalog.branches.map(b=><option value={b.id} key={b.id}>{b.name}</option>)}</select></div>}
+       {data.code==='BTECH'&&catalog.branches.find(b=>b.id===data.branch)?.code==='OTHER'&&<Field label="Enter your branch *" name="branchOther" value={data.branchOther} set={update} required/>}
+       {data.course&&<div className="field"><label>{data.code==='DPHARM'?'Year':'Semester'} *</label><select value={data.term||''} disabled={data.code==='BTECH'&&!data.branch} onChange={e=>setData(p=>({...p,term:e.target.value,subject:'',subjectOther:''}))}><option value="">Choose {data.code==='DPHARM'?'year':'semester'}</option>{catalog.terms.map(t=><option value={t.id} key={t.id}>{t.name}</option>)}</select></div>}
+       {data.term&&<div className="field"><label>Subject *</label><select value={data.subject||''} onChange={e=>setData(p=>({...p,subject:e.target.value,subjectOther:''}))}><option value="">Choose subject</option>{catalog.subjects.map(s=><option value={s.id} key={s.id}>{s.name}</option>)}{catalog.subjects.length===0&&<option value="__other__">Subject not listed?</option>}</select>{catalog.subjects.length===0&&<small>No subjects are configured for this selection yet. You can enter it manually.</small>}</div>}
+       {data.subject==='__other__'&&<Field label="Enter subject name *" name="subjectOther" value={data.subjectOther} set={update} required/>}
+       </div>}
+       {step===1&&<div className="form-grid"><div className="field"><label>Manual type *</label><select value={data.manual||''} onChange={e=>update('manual',e.target.value)}><option value="">Choose type</option>{catalog.types.map(t=><option value={t.id} key={t.id}>{t.name}</option>)}</select></div><Field label="Approximate page count *" name="pages" value={data.pages} set={update} required/></div>}
+       {step===2&&<div className="form-grid"><Field label="Needed by *" name="deadline" value={data.deadline} set={update} required/><Field label="Campus pickup location *" name="location" value={data.location} set={update} required/></div>}
+       {step===3&&<div className="form-grid"><div className="field full-span"><label>Reference / source material</label>{user?<StudentReferenceUploader userId={user.id} items={uploadedItems} onChange={setUploadedItems} onUploadBusyChange={setUploadsBusy}/>:<p className="fine-print">Sign in to upload reference files.</p>}</div><Field label="Anything else we should know?" name="instructions" value={data.instructions} set={update}/></div>}
+       {step===4&&<div className="summary-box"><h3>Request summary</h3><SummaryRow label="Course" value={courseName}/>{data.code==='BTECH'&&<SummaryRow label="Branch" value={branchName}/>}<SummaryRow label={data.code==='DPHARM'?'Year':'Semester'} value={termName}/><SummaryRow label="Subject" value={subjectName}/><SummaryRow label="Manual type / pages" value={`${manualTypeName} · ${data.pages||'—'} pages`}/><SummaryRow label="Deadline / pickup" value={`${data.deadline||'—'} · ${data.location||'—'}`}/><SummaryRow label="Reference files" value={`${completedRefs.length} uploaded`}/><SummaryRow label="Indicative estimate" value={estimatedTotal===null?'Available after admin review':`₹${estimatedTotal.toFixed(2)} · based on the configured per-page rate`}/><p>This estimate uses the live admin pricing rule. ECHO will confirm the final quote with you; work starts only after you accept it. After final quote confirmation, choose 30% advance or full Cashfree payment. Pay on delivery requires Admin approval.</p></div>}
+       {message&&<div className="inline-message">{message}</div>}
+       <div className="flex items-center justify-between gap-3 pt-4 mt-4 border-t border-[#343834]">{step>0?<button type="button" className="subtle-button" onClick={()=>setStep(step-1)}><ChevronLeft size={16}/> Back</button>:<span/>}{step<4?<button type="button" className="button" disabled={!stepsValid()} onClick={()=>setStep(step+1)}>Continue <ChevronRight size={16}/></button>:<button type="button" className="button" onClick={()=>void submit()} disabled={busy||uploadsBusy||hasFailedUploads}>{busy?'Submitting…':uploadsBusy?'Uploading files…':hasFailedUploads?'Fix failed uploads':'Submit request'} <ArrowUpRight size={16}/></button>}</div>
+      </div>
+      <p className="text-[12px] text-[#92978F] flex items-center gap-2 m-0"><ShieldCheck size={16} className="text-[#B6F20D] shrink-0"/> References are stored privately. Your blank manual is collected separately.</p>
+     </div>
+
+     {/* RIGHT 5 COLUMNS: Sticky Live Summary & Cashfree Estimate Aside */}
+     <aside className="lg:col-span-5 min-w-0">
+      <div className="p-5 sm:p-6 rounded-[18px] bg-[#222522] border border-[#343834] flex flex-col gap-4 lg:sticky lg:top-24">
+       <div className="flex items-center justify-between gap-2">
+        <h3 className="font-headline text-[18px] font-bold text-[#F5F5F0] m-0">Order Summary &amp; Cashfree</h3>
+        <span className="px-2.5 py-0.5 rounded-full bg-[#263500] border border-[#B6F20D]/40 text-[#D7FF81] text-[11px] font-semibold">Live</span>
+       </div>
+
+       <div className="flex flex-col gap-2 text-[13px]">
+        <div className="flex justify-between gap-2"><span className="text-[#92978F]">Course &amp; Term</span><span className="text-[#F5F5F0] font-medium text-right">{courseName}{termName!=='Not selected'?` · ${termName}`:''}</span></div>
+        <div className="flex justify-between gap-2"><span className="text-[#92978F]">Subject</span><span className="text-[#F5F5F0] font-medium text-right">{subjectName}</span></div>
+        <div className="flex justify-between gap-2"><span className="text-[#92978F]">Manual &amp; Pages</span><span className="font-mono-code text-[#F5F5F0] tabular-nums text-right">{manualTypeName} · {numericPages>0?`${numericPages}p`:'—'}</span></div>
+        <div className="flex justify-between gap-2"><span className="text-[#92978F]">Pickup Spot</span><span className="text-[#F5F5F0] font-medium text-right">{data.location||'Pending'}</span></div>
+        <div className="flex justify-between gap-2"><span className="text-[#92978F]">Reference Files</span><span className="font-mono-code text-[#F5F5F0] tabular-nums">{completedRefs.length} uploaded</span></div>
+       </div>
+
+       <div className="h-px bg-[#343834]" />
+
+       <div className="flex flex-col gap-2">
+        <div className="flex justify-between items-baseline"><span className="font-headline text-[16px] font-bold text-[#F5F5F0]">Total Estimate</span><span className="font-mono-code text-[18px] font-bold text-[#B6F20D] tabular-nums">{estimatedTotal!==null?`₹${estimatedTotal.toFixed(2)}`:'Per quote'}</span></div>
+        <div className="flex justify-between text-[12px] text-[#92978F]"><span>Est. 30% Cashfree Advance</span><span className="font-mono-code text-[#F5F5F0] tabular-nums">{estimatedAdvance!==null?`₹${estimatedAdvance.toFixed(2)}`:'Confirmed on quote'}</span></div>
+       </div>
+
+       {allReady?(
+        <button type="button" className="button w-full" onClick={()=>void submit()} disabled={busy||uploadsBusy||hasFailedUploads}>
+         <LockKeyhole size={16}/> <span>{busy?'Submitting…':uploadsBusy?'Uploading files…':'Submit Order Request'}</span>
+        </button>
+       ):(
+        <button type="button" className="button w-full" disabled={!stepsValid()||step>=4} onClick={()=>{if(step<4&&stepsValid())setStep(step+1);}}>
+         <span>{step<4?`Continue to ${steps[step+1]}`:'Complete required fields'}</span> <ChevronRight size={16}/>
+        </button>
+       )}
+       <p className="text-[11px] text-[#92978F] m-0 leading-relaxed">
+        No charge until you approve a quote. Once confirmed, pay 30% advance or full amount via Cashfree Checkout.
+       </p>
+      </div>
+     </aside>
+    </div>
+   </div>
+  </StudentConsoleShell>
+ );
+}
 function SummaryRow({label,value}:any){return <div className="summary-row"><span>{label}</span><b>{value}</b></div>}
 
 export function DashboardPage({kind='customer'}:{kind?:'customer'|'writer'|'runner'}){
   const {user,roles}=useAuth();
   const nav=useNavigate();
-  const nativeApp=isNativeApp();
   const [apps,setApps]=useState<any[]>([]);
+  const [popularSubjects,setPopularSubjects]=useState<any[]>([]);
+  const [searchQuery,setSearchQuery]=useState('');
   const [logoutMessage,setLogoutMessage]=useState('');
   const [signingOut,setSigningOut]=useState(false);
-  const title=kind==='writer'?'Writer workspace':kind==='runner'?'Delivery workspace':'Your dashboard';
+  const title=kind==='writer'?'Writer workspace':kind==='runner'?'Delivery workspace':'Student Home';
   const handleSignOut=async()=>{if(signingOut)return;setSigningOut(true);setLogoutMessage('');try{await signOut(nav);}catch{setLogoutMessage('Unable to log out. Please try again.');}finally{setSigningOut(false);}};
-  useEffect(()=>{if(!supabase||!user)return;const table=kind==='writer'?'writer_applications':kind==='runner'?'delivery_partner_applications':'orders';let query=supabase.from(table).select('*');query=query.eq(kind==='customer'?'customer_id':'user_id',user.id);query.order('created_at',{ascending:false}).then(({data})=>setApps(data??[]));},[kind,user]);
+  useEffect(()=>{
+    if(!supabase||!user)return;
+    const table=kind==='writer'?'writer_applications':kind==='runner'?'delivery_partner_applications':'orders';
+    let query=supabase.from(table).select('*');
+    query=query.eq(kind==='customer'?'customer_id':'user_id',user.id);
+    query.order('created_at',{ascending:false}).then(({data})=>setApps(data??[]));
+    if(kind==='customer'){
+      supabase.from('subjects').select('id,name,term_id').eq('active',true).order('name').limit(6).then(({data})=>setPopularSubjects(data??[]));
+    }
+  },[kind,user]);
 
-  if(nativeApp&&kind==='customer'){
-    const activeOrders=apps.filter(o=>!['completed','cancelled','expired'].includes(String(o.status||'')));
-    const recentOrders=apps.slice(0,4);
+  if(kind==='customer'){
+    const q=searchQuery.trim().toLowerCase();
+    const filteredApps=q
+      ?apps.filter(o=>String(o.id||'').toLowerCase().includes(q)||String(o.status||'').toLowerCase().includes(q)||String(o.pickup_location||'').toLowerCase().includes(q))
+      :apps;
+    const activeOrders=filteredApps.filter(o=>!['completed','cancelled','expired'].includes(String(o.status||'')));
+    const needsActionOrders=filteredApps.filter(o=>['submitted','quoted','quote_confirmed'].includes(String(o.status||'')));
+    const recentOrders=filteredApps.slice(0,4);
     const hasWorkerRole=roles.includes('writer')||roles.includes('runner')||roles.includes('admin');
     const firstName=String(user?.user_metadata?.full_name||user?.user_metadata?.name||user?.email?.split('@')[0]||'Student').trim().split(/\s+/)[0];
     return (
-      <div className="section-wrap dashboard-wrap native-dashboard-home">
-        <div className="native-hero-banner">
-          <div>
-            <div className="eyebrow">STUDENT HOME</div>
-            <h1>Hi, <span>{firstName}.</span></h1>
-            <p>{user?.email}</p>
-          </div>
+      <StudentConsoleShell
+        title={`Hi, ${firstName}.`}
+        subtitle={user?.email||'Student to student. On campus.'}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Search active orders or pickup…"
+        onSignOut={()=>void handleSignOut()}
+        signingOut={signingOut}
+        headerAction={
           <Link className="button button-small" to="/app/orders/new" onClick={()=>void triggerNativeHaptic('light')}>
-            New order <ArrowUpRight size={16}/>
+            Create new order <ArrowUpRight size={15}/>
           </Link>
-        </div>
+        }
+      >
+        {logoutMessage&&<div className="inline-message inline-message-error" role="alert">{logoutMessage}</div>}
 
-        <div className="grid grid-cols-2 gap-3 my-4">
+        {/* Prominent Hero CTA Banner */}
+        <section className="rounded-[20px] bg-gradient-to-br from-[#222522] via-[#171817] to-[#171817] border border-[#343834] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#263500] text-[#D7FF81] text-[11px] font-semibold uppercase tracking-[0.08em]">
+              STUDENT WORKSPACE
+            </span>
+            <h2 className="font-headline text-[22px] sm:text-[26px] font-bold text-[#F5F5F0] m-0 mt-2">
+              Need a handwritten manual?
+            </h2>
+            <p className="text-[13px] text-[#C8CDC4] m-0 mt-1 max-w-[520px]">
+              Upload your reference notes, review transparent writer quotes, and track every campus handover step by step.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2.5 shrink-0">
+            <Link className="button" to="/app/orders/new" onClick={()=>void triggerNativeHaptic('light')}>
+              Create New Order <ArrowUpRight size={16}/>
+            </Link>
+            <Link className="subtle-button" to="/app/explore">
+              Explore Manuals
+            </Link>
+          </div>
+        </section>
+
+        {/* Live Student KPI Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <MetricCard
             title="ACTIVE ORDERS"
             value={String(activeOrders.length)}
-            subtitle="Track quotes & handovers"
+            subtitle="Live pickup & writing progress"
             icon={BookOpen}
           />
           <MetricCard
+            title="NEEDS ACTION"
+            value={String(needsActionOrders.length)}
+            subtitle="Quotes & Cashfree payments"
+            icon={Clock3}
+          />
+          <MetricCard
             title="COMPLETED"
-            value={String(apps.filter(o => o.status === 'completed').length)}
+            value={String(apps.filter(o=>o.status==='completed').length)}
             subtitle={`${apps.length} total requests`}
             icon={Check}
           />
         </div>
 
+        {/* Active Orders Spotlight */}
         <section className="dashboard-list">
           <div className="list-heading">
             <div>
               <div className="eyebrow">LIVE TRACKING</div>
               <h2>Active orders</h2>
             </div>
-            <Link to="/app/orders" className="text-label-sm font-label text-[var(--lime)] flex items-center gap-1">All orders <ArrowUpRight size={15}/></Link>
+            <Link to="/app/orders" className="text-[13px] font-semibold text-[#B6F20D] flex items-center gap-1 no-underline hover:underline">
+              All orders <ArrowUpRight size={15}/>
+            </Link>
           </div>
           {activeOrders.length ? (
-            <div className="grid gap-3">
-              {activeOrders.slice(0, 3).map(o => (
-                <SurfaceCard key={o.id} variant="interactive" onClick={() => nav('/app/orders')}>
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <b className="font-title text-title-md text-[var(--text)]">Order {String(o.id).slice(0, 8)}</b>
-                    <StatusBadge label={formatOrderLifecycleLabel(o)} variant={o.status === 'completed' ? 'success' : 'warning'} />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {activeOrders.slice(0,4).map(o=>(
+                <SurfaceCard key={o.id} variant="interactive" onClick={()=>nav('/app/orders')}>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <b className="font-mono-code text-[15px] text-[#F5F5F0]">Order #{String(o.id).slice(0,8).toUpperCase()}</b>
+                    <StatusBadge label={formatOrderLifecycleLabel(o)} variant={o.status==='completed'?'success':'warning'}/>
                   </div>
-                  <small className="font-body text-body-md text-[var(--muted)] block">
-                    {o.page_count ? `${o.page_count} pages` : 'Manual request'}
-                    {o.deadline_at ? ` · Due ${new Date(o.deadline_at).toLocaleDateString('en-IN')}` : ''}
-                    {o.pickup_location ? ` · ${o.pickup_location}` : ''}
+                  <small className="font-body text-[13px] text-[#92978F] block">
+                    {o.page_count?`${o.page_count} pages`:'Manual request'}
+                    {o.deadline_at?` · Due ${new Date(o.deadline_at).toLocaleDateString('en-IN')}`:''}
+                    {o.pickup_location?` · ${o.pickup_location}`:''}
                   </small>
                 </SurfaceCard>
               ))}
@@ -788,21 +1662,80 @@ export function DashboardPage({kind='customer'}:{kind?:'customer'|'writer'|'runn
           )}
         </section>
 
+        {/* Shortcuts & Live Subjects */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <section className="dashboard-list flex flex-col gap-3">
+            <div className="list-heading">
+              <div>
+                <div className="eyebrow">QUICK SHORTCUTS</div>
+                <h2>Campus tools</h2>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Link to="/app/explore" className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] hover:border-[#B6F20D] no-underline flex flex-col gap-1 min-h-[76px]">
+                <b className="text-[14px] text-[#F5F5F0]">Explore Manuals</b>
+                <small className="text-[12px] text-[#92978F]">Courses &amp; subjects</small>
+              </Link>
+              <Link to="/app/orders" className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] hover:border-[#B6F20D] no-underline flex flex-col gap-1 min-h-[76px]">
+                <b className="text-[14px] text-[#F5F5F0]">Orders &amp; Receipts</b>
+                <small className="text-[12px] text-[#92978F]">Payments &amp; tracking</small>
+              </Link>
+              <Link to="/app/profile" className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] hover:border-[#B6F20D] no-underline flex flex-col gap-1 min-h-[76px]">
+                <b className="text-[14px] text-[#F5F5F0]">Saved Addresses</b>
+                <small className="text-[12px] text-[#92978F]">Academic profile</small>
+              </Link>
+              <Link to="/app/mentorship" className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] hover:border-[#B6F20D] no-underline flex flex-col gap-1 min-h-[76px]">
+                <b className="text-[14px] text-[#F5F5F0]">Future Modules</b>
+                <small className="text-[12px] text-[#92978F]">Mentorship preview</small>
+              </Link>
+            </div>
+          </section>
+
+          <section className="dashboard-list flex flex-col gap-3">
+            <div className="list-heading">
+              <div>
+                <div className="eyebrow">CATALOGUE</div>
+                <h2>Configured subjects</h2>
+              </div>
+              <Link to="/app/explore" className="text-[13px] font-semibold text-[#B6F20D] no-underline hover:underline">
+                Browse all →
+              </Link>
+            </div>
+            {popularSubjects.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {popularSubjects.map(subj=>(
+                  <Link
+                    key={subj.id}
+                    to="/app/explore"
+                    className="min-h-[40px] px-3.5 rounded-full bg-[#222522] border border-[#343834] hover:border-[#B6F20D] text-[13px] font-medium text-[#F5F5F0] inline-flex items-center no-underline"
+                  >
+                    {subj.name}
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[13px] text-[#92978F] m-0">
+                Subjects are configured per course &amp; semester. Open <Link to="/app/explore" className="text-[#B6F20D] underline">Explore Manuals</Link> or enter any custom subject directly in your order request.
+              </p>
+            )}
+          </section>
+        </div>
+
         {recentOrders.length>0&&(
           <section className="dashboard-list">
             <div className="list-heading">
               <div>
-                <div className="eyebrow">HISTORY</div>
+                <div className="eyebrow">RECENT ACTIVITY</div>
                 <h2>Recent orders</h2>
               </div>
-              <Link to="/app/orders">View all <ArrowUpRight size={15}/></Link>
+              <Link to="/app/orders" className="text-[13px] font-semibold text-[#B6F20D] no-underline hover:underline">View all <ArrowUpRight size={14}/></Link>
             </div>
-            <div className="native-card-stack">
+            <div className="flex flex-col gap-2">
               {recentOrders.map(o=>(
                 <Link className="activity-row" key={o.id} to="/app/orders">
                   <span className="activity-icon"><Clock3 size={17}/></span>
                   <div>
-                    <b>Order {String(o.id).slice(0,8)}</b>
+                    <b className="font-mono-code">Order #{String(o.id).slice(0,8).toUpperCase()}</b>
                     <small>{o.created_at?new Date(o.created_at).toLocaleDateString('en-IN'):'—'}{o.final_quote?` · ₹${o.final_quote}`:''}</small>
                   </div>
                   <span className="status-tag">{String(o.status||'submitted').replaceAll('_',' ')}</span>
@@ -812,41 +1745,39 @@ export function DashboardPage({kind='customer'}:{kind?:'customer'|'writer'|'runn
           </section>
         )}
 
-        {hasWorkerRole&&(
+        {hasWorkerRole?(
           <section className="dashboard-list">
             <div className="list-heading">
               <div>
                 <div className="eyebrow">YOUR PORTALS</div>
-                <h2>Role workspaces</h2>
+                <h2>Authorized workspaces</h2>
               </div>
             </div>
-            <div className="native-role-shortcuts">
-              {roles.includes('writer')&&<Link className="dash-tile" to="/app/writer"><span>WRITER</span><h3>Writer workspace</h3><p>Quotes, offers &amp; assigned manuals.</p><ArrowUpRight/></Link>}
-              {roles.includes('runner')&&<Link className="dash-tile" to="/app/runner"><span>RUNNER</span><h3>Runner workspace</h3><p>Campus pickups, handovers &amp; returns.</p><ArrowUpRight/></Link>}
-              {roles.includes('admin')&&<Link className="dash-tile lime-tile" to="/admin"><span>ADMIN</span><h3>Admin console</h3><p>Reviews, quotes, dispatch &amp; payouts.</p><ArrowUpRight/></Link>}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {roles.includes('writer')&&<Link className="p-4 rounded-[14px] bg-[#222522] border border-[#343834] hover:border-[#B6F20D] no-underline" to="/app/writer"><span className="text-[11px] font-semibold text-[#B6F20D]">WRITER</span><h3 className="text-[16px] font-bold text-[#F5F5F0] mt-1 mb-0.5">Writer workspace</h3><p className="text-[12px] text-[#92978F] m-0">Quotes, offers &amp; assigned manuals.</p></Link>}
+              {roles.includes('runner')&&<Link className="p-4 rounded-[14px] bg-[#222522] border border-[#343834] hover:border-[#B6F20D] no-underline" to="/app/runner"><span className="text-[11px] font-semibold text-[#B6F20D]">RUNNER</span><h3 className="text-[16px] font-bold text-[#F5F5F0] mt-1 mb-0.5">Runner dispatch</h3><p className="text-[12px] text-[#92978F] m-0">Pickups, handovers &amp; returns.</p></Link>}
+              {roles.includes('admin')&&<Link className="p-4 rounded-[14px] bg-[#263500] border border-[#B6F20D]/50 no-underline" to="/admin"><span className="text-[11px] font-semibold text-[#D7FF81]">ADMIN</span><h3 className="text-[16px] font-bold text-[#F5F5F0] mt-1 mb-0.5">Admin console</h3><p className="text-[12px] text-[#D7FF81]/80 m-0">Reviews, quotes, dispatch &amp; payouts.</p></Link>}
             </div>
           </section>
-        )}
-
-        {!hasWorkerRole&&(
-          <section className="dashboard-list native-join-bar">
+        ):(
+          <section className="dashboard-list">
             <div className="list-heading">
               <div>
                 <div className="eyebrow">EARN ON CAMPUS</div>
-                <h2>Join the team</h2>
+                <h2>Join the campus network</h2>
               </div>
             </div>
-            <div className="native-join-links">
+            <div className="flex flex-wrap gap-2.5">
               <Link className="subtle-button" to="/join/writer">Apply as Writer <ArrowUpRight size={15}/></Link>
               <Link className="subtle-button" to="/join/delivery-partner">Apply as Runner <ArrowUpRight size={15}/></Link>
             </div>
           </section>
         )}
-      </div>
+      </StudentConsoleShell>
     );
   }
 
-  return <div className="section-wrap dashboard-wrap"><div className="eyebrow">ECHO WORKSPACE / {kind.toUpperCase()}</div><div className="dash-heading"><div><h1>{title.split(' ')[0]}<br/><span>{title.split(' ').slice(1).join(' ')||'workspace'}</span></h1><p>Signed in as {user?.email}</p></div><button className="subtle-button" disabled={signingOut} onClick={()=>void handleSignOut()}><LogOut size={18}/>{signingOut?'Logging out…':'Log out'}</button></div>{logoutMessage&&<div className="logout-error" role="alert">{logoutMessage}</div>}<div className="dash-grid"><Link className="dash-tile lime-tile" to="/app/orders/new"><span>01 / CUSTOMER</span><BookOpen/><h3>Request a manual</h3><p>Build a request and review your estimate.</p><ArrowUpRight/></Link><Link className="dash-tile" to="/app/writer"><span>02 / WRITER</span><UserRound/><h3>Writer workspace</h3><p>Application status, opportunities and assigned work.</p><ArrowUpRight/></Link><Link className="dash-tile" to="/app/runner"><span>03 / DELIVERY</span><Truck/><h3>Delivery workspace</h3><p>Application status and coordinated handovers.</p><ArrowUpRight/></Link></div><section className="dashboard-list"><div className="list-heading"><div><div className="eyebrow">YOUR ACTIVITY</div><h2>{kind==='customer'?'Recent requests':'Application & work'}</h2></div><Link to="/app/profile">Profile settings <ArrowUpRight size={16}/></Link></div>{apps.length?apps.map((a,i)=><div className="activity-row" key={a.id||i}><span className="activity-icon"><Clock3/></span><div><b>{a.order_number||a.full_name||'Application'}</b><small>{a.created_at?new Date(a.created_at).toLocaleDateString():'Status'}</small></div><span className="status-tag">{String(a.status||'pending_verification').replaceAll('_',' ')}</span></div>):<div className="empty-state"><div className="category-icon"><Sparkles/></div><h3>Nothing to show yet</h3><p>Once your request or application is submitted, updates will appear here.</p></div>}</section>{roles.includes('admin')&&<Link className="admin-link" to="/admin">Open admin console ↗</Link>}</div>
+  return <div className="section-wrap dashboard-wrap"><div className="eyebrow">ECHO WORKSPACE / {kind.toUpperCase()}</div><div className="dash-heading"><div><h1>{title.split(' ')[0]}<br/><span>{title.split(' ').slice(1).join(' ')||'workspace'}</span></h1><p>Signed in as {user?.email}</p></div><button className="subtle-button" disabled={signingOut} onClick={()=>void handleSignOut()}><LogOut size={18}/>{signingOut?'Logging out…':'Log out'}</button></div>{logoutMessage&&<div className="logout-error" role="alert">{logoutMessage}</div>}<div className="dash-grid"><Link className="dash-tile lime-tile" to="/app/orders/new"><span>01 / CUSTOMER</span><BookOpen/><h3>Request a manual</h3><p>Build a request and review your estimate.</p><ArrowUpRight/></Link><Link className="dash-tile" to="/app/writer"><span>02 / WRITER</span><UserRound/><h3>Writer workspace</h3><p>Application status, opportunities and assigned work.</p><ArrowUpRight/></Link><Link className="dash-tile" to="/app/runner"><span>03 / DELIVERY</span><Truck/><h3>Delivery workspace</h3><p>Application status and coordinated handovers.</p><ArrowUpRight/></Link></div><section className="dashboard-list"><div className="list-heading"><div><div className="eyebrow">YOUR ACTIVITY</div><h2>Application &amp; work</h2></div><Link to="/app/profile">Profile settings <ArrowUpRight size={16}/></Link></div>{apps.length?apps.map((a,i)=><div className="activity-row" key={a.id||i}><span className="activity-icon"><Clock3/></span><div><b>{a.order_number||a.full_name||'Application'}</b><small>{a.created_at?new Date(a.created_at).toLocaleDateString():'Status'}</small></div><span className="status-tag">{String(a.status||'pending_verification').replaceAll('_',' ')}</span></div>):<div className="empty-state"><div className="category-icon"><Sparkles/></div><h3>Nothing to show yet</h3><p>Once your request or application is submitted, updates will appear here.</p></div>}</section>{roles.includes('admin')&&<Link className="admin-link" to="/admin">Open admin console ↗</Link>}</div>
 }
 
 export function ProfilePage(){const {user}=useAuth();const nav=useNavigate();const [logoutMessage,setLogoutMessage]=useState('');const [signingOut,setSigningOut]=useState(false);const handleSignOut=async()=>{if(signingOut)return;setSigningOut(true);setLogoutMessage('');try{await signOut(nav);}catch{setLogoutMessage('Unable to log out. Please try again.');}finally{setSigningOut(false);}};return <PageFrame eyebrow="ACCOUNT / PROFILE" title={<>Your account,<br/><span>your settings.</span></>} intro="Account security and profile controls for your ECHO identity."><div className="pricing-note"><UserRound/><div><h3>{user?.email}</h3><p>Signed in securely with Supabase Auth.</p></div></div><button className="button" disabled={signingOut} onClick={()=>void handleSignOut()}><LogOut size={18}/>{signingOut?'Logging out…':'Log out'}</button>{logoutMessage&&<div className="logout-error" role="alert">{logoutMessage}</div>}</PageFrame>}
@@ -979,22 +1910,22 @@ export function DownloadPage() {
         )}
       </div>
 
-      <div className="download-channels-grid">
-        <article className="pricing-note">
+      <div className="download-channels-grid min-w-0">
+        <article className="pricing-note min-w-0">
           <div className="category-icon"><ShieldCheck /></div>
-          <div>
+          <div className="min-w-0">
             <h3>Official Direct APK &amp; Uptodown</h3>
-            <p>
+            <p className="break-words">
               Both echoscribe.shop/download and Uptodown distribute the identical Direct Release APK signed with ECHO SCRIBE’s dedicated Direct Release certificate. Direct builds verify future updates over HTTPS with SHA-256 before installing.
             </p>
           </div>
           <span className="pill">DIRECT / UPTODOWN</span>
         </article>
-        <article className="pricing-note">
+        <article className="pricing-note min-w-0">
           <div className="category-icon"><Clock3 /></div>
-          <div>
+          <div className="min-w-0">
             <h3>Google Play Store</h3>
-            <p>
+            <p className="break-words">
               A dedicated Google Play distribution build with Play App Signing and Play In-App Updates is prepared separately and will be linked here once published on Google Play.
             </p>
           </div>
@@ -1002,17 +1933,17 @@ export function DownloadPage() {
         </article>
       </div>
 
-      <div className="feature-list">
+      <div className="feature-list min-w-0">
         {[
           ['01', 'Download only from official channels', 'Only install ECHO SCRIBE from https://www.echoscribe.shop/download, Uptodown, or the official Google Play Store listing. Never install modified APKs.'],
           ['02', 'Allow "Install unknown apps" once', 'On Android 8+, tap the downloaded .apk file and allow your browser or Uptodown app permission to install apps from this source when prompted.'],
           ['03', 'Check app identity & permissions', 'Confirm the app name is ECHO SCRIBE (shop.echoscribe.app). Only Internet, Network State, Notifications (optional), and Direct Update Installer permissions are declared.'],
           ['04', 'Support & transparency', `Need help installing or verifying a build? Contact ${BUSINESS_CONTACT_EMAIL} or review our Privacy Policy and Terms of Service.`],
         ].map(([n, t, d]) => (
-          <div className="feature-row" key={n}>
+          <div className="feature-row min-w-0 overflow-hidden" key={n}>
             <span>{n}</span>
-            <div><h3>{t}</h3><p>{d}</p></div>
-            <ArrowUpRight />
+            <div className="min-w-0 break-words"><h3>{t}</h3><p className="break-words">{d}</p></div>
+            <ArrowUpRight className="shrink-0" />
           </div>
         ))}
       </div>
@@ -1027,5 +1958,5 @@ export function DownloadPage() {
   );
 }
 
-export function LegalPage({kind}:{kind:'terms'|'privacy'}){const terms=kind==='terms';return <PageFrame eyebrow={`ECHO SCRIBE / ${terms?'TERMS':'PRIVACY'}`} title={terms?<>Use ECHO<br/><span>thoughtfully.</span></>:<>Your details<br/><span>stay yours.</span></>} intro={terms?'These plain-language terms explain what to expect while using the ECHO SCRIBE campus service.':'We collect only the account, application and order details needed to operate the service.'}><div className="legal-copy"><h3>{terms?'Service & confirmation':'Information we handle'}</h3><p>{terms?'Submitting a request is not a confirmed order. ECHO will review scope and provide a final quote; work begins only after you confirm it. Cancellations and Razorpay refunds are reviewed by the ECHO admin team based on order stage, with approved refunds issued back to the original payment method.':'Account details come from your sign-in provider. You provide application, order, pickup and reference information as needed.'}</p><h3>{terms?'Physical materials':'Storage & access'}</h3><p>{terms?'Reference uploads are source material. A blank physical manual is coordinated separately through campus pickup. The four physical handovers are recorded with an expiring QR or one-time code.':'Order references and uploaded application samples are stored in private buckets. Access is restricted to the account owner and authorised administrators or assigned service participants. Do not upload unrelated sensitive information.'}</p><h3>Questions &amp; account deletion</h3><p>For help with an account or request, contact support@echoscribe.shop. You can also request account deletion directly inside Account Settings (/app/profile#account-settings) or by emailing support@echoscribe.shop from your registered email; completed transaction ledger records required for accounting compliance are retained anonymized.</p></div></PageFrame>}
+export function LegalPage({kind}:{kind:'terms'|'privacy'}){const terms=kind==='terms';return <PageFrame eyebrow={`ECHO SCRIBE / ${terms?'TERMS':'PRIVACY'}`} title={terms?<>Use ECHO<br/><span>thoughtfully.</span></>:<>Your details<br/><span>stay yours.</span></>} intro={terms?'These plain-language terms explain what to expect while using the ECHO SCRIBE campus service.':'We collect only the account, application and order details needed to operate the service.'}><div className="legal-copy"><h3>{terms?'Service & confirmation':'Information we handle'}</h3><p>{terms?'Submitting a request is not a confirmed order. ECHO will review scope and provide a final quote; work begins only after you confirm it. Cancellations and Cashfree refunds are reviewed by the ECHO admin team based on order stage, with approved refunds issued back to the original payment method.':'Account details come from your sign-in provider. You provide application, order, pickup and reference information as needed.'}</p><h3>{terms?'Physical materials':'Storage & access'}</h3><p>{terms?'Reference uploads are source material. A blank physical manual is coordinated separately through campus pickup. The four physical handovers are recorded with an expiring QR or one-time code.':'Order references and uploaded application samples are stored in private buckets. Access is restricted to the account owner and authorised administrators or assigned service participants. Do not upload unrelated sensitive information.'}</p><h3>Questions &amp; account deletion</h3><p>For help with an account or request, contact support@echoscribe.shop. You can also request account deletion directly inside Account Settings (/app/profile#account-settings) or by emailing support@echoscribe.shop from your registered email; completed transaction ledger records required for accounting compliance are retained anonymized.</p></div></PageFrame>}
 function PageFrame({eyebrow,title,intro,children}:any){return <div className="section-wrap page-frame"><div className="eyebrow">{eyebrow}</div><h1>{title}</h1>{intro&&<p className="page-intro">{intro}</p>}<div className="page-content">{children}</div></div>}

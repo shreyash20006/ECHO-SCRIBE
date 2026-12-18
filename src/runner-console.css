@@ -169,7 +169,7 @@
   cursor: not-allowed;
 }
 
-.echo-runner-console input,
+.echo-runner-console input:not(.echo-console-search):not([type="checkbox"]):not([type="radio"]),
 .echo-runner-console select,
 .echo-runner-console textarea {
   border-radius: 12px;
@@ -183,6 +183,24 @@
   box-shadow: none;
 }
 
+.echo-runner-console .field textarea,
+.echo-runner-console textarea {
+  height: auto;
+  min-height: 76px;
+}
+
+.echo-runner-console .echo-console-search {
+  border-radius: 9999px;
+  background: var(--run-surface-container);
+  color: var(--run-on-surface);
+  border: 1px solid var(--run-outline);
+  font-family: inherit;
+  font-size: 13px;
+  min-height: 42px;
+  padding: 9px 16px 9px 44px !important;
+  box-shadow: none;
+}
+
 .echo-runner-console input:focus,
 .echo-runner-console select:focus,
 .echo-runner-console textarea:focus {
@@ -191,11 +209,25 @@
 }
 
 .echo-runner-console .activity-row {
-  padding: 14px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px 20px;
+  padding: 16px;
   margin-bottom: 10px;
   border-radius: 12px;
   background: var(--run-surface-low);
   border: 1px solid var(--run-outline);
+}
+
+.echo-runner-console .activity-row > div:first-child {
+  flex: 1 1 280px;
+  min-width: min(100%, 240px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
 }
 
 .echo-runner-console .activity-row b {

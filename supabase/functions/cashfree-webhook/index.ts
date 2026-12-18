@@ -1,0 +1,147 @@
+import {
+  cashfreeConfig,
+  constantTimeEqual,
+  corsFor,
+  hmacBase64,
+  json,
+  serviceRest,
+  serviceRpc,
+} from "../_shared/cashfree.ts";
+
+async function sha256Hex(bytes: Uint8Array) {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function markEvent(eventId: string, status: "processed" | "ignored" | "failed", safeError?: string) {
+  await serviceRest(`payment_webhook_events?event_id=eq.${encodeURIComponent(eventId)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: JSON.stringify({
+      processing_status: status,
+      safe_error: safeError ?? null,
+      processed_at: new Date().toISOString(),
+      ...(status === "failed" ? { retry_count: 1 } : {}),
+    }),
+  });
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsFor(req) });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, corsFor(req));
+
+  const { webhookSecret } = cashfreeConfig();
+  if (!webhookSecret) return json({ error: "Cashfree webhook is not configured" }, 503, corsFor(req));
+
+  const signature = req.headers.get("x-webhook-signature") ?? "";
+  const timestamp = req.headers.get("x-webhook-timestamp") ?? "";
+  if (!signature || !timestamp || timestamp.length > 64) {
+    return json({ error: "Invalid Cashfree webhook headers" }, 400, corsFor(req));
+  }
+
+  const raw = new Uint8Array(await req.arrayBuffer());
+  if (raw.byteLength === 0 || raw.byteLength > 1_000_000) {
+    return json({ error: "Invalid webhook body" }, 400, corsFor(req));
+  }
+
+  const rawText = new TextDecoder().decode(raw);
+  const expectedSignature = await hmacBase64(webhookSecret, `${timestamp}${rawText}`);
+  if (!constantTimeEqual(expectedSignature, signature)) {
+    return json({ error: "Invalid Cashfree webhook signature" }, 401, corsFor(req));
+  }
+
+  let payload: any;
+  try {
+    payload = JSON.parse(rawText);
+  } catch {
+    return json({ error: "Invalid webhook JSON" }, 400, corsFor(req));
+  }
+
+  const eventType = String(payload?.type ?? "unknown").slice(0, 120);
+  const orderEntity = payload?.data?.order ?? null;
+  const paymentEntity = payload?.data?.payment ?? null;
+  const refundEntity = payload?.data?.refund ?? null;
+  const cashfreeOrderId = String(orderEntity?.order_id ?? "") || null;
+  const cfPaymentId = paymentEntity?.cf_payment_id ? String(paymentEntity.cf_payment_id) : null;
+  const payloadHash = await sha256Hex(raw);
+  const eventId = `cf:${eventType}:${cfPaymentId || cashfreeOrderId || payloadHash.slice(0, 16)}:${timestamp}`.slice(0, 160);
+
+  try {
+    await serviceRest("payment_webhook_events?on_conflict=event_id", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Prefer: "resolution=ignore-duplicates,return=minimal" },
+      body: JSON.stringify({
+        event_id: eventId,
+        event_type: eventType,
+        payment_gateway: "cashfree",
+        cashfree_order_id: cashfreeOrderId,
+        cf_payment_id: cfPaymentId,
+        payload_sha256: payloadHash,
+        processing_status: "received",
+      }),
+    });
+
+    if (
+      eventType === "PAYMENT_SUCCESS_WEBHOOK" &&
+      paymentEntity?.payment_status === "SUCCESS" &&
+      cashfreeOrderId &&
+      cfPaymentId
+    ) {
+      const rows = await serviceRest(
+        `payments?cashfree_order_id=eq.${encodeURIComponent(cashfreeOrderId)}&select=id,cashfree_order_id,amount_paise,currency`,
+      );
+      const internal = Array.isArray(rows) ? rows[0] : null;
+      if (!internal) {
+        await markEvent(eventId, "ignored", "No matching internal payment attempt.");
+        return json({ received: true }, 200, corsFor(req));
+      }
+
+      const webhookAmountPaise = Math.round(Number(paymentEntity.payment_amount ?? orderEntity?.order_amount ?? 0) * 100);
+      const webhookCurrency = String(paymentEntity.payment_currency ?? orderEntity?.order_currency ?? "INR").toUpperCase();
+      if (Number(internal.amount_paise) !== webhookAmountPaise || String(internal.currency).toUpperCase() !== webhookCurrency) {
+        throw new Error("Provider payment amount or currency did not match internal attempt.");
+      }
+
+      const methodName = String(
+        paymentEntity.payment_group || Object.keys(paymentEntity.payment_method || {})[0] || "cashfree",
+      ).slice(0, 64);
+
+      await serviceRpc("record_cashfree_capture", {
+        p_payment_id: internal.id,
+        p_cashfree_order_id: cashfreeOrderId,
+        p_cf_payment_id: cfPaymentId,
+        p_amount_paise: webhookAmountPaise,
+        p_currency: webhookCurrency,
+        p_method: methodName,
+        p_source: "webhook",
+      });
+      await markEvent(eventId, "processed");
+      return json({ received: true }, 200, corsFor(req));
+    }
+
+    if ((eventType === "PAYMENT_FAILED_WEBHOOK" || eventType === "PAYMENT_USER_DROPPED_WEBHOOK") && cashfreeOrderId) {
+      const rows = await serviceRest(`payments?cashfree_order_id=eq.${encodeURIComponent(cashfreeOrderId)}&select=id`);
+      const internal = Array.isArray(rows) ? rows[0] : null;
+      if (internal) {
+        await serviceRpc("mark_cashfree_attempt_failed", {
+          p_payment_id: internal.id,
+          p_failure_code: String(paymentEntity?.payment_status || eventType).toLowerCase().slice(0, 120),
+          p_failure_description: String(paymentEntity?.payment_message || "Cashfree reports that the payment failed.").slice(0, 500),
+        });
+      }
+      await markEvent(eventId, internal ? "processed" : "ignored", internal ? undefined : "No matching internal payment attempt.");
+      return json({ received: true }, 200, corsFor(req));
+    }
+
+    const knownRef = String(refundEntity?.cf_refund_id ?? refundEntity?.refund_id ?? "");
+    await markEvent(
+      eventId,
+      "ignored",
+      knownRef ? `${eventType} recorded for reconciliation.` : `${eventType} recorded; no state change required.`,
+    );
+    return json({ received: true }, 200, corsFor(req));
+  } catch {
+    await markEvent(eventId, "failed", "Webhook processing failed; Cashfree may retry.").catch(() => undefined);
+    return json({ error: "Webhook processing failed. Please retry delivery." }, 500, corsFor(req));
+  }
+});

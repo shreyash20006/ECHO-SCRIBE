@@ -28,6 +28,8 @@ import { BUSINESS_WEBSITE_URL, FOUNDER_LEGAL_NAME } from './FounderSection';
 import { NotificationCentre } from './NotificationCentre';
 import { SeoHead } from './SeoHead';
 import { AppUpdateSheet } from './AppUpdateSheet';
+import { BrandedSplashScreen } from './BrandedSplashScreen';
+import { PaymentLogoStrip } from './PaymentLogoStrip';
 
 const publicLinks = [['How it works', '/how-it-works'], ['Mentorship', '/app/mentorship'], ['About us', '/about'], ['Pricing', '/pricing'], ['Download app', '/download'], ['Become a writer', '/join/writer']];
 
@@ -125,7 +127,14 @@ export function SiteLayout() {
   const isWebAdminConsole = !nativeApp && pathname.startsWith('/admin');
   const isWebRunnerConsole = !nativeApp && pathname === '/app/runner';
   const isWebWriterConsole = !nativeApp && pathname === '/app/writer';
-  const hideWebChrome = isWebAdminConsole || isWebRunnerConsole || isWebWriterConsole;
+  const isWebStudentConsole = !nativeApp && (
+    pathname === '/app'
+    || pathname.startsWith('/app/explore')
+    || pathname.startsWith('/app/orders')
+    || pathname === '/app/profile'
+    || pathname === '/app/mentorship'
+  );
+  const hideWebChrome = isWebAdminConsole || isWebRunnerConsole || isWebWriterConsole || isWebStudentConsole;
   const showInstagramSection = !nativeApp && !isWorkspaceRoute;
   const showFooter = !nativeApp && !hideWebChrome;
   const mobileNavItems = nativeApp && user && (isWorkspaceRoute || pathname === '/') ? getAuthorizedMobileNavItems(roles) : [];
@@ -251,6 +260,13 @@ export function SiteLayout() {
       setSigningOut(false);
     }
   };
+
+  if (nativeApp && authLoading) {
+    return <>
+      <SeoHead />
+      <BrandedSplashScreen message="Restoring your session…" />
+    </>;
+  }
 
   return <>
     <SeoHead />
@@ -386,6 +402,7 @@ export function SiteLayout() {
     )}
     {backNotice && <div className="native-toast" role="status">{backNotice}</div>}
     {nativeApp && <AppUpdateSheet />}
+    {showFooter && <PaymentLogoStrip />}
     {showFooter && <footer className="footer">
       <div className="footer-main">
         <div className="footer-brand">
@@ -432,6 +449,10 @@ export function SiteLayout() {
       </div>
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} ECHO SCRIBE · Founder: {FOUNDER_LEGAL_NAME}. All rights reserved.</span>
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[10px] bg-[#F5F5F0] border border-[#343834]/30 text-[#141F00] shrink-0">
+          <span className="text-[11px] font-semibold tracking-wide text-[#343834] uppercase">Payments by</span>
+          <img src="/brand/cashfree-logo.png" alt="Cashfree Payments" className="h-[18px] w-auto object-contain block" />
+        </div>
         <div className="credit">
           <span>Crafted with creativity by</span>
           <img src="/brand/echo-media-team.jpeg" alt="ECHO Media Team" />
@@ -444,7 +465,7 @@ export function SiteLayout() {
 export function Protected({ children, admin = false }: { children: React.ReactNode; admin?: boolean }) {
   const { user, roles, loading } = useAuth();
   const location = useLocation();
-  if (loading) return <div className="state-screen">Checking your account…</div>;
+  if (loading) return <BrandedSplashScreen message="Checking your account…" />;
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   if (admin && !roles.includes('admin')) return <div className="state-screen"><h2>Admin access only</h2><p>This account is not authorised for the admin workspace.</p></div>;
   return <>{children}</>;

@@ -125,7 +125,7 @@ test('Android manifest, themes, Capacitor config, and native auth storage meet D
   assert.match(stylesXml, /postSplashScreenTheme/);
 
   assert.match(capConfigTs, /appId:\s*'shop\.echoscribe\.app'/);
-  assert.match(capConfigTs, /checkout\.razorpay\.com/);
+  assert.match(capConfigTs, /sdk\.cashfree\.com/);
   assert.match(capConfigTs, /SplashScreen:/);
   assert.match(capConfigTs, /StatusBar:/);
   assert.match(capConfigTs, /Keyboard:/);
