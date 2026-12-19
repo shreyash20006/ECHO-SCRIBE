@@ -32,6 +32,30 @@ import { useTheme } from '../theme/ThemeProvider';
 
 const publicLinks = [['How it works', '/how-it-works'], ['Mentorship', '/mentorship'], ['About us', '/about'], ['Pricing', '/pricing'], ['Become a writer', '/join/writer']];
 
+const prefetchedRouteGroups = new Set<string>();
+function prefetchRoute(to: string) {
+  if (typeof window === 'undefined') return;
+  const path = to.split('#')[0].split('?')[0];
+  let group = '';
+  let loader: (() => Promise<unknown>) | null = null;
+  if (path === '/mentorship') {
+    group = 'mentorship';
+    loader = () => import('../pages/MentorshipComingSoonPage');
+  } else if (path.startsWith('/join/') || path.startsWith('/app/writer') || path.startsWith('/app/runner') || path.startsWith('/app/orders') || path === '/app/profile' || path.startsWith('/admin')) {
+    group = 'workflows';
+    loader = () => import('../pages/Workflows');
+  } else if (path === '/how-it-works' || path === '/about' || path === '/pricing' || path === '/login' || path === '/') {
+    group = 'pages';
+    loader = () => import('../pages/Pages');
+  }
+  if (group && loader && !prefetchedRouteGroups.has(group)) {
+    prefetchedRouteGroups.add(group);
+    loader().catch(() => {
+      prefetchedRouteGroups.delete(group);
+    });
+  }
+}
+
 function getRoleLabel(roles: string[]) {
   if (roles.includes('admin')) return 'Admin';
   if (roles.includes('writer') && roles.includes('runner')) return 'Writer & Runner';
@@ -223,6 +247,22 @@ export function SiteLayout() {
   }, [open, accountOpen]);
 
   useEffect(() => {
+    if (nativeApp || typeof window === 'undefined') return;
+    const warmPublicRoutes = () => {
+      prefetchRoute('/how-it-works');
+      prefetchRoute('/mentorship');
+      prefetchRoute('/join/writer');
+    };
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    if (typeof w.requestIdleCallback === 'function') {
+      const idleId = w.requestIdleCallback(warmPublicRoutes, { timeout: 1800 });
+      return () => w.cancelIdleCallback?.(idleId);
+    }
+    const timer = window.setTimeout(warmPublicRoutes, 1200);
+    return () => window.clearTimeout(timer);
+  }, [nativeApp]);
+
+  useEffect(() => {
     if (!accountOpen) return;
     const closeOnOutsideClick = (event: PointerEvent) => {
       if (event.target instanceof Node && !accountMenu.current?.contains(event.target)) setAccountOpen(false);
@@ -322,7 +362,18 @@ export function SiteLayout() {
       <header className="topbar">
         <Link to="/" className="wordmark" aria-label="ECHO SCRIBE home"><img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" /></Link>
         <nav className={open ? 'nav open' : 'nav'} aria-label="Main navigation">
-          {publicLinks.map(([label, href]) => <NavLink onClick={() => setOpen(false)} key={href} to={href}>{label}</NavLink>)}
+          {publicLinks.map(([label, href]) => (
+            <NavLink
+              onClick={() => setOpen(false)}
+              onMouseEnter={() => prefetchRoute(href)}
+              onFocus={() => prefetchRoute(href)}
+              onTouchStart={() => prefetchRoute(href)}
+              key={href}
+              to={href}
+            >
+              {label}
+            </NavLink>
+          ))}
           <Link className="mobile-only" onClick={() => setOpen(false)} to="/join/delivery-partner">Delivery partner</Link>
           {user && <>
             <Link className="mobile-only account-mobile-link" onClick={() => setOpen(false)} to="/app/profile"><UserRound size={19} /> Profile</Link>
@@ -348,8 +399,8 @@ export function SiteLayout() {
               <button className="account-logout" role="menuitem" type="button" disabled={signingOut} onClick={() => void handleSignOut()}><LogOut size={18} /> {signingOut ? 'Logging out…' : 'Log out'}</button>
               {logoutError && <p className="logout-error" role="alert">{logoutError}</p>}
             </div>}
-          </div> : <Link className="login-link" to="/login">Sign in / Sign up</Link>}
-          <Link className="button button-small" to={user ? '/app/orders/new' : '/login'}>Order now <ArrowUpRight size={16} /></Link>
+          </div> : <Link className="login-link" to="/login" onMouseEnter={() => prefetchRoute('/login')} onFocus={() => prefetchRoute('/login')}>Sign in / Sign up</Link>}
+          <Link className="button button-small" to={user ? '/app/orders/new' : '/login'} onMouseEnter={() => prefetchRoute(user ? '/app/orders/new' : '/login')} onFocus={() => prefetchRoute(user ? '/app/orders/new' : '/login')}>Order now <ArrowUpRight size={16} /></Link>
           <button className="menu-toggle" type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? 'Close navigation' : 'Open navigation'}>{open ? <X /> : <Menu />}</button>
         </div>
       </header>

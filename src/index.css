@@ -808,12 +808,12 @@ code,
 }
 
 /* Short, one-time entrance and route transitions; data fetching never waits on them. */
-@keyframes echo-route-enter{from{opacity:.72;transform:translateY(4px) scale(.998)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes echo-route-enter{from{opacity:.65}to{opacity:1}}
 @keyframes echo-home-enter{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes echo-auth-welcome{0%{opacity:0;transform:translateY(-6px)}12%,78%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-3px)}}
 @keyframes echo-splash-mark{from{opacity:.72;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
 @keyframes echo-splash-progress{0%{transform:translateX(-110%)}55%{transform:translateX(30%)}100%{transform:translateX(230%)}}
-.site-route-stage{min-width:0;animation:echo-route-enter 180ms cubic-bezier(.2,.75,.25,1) both}
+.site-route-stage{min-width:0;animation:echo-route-enter 200ms cubic-bezier(.2,.75,.25,1) both}
 .homepage-intro{animation:echo-home-enter 380ms cubic-bezier(.2,.75,.25,1) both}
 .homepage-intro .hero-art{animation:echo-home-enter 480ms cubic-bezier(.2,.75,.25,1) both;animation-delay:45ms}
 .auth-welcome-toast{position:fixed;top:calc(16px + var(--safe-top));left:50%;z-index:100;max-width:calc(100vw - 24px);transform:translateX(-50%);padding:11px 16px;border:1px solid var(--border);background:var(--surface);color:var(--text);box-shadow:4px 4px 0 var(--shadow-soft);font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:echo-auth-welcome 2100ms cubic-bezier(.2,.75,.25,1) both}
@@ -825,7 +825,7 @@ code,
 .route-loading-copy{width:min(240px,60vw);display:grid;gap:8px}
 .route-loading-copy i{display:block;height:8px;border-radius:999px;background:var(--surface-alt)}
 .route-loading-copy i:nth-child(2){width:72%}.route-loading-copy i:nth-child(3){width:48%}
-@media(prefers-reduced-motion:reduce){.site-route-stage,.homepage-intro,.homepage-intro .hero-art,.auth-welcome-toast,.echo-splash-screen,.echo-splash-mark,.echo-splash-progress>span{animation:none!important;transform:none!important;opacity:1!important}}
+@media(prefers-reduced-motion:reduce){.site-route-stage,.homepage-intro,.homepage-intro .hero-art,.auth-welcome-toast,.echo-splash-screen,.echo-splash-mark,.echo-splash-progress>span,.faq-panel,.faq-panel-inner,.faq-plus{animation:none!important;transition:none!important;transform:none!important;opacity:1!important}}
 
 /* Shared account and profile field treatment. Keep the control surface distinct
    from its parent card while preserving the active theme's palette. */
@@ -861,3 +861,19 @@ code,
   -webkit-box-shadow:0 0 0 1000px var(--surface-field) inset;
   box-shadow:0 0 0 1000px var(--surface-field) inset;
 }
+.es+.faq-block{padding-top:64px}
+html{scroll-padding-top:84px}
+body{overscroll-behavior-y:contain}
+a,button,summary{-webkit-tap-highlight-color:transparent}
+.button:active{transform:translate(3px,3px) scale(.985);box-shadow:1px 1px 0 var(--shadow-hard)}
+.text-link{transition:color .16s ease,border-color .16s ease,transform .16s ease}
+.text-link:active{transform:scale(.98)}
+.faq-list .faq-item{border-bottom:1px solid var(--line)}
+.faq-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 0;background:none;border:0;color:var(--text);text-align:left;font-size:16px;font-weight:800;line-height:1.4;cursor:pointer;min-height:48px}
+.faq-trigger:hover{color:var(--accent-text)}
+.faq-plus{flex:none;font-size:20px;line-height:1;transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+.faq-item.is-open .faq-plus{transform:rotate(45deg);color:var(--accent-text)}
+.faq-panel{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .26s cubic-bezier(.2,.8,.2,1),opacity .22s ease,visibility 0s linear .26s}
+.faq-item.is-open .faq-panel{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .26s cubic-bezier(.2,.8,.2,1),opacity .22s ease,visibility 0s}
+.faq-panel-inner{overflow:hidden}
+.faq-panel-inner>p{margin:0;padding:0 0 20px;color:var(--muted)}

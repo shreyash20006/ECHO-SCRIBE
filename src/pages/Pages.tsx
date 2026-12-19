@@ -30,6 +30,7 @@ import { MetricCard, SurfaceCard, StatusBadge, EmptyState, StepIndicator } from 
 import { StudentMentorshipHub } from '../components/StudentMentorshipHub';
 import { StudentConsoleShell } from '../components/StudentConsoleShell';
 import { CampusRelaySection } from '../components/CampusRelaySection';
+import ScrollStory from '../components/ScrollStory';
 
 export function MentorshipPage() {
   return <StudentMentorshipHub />;
@@ -160,6 +161,67 @@ export function LandingPage() {
       </section>
     );
   }
+const HOME_FAQ_ITEMS: [string, string][] = [
+  ['Do I send my blank manual?', 'No. Upload reference material and instructions only. A campus runner coordinates collection of the blank physical manual separately.'],
+  ['When does work begin?', 'After we review your request and you confirm the final quote. Submitting an estimate request does not start work.'],
+  ['Can I apply from another college?', 'Yes. Writer and delivery partner applications are open to people from other colleges and outside campus, subject to review.'],
+];
+
+function FaqAccordion({ items = HOME_FAQ_ITEMS }: { items?: [string, string][] }) {
+  const [openIdx, setOpenIdx] = useState<number | null>(null);
+  return (
+    <div className="faq-list">
+      {items.map(([q, a], idx) => {
+        const isOpen = openIdx === idx;
+        const panelId = `echo-faq-panel-${idx}`;
+        return (
+          <div className={`faq-item${isOpen ? ' is-open' : ''}`} key={q}>
+            <button
+              type="button"
+              className="faq-trigger"
+              aria-expanded={isOpen}
+              aria-controls={panelId}
+              onClick={() => setOpenIdx(prev => (prev === idx ? null : idx))}
+            >
+              <span>{q}</span>
+              <span className="faq-plus" aria-hidden="true">+</span>
+            </button>
+            <div id={panelId} className="faq-panel" aria-hidden={!isOpen}>
+              <div className="faq-panel-inner">
+                <p>{a}</p>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+  const primaryTarget = user ? '/app/orders/new' : '/login';
+  return (
+    <>
+      <ScrollStory
+        links={{
+          order: primaryTarget,
+          how: '#how-it-works',
+          writer: '/join/writer',
+          start: primaryTarget,
+        }}
+      />
+      <section id="faq" className="section-wrap faq-block">
+        <div className="eyebrow">GOOD QUESTIONS / 04</div>
+        <div className="section-heading">
+          <h2>Before you<br /><span>jump in.</span></h2>
+          <p>Clear answers, so you know what to expect.</p>
+        </div>
+        <FaqAccordion />
+      </section>
+    </>
+  );
+}
+
+export function LegacyLandingSections({ animateFirstVisit = false }: { animateFirstVisit?: boolean }) {
   return <><section className={animateFirstVisit ? 'hero section-wrap homepage-intro' : 'hero section-wrap'}><div className="hero-copy"><div className="eyebrow"><span className="pulse"/> CAMPUS SERVICE, REIMAGINED</div><h1>Skip the writing.<br/><span>Or get paid</span><br/>for it.</h1><p className="hero-lede">A student-powered campus service for handwritten manuals, dependable handovers, and flexible work that fits your semester.</p><div className="hero-actions"><Link className="button" to="/login">Order a manual <ArrowUpRight/></Link><Link className="text-link" to="/how-it-works">How it works <ArrowRight size={15}/></Link></div><div className="social-proof"><div className="avatar-stack"><span>A</span><span>R</span><span>S</span></div><span>Built around real student schedules · <Link className="hero-inline-link" to="/join/writer">Become a writer →</Link></span></div></div><div className="hero-art"><div className="hero-note note-top"><Sparkles size={15}/> MADE FOR CAMPUS LIFE</div><div className="hero-card"><div className="card-top"><span>FIELD NOTE / 001</span><span className="card-dot"/></div><div className="scribble-line l1"/><div className="scribble-line l2"/><div className="scribble-line l3"/><div className="scribble-line l4"/><div className="card-stamp">ECHO<br/>SCRIBE<span>✳</span></div><div className="card-bottom"><span>YOUR SEMESTER, UNSTUCK.</span><ArrowDownRight size={20}/></div></div><div className="hero-note note-bottom">A BETTER WAY TO GET IT DONE <span>↗</span></div><div className="shape-star">✳</div></div><div className="hero-index"><span>01 / 04</span><span>SCROLL TO EXPLORE ↓</span></div></section><section className="ticker" aria-label="ECHO SCRIBE highlights"><div className="ticker-track"><div className="ticker-group">{['STUDENT POWERED','CAMPUS READY','IDEAS TO INK','YOUR WORK, YOUR WAY','MADE FOR STUDENTS','YOUR SEMESTER, UNSTUCK','BUILT ON CAMPUS'].map(phrase=><span className="ticker-item" key={phrase}>{phrase} <b aria-hidden="true">✳</b></span>)}</div><div className="ticker-group" aria-hidden="true">{['STUDENT POWERED','CAMPUS READY','IDEAS TO INK','YOUR WORK, YOUR WAY','MADE FOR STUDENTS','YOUR SEMESTER, UNSTUCK','BUILT ON CAMPUS'].map(phrase=><span className="ticker-item" key={`dup-${phrase}`}>{phrase} <b>✳</b></span>)}</div></div></section><section className="section-wrap section-block"><div className="section-heading"><div><div className="eyebrow">THE ECHO WAY / 01</div><h2>More time for<br/><span>what matters.</span></h2></div><p>Good support should feel straightforward. Pick the service you need, see what happens next, and keep every step in one place.</p></div><div className="category-grid">{categories.map(({n,title,text,icon:Icon})=><article className="category-card" key={n}><div className="category-head"><span>{n} — SERVICES</span><Icon size={22}/></div><div className="category-icon"><Icon size={27}/></div><h3>{title}</h3><p>{text}</p><Link to={n==='03'?'/join/writer':'/how-it-works'}>Explore <ArrowUpRight size={17}/></Link></article>)}</div></section><section className="dark-band"><div className="section-wrap dark-inner"><div><div className="eyebrow light">NO GUESSWORK / JUST NEXT STEPS</div><h2>From request<br/>to <span>done.</span></h2></div><div className="steps-list">{[['01','Tell us what you need','Choose your course, manual type, timeline and pickup details.'],['02','Review your estimate','Share reference material and see an estimate before you submit.'],['03','Confirm the final quote','We confirm scope and pricing with you before any work starts.']].map(([n,t,d])=><div className="step-row" key={n}><span>{n}</span><div><h3>{t}</h3><p>{d}</p></div><ArrowUpRight size={19}/></div>)}</div></div></section><CampusRelaySection /><section className="section-wrap section-block why-grid"><div><div className="eyebrow">WHY ECHO / 03</div><h2>Made for the<br/><span>in-between.</span></h2><p className="body-copy">The packed weeks, the practicals, the commute, the deadlines that bunch up. ECHO is designed around the real rhythm of student life.</p><Link className="text-link" to="/how-it-works">See how it works <ArrowRight/></Link></div><div className="why-poster"><span>LESS<br/>CHAOS.</span><span className="poster-star">✳</span><span>MORE<br/>MOMENTUM.</span><small>ECHO SCRIBE / CAMPUS SERVICE</small></div></section><section id="faq" className="section-wrap faq-block"><div className="eyebrow">GOOD QUESTIONS / 04</div><div className="section-heading"><h2>Before you<br/><span>jump in.</span></h2><p>Clear answers, so you know what to expect.</p></div><div className="faq-list">{[['Do I send my blank manual?','No. Upload reference material and instructions only. A campus runner coordinates collection of the blank physical manual separately.'],['When does work begin?','After we review your request and you confirm the final quote. Submitting an estimate request does not start work.'],['Can I apply from another college?','Yes. Writer and delivery partner applications are open to people from other colleges and outside campus, subject to review.']].map(([q,a])=><details key={q}><summary>{q}<span>+</span></summary><p>{a}</p></details>)}</div></section><section className="cta-strip section-wrap"><div><div className="eyebrow">YOUR SEMESTER, YOUR CALL</div><h2>Ready when<br/>you are.</h2></div><div className="cta-buttons"><Link to="/login" className="button">Get started <ArrowUpRight/></Link><Link to="/join/writer" className="text-link">Become a writer <ArrowRight/></Link></div><span className="cta-star">✳</span></section></>;
 }
 
