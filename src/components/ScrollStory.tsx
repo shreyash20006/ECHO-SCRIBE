@@ -315,8 +315,11 @@ export default function ScrollStory({
     return () => mq.removeEventListener('change', sync);
   }, []);
 
+  const wheelCancelRef = useRef<(() => void) | null>(null);
+
   const scrollToSceneProgress = (section: HTMLElement | null, targetProgress: number) => {
     if (!section || typeof window === 'undefined') return;
+    wheelCancelRef.current?.();
     if (reducedMotion) {
       section.scrollIntoView({ behavior: 'auto', block: 'start' });
       return;
@@ -382,21 +385,38 @@ export default function ScrollStory({
       return cubicEase065((p - range[0]) / span);
     };
 
-    const sceneProgress = new Map<HTMLElement, number>();
-    let lastActive = -1;
+    const sceneMetrics: Array<{ el: HTMLElement; top: number; span: number; target: number; smooth: number }> = scenes.map(el => ({
+      el,
+      top: 0,
+      span: 1,
+      target: 0,
+      smooth: 0,
+    }));
+    const metricByEl = new Map(sceneMetrics.map(m => [m.el, m]));
 
-    const update = () => {
+    const measure = () => {
       const vh = window.innerHeight || 800;
+      const sy = window.scrollY;
+      for (const m of sceneMetrics) {
+        m.top = m.el.getBoundingClientRect().top + sy;
+        m.span = Math.max(1, m.el.offsetHeight - vh);
+      }
+    };
+
+    let lastActive = -1;
+    const paint = (snap = false) => {
+      const vh = window.innerHeight || 800;
+      const sy = window.scrollY;
       let currentIdx = 0;
 
-      for (let i = 0; i < scenes.length; i++) {
-        const sc = scenes[i];
-        const rect = sc.getBoundingClientRect();
-        const span = rect.height - vh;
-        const p = reducedMotion ? 1 : clamp01(span > 0 ? -rect.top / span : 0);
-        sceneProgress.set(sc, p);
-        sc.style.setProperty('--p', p.toFixed(4));
-        if (rect.top <= vh * 0.5 && rect.bottom > vh * 0.5) {
+      for (let i = 0; i < sceneMetrics.length; i++) {
+        const m = sceneMetrics[i];
+        const p = reducedMotion ? 1 : clamp01((sy - m.top) / m.span);
+        m.target = p;
+        if (snap) m.smooth = p;
+        m.el.style.setProperty('--p', m.smooth.toFixed(4));
+        const viewTop = m.top - sy;
+        if (viewTop <= vh * 0.5 && viewTop + m.span + vh > vh * 0.5) {
           currentIdx = i;
         }
       }
@@ -407,11 +427,12 @@ export default function ScrollStory({
       }
 
       if (relaySceneRef.current) {
-        relayProgressRef.current = reducedMotion ? 1 : (sceneProgress.get(relaySceneRef.current) ?? 0);
+        const rm = metricByEl.get(relaySceneRef.current);
+        relayProgressRef.current = reducedMotion ? 1 : (rm?.target ?? 0);
       }
 
       for (const it of items) {
-        const p = it.scene ? (sceneProgress.get(it.scene) ?? 0) : 0;
+        const p = it.scene ? (metricByEl.get(it.scene)?.smooth ?? 0) : 0;
         if (it.r) {
           it.el.style.setProperty('--r', reducedMotion ? '1' : computeRange(p, it.r).toFixed(4));
         }
@@ -421,21 +442,21 @@ export default function ScrollStory({
       }
 
       for (const w of wipes) {
-        const p = w.scene ? (sceneProgress.get(w.scene) ?? 0) : 0;
+        const p = w.scene ? (metricByEl.get(w.scene)?.smooth ?? 0) : 0;
         if (w.r) {
           w.el.style.setProperty('--es-w', reducedMotion ? '0' : computeRange(p, w.r).toFixed(4));
         }
       }
 
       for (const d of dones) {
-        const p = d.scene ? (sceneProgress.get(d.scene) ?? 0) : 0;
+        const p = d.scene ? (metricByEl.get(d.scene)?.smooth ?? 0) : 0;
         if (d.r) {
           d.el.style.setProperty('--es-done', reducedMotion ? '1' : computeRange(p, d.r).toFixed(4));
         }
       }
 
       for (const c of ctas) {
-        const p = c.scene ? (sceneProgress.get(c.scene) ?? 0) : 0;
+        const p = c.scene ? (metricByEl.get(c.scene)?.smooth ?? 0) : 0;
         if (c.r) {
           const val = reducedMotion ? 1 : computeRange(p, c.r);
           c.el.style.setProperty('--es-cta', val.toFixed(4));
@@ -443,25 +464,139 @@ export default function ScrollStory({
       }
     };
 
-    let rafPending = false;
-    const schedule = () => {
-      if (rafPending) return;
-      rafPending = true;
-      window.requestAnimationFrame(() => {
-        rafPending = false;
-        update();
-      });
+    let animRaf = 0;
+    let lastTs = 0;
+    let wheelActive = false;
+    let wheelTargetY = window.scrollY;
+    let wheelCurrentY = window.scrollY;
+    let applyingWheelAt = 0;
+
+    const cancelWheel = () => {
+      wheelActive = false;
+    };
+    wheelCancelRef.current = cancelWheel;
+
+    const tick = (ts: number) => {
+      animRaf = 0;
+      const dt = lastTs ? Math.min(0.05, Math.max(0.004, (ts - lastTs) / 1000)) : 1 / 60;
+      lastTs = ts;
+
+      if (wheelActive) {
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - (window.innerHeight || 800));
+        wheelTargetY = Math.max(0, Math.min(maxScroll, wheelTargetY));
+        const wheelAlpha = 1 - Math.exp(-dt * 12);
+        wheelCurrentY += (wheelTargetY - wheelCurrentY) * wheelAlpha;
+        if (Math.abs(wheelTargetY - wheelCurrentY) < 0.6) {
+          wheelCurrentY = wheelTargetY;
+          wheelActive = false;
+        }
+        applyingWheelAt = performance.now();
+        window.scrollTo({ top: wheelCurrentY, behavior: 'instant' as ScrollBehavior });
+      }
+
+      const sy = window.scrollY;
+      const progressAlpha = 1 - Math.exp(-dt * 16);
+      let stillMoving = wheelActive;
+
+      for (const m of sceneMetrics) {
+        m.target = reducedMotion ? 1 : clamp01((sy - m.top) / m.span);
+        const diff = m.target - m.smooth;
+        if (Math.abs(diff) < 0.0004) {
+          m.smooth = m.target;
+        } else {
+          m.smooth += diff * progressAlpha;
+          stillMoving = true;
+        }
+      }
+
+      paint(false);
+
+      if (stillMoving) {
+        animRaf = window.requestAnimationFrame(tick);
+      } else {
+        lastTs = 0;
+      }
     };
 
-    update();
+    const ensureLoop = () => {
+      if (!animRaf) {
+        animRaf = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const onScroll = () => {
+      if (wheelActive && performance.now() - applyingWheelAt > 48 && Math.abs(window.scrollY - wheelCurrentY) > 16) {
+        wheelActive = false;
+      }
+      ensureLoop();
+    };
+
+    const onResize = () => {
+      cancelWheel();
+      measure();
+      paint(true);
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (reducedMotion || e.ctrlKey || e.defaultPrevented) return;
+      // Ignore fine precision trackpad small increments and horizontal gestures
+      const isLineMode = e.deltaMode === 1;
+      const isPageMode = e.deltaMode === 2;
+      if (!isLineMode && !isPageMode && Math.abs(e.deltaY) < 32) return;
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+
+      let node = e.target as HTMLElement | null;
+      while (node && node !== document.body) {
+        const st = window.getComputedStyle(node);
+        if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && node.scrollHeight > node.clientHeight + 2) {
+          return;
+        }
+        node = node.parentElement;
+      }
+
+      e.preventDefault();
+      const pxDelta = isLineMode ? e.deltaY * 34 : isPageMode ? e.deltaY * (window.innerHeight * 0.85) : e.deltaY;
+      if (!wheelActive) {
+        wheelCurrentY = window.scrollY;
+        wheelTargetY = wheelCurrentY;
+        wheelActive = true;
+      }
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - (window.innerHeight || 800));
+      wheelTargetY = Math.max(0, Math.min(maxScroll, wheelTargetY + pxDelta));
+      ensureLoop();
+    };
+
+    measure();
+    paint(true);
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => {
+        measure();
+        paint(false);
+      });
+      ro.observe(root);
+    }
+
     if (!reducedMotion) {
-      window.addEventListener('scroll', schedule, { passive: true });
-      window.addEventListener('resize', schedule, { passive: true });
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onResize, { passive: true });
+      window.addEventListener('wheel', onWheel, { passive: false });
+      window.addEventListener('mousedown', cancelWheel, { passive: true });
+      window.addEventListener('touchstart', cancelWheel, { passive: true });
+      window.addEventListener('keydown', cancelWheel, { passive: true });
     }
     return () => {
+      wheelCancelRef.current = null;
+      if (animRaf) window.cancelAnimationFrame(animRaf);
+      ro?.disconnect();
       if (!reducedMotion) {
-        window.removeEventListener('scroll', schedule);
-        window.removeEventListener('resize', schedule);
+        window.removeEventListener('scroll', onScroll);
+        window.removeEventListener('resize', onResize);
+        window.removeEventListener('wheel', onWheel);
+        window.removeEventListener('mousedown', cancelWheel);
+        window.removeEventListener('touchstart', cancelWheel);
+        window.removeEventListener('keydown', cancelWheel);
       }
     };
   }, [reducedMotion, showCounter]);

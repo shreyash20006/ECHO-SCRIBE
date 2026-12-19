@@ -244,10 +244,14 @@ export function CampusRelayStageCanvas({
     }
 
     let rafId = 0;
+    let lastTs = 0;
     const loop = (t = 0) => {
+      const dt = lastTs ? Math.min(0.05, Math.max(0.004, (t - lastTs) / 1000)) : 1 / 60;
+      lastTs = t;
       const target = clamp(progressRef.current);
-      smoothRef.current += (target - smoothRef.current) * 0.14;
-      if (Math.abs(target - smoothRef.current) < 0.001) {
+      const alpha = 1 - Math.exp(-dt * 14);
+      smoothRef.current += (target - smoothRef.current) * alpha;
+      if (Math.abs(target - smoothRef.current) < 0.0008) {
         smoothRef.current = target;
       }
       drawCampusRelayFrame(svg, actors, btnRefs.current, barRefs.current, smoothRef.current, t, false);
