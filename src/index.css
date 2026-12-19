@@ -826,6 +826,11 @@ code,
 .route-loading-copy i{display:block;height:8px;border-radius:999px;background:var(--surface-alt)}
 .route-loading-copy i:nth-child(2){width:72%}.route-loading-copy i:nth-child(3){width:48%}
 @media(prefers-reduced-motion:reduce){.site-route-stage,.homepage-intro,.homepage-intro .hero-art,.auth-welcome-toast,.echo-splash-screen,.echo-splash-mark,.echo-splash-progress>span,.faq-panel,.faq-panel-inner,.faq-plus{animation:none!important;transition:none!important;transform:none!important;opacity:1!important}}
+@media(max-width:760px){
+  .site-route-stage,.homepage-intro,.homepage-intro .hero-art,.auth-welcome-toast,.echo-splash-screen,.echo-splash-mark,.echo-splash-progress>span,.ticker-track,.echo-payment-track,.faq-panel,.faq-panel-inner,.faq-plus,.button,.text-link{animation:none!important;transition:none!important}
+  .site-route-stage,.homepage-intro,.homepage-intro .hero-art{transform:none!important;opacity:1!important}
+  .echo-payment-strip{overflow-x:auto;-webkit-overflow-scrolling:touch}
+}
 
 /* Shared account and profile field treatment. Keep the control surface distinct
    from its parent card while preserving the active theme's palette. */

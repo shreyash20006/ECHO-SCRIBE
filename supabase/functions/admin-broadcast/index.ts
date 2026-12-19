@@ -1,5 +1,6 @@
 import {
   ALLOWED_ORIGINS,
+  buildEchoBrandedEmailHtml,
   chunkArray,
   corsFor,
   executeWithRetry,
@@ -494,6 +495,12 @@ Deno.serve(async (req: Request) => {
                     toName: target.full_name || undefined,
                     subject: title,
                     textContent: messageBody,
+                    htmlContent: buildEchoBrandedEmailHtml({
+                      headline: title,
+                      message: messageBody,
+                      ctaLabel: "Open ECHO SCRIBE ↗",
+                      ctaUrl: actionUrl || "/app",
+                    }),
                   }),
                 );
                 await serviceRest("admin_broadcast_deliveries?on_conflict=broadcast_id,user_id,delivery_channel", {

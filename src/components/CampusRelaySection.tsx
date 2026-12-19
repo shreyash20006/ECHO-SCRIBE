@@ -237,14 +237,20 @@ export function CampusRelayStageCanvas({
     const actors = actorsRef.current;
     if (!svg || !actors) return;
 
-    const still = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (still) {
-      drawCampusRelayFrame(svg, actors, btnRefs.current, barRefs.current, 1, 0, true);
-      return;
-    }
-
+    const mq = typeof window !== 'undefined'
+      ? window.matchMedia('(prefers-reduced-motion: reduce), (max-width: 760px)')
+      : null;
     let rafId = 0;
     let lastTs = 0;
+
+    const drawStatic = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      drawCampusRelayFrame(svg, actors, btnRefs.current, barRefs.current, 1, 0, true);
+    };
+
     const loop = (t = 0) => {
       const dt = lastTs ? Math.min(0.05, Math.max(0.004, (t - lastTs) / 1000)) : 1 / 60;
       lastTs = t;
@@ -257,8 +263,22 @@ export function CampusRelayStageCanvas({
       drawCampusRelayFrame(svg, actors, btnRefs.current, barRefs.current, smoothRef.current, t, false);
       rafId = window.requestAnimationFrame(loop);
     };
-    rafId = window.requestAnimationFrame(loop);
-    return () => window.cancelAnimationFrame(rafId);
+
+    const syncMode = () => {
+      if (mq?.matches) {
+        drawStatic();
+      } else if (!rafId) {
+        lastTs = 0;
+        rafId = window.requestAnimationFrame(loop);
+      }
+    };
+
+    syncMode();
+    mq?.addEventListener('change', syncMode);
+    return () => {
+      mq?.removeEventListener('change', syncMode);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, [progressRef]);
 
   return (
@@ -336,7 +356,8 @@ export function CampusRelaySection() {
     const actors = actorsRef.current;
     if (!sec || !pin || !svg || !actors) return;
 
-    const still = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = typeof window !== 'undefined'
+      && window.matchMedia('(prefers-reduced-motion: reduce), (max-width: 760px)').matches;
     stillRef.current = still;
 
     if (still) {

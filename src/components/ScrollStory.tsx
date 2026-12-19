@@ -145,6 +145,11 @@ html.native-android-shell .es{--es-nav:72px}
   .es-sub{font-size:14px;margin-top:14px}
   .es-btns{margin-top:18px;gap:14px}
   .es-btn{padding:14px 18px;font-size:15px}
+  .es-static .es-scene{height:auto}
+  .es-stage.es-static{padding-top:38px;padding-bottom:38px}
+  .es-stage.es-static.es-lime{padding-top:32px;padding-bottom:32px;gap:10px}
+  .es-static .es-mq{display:none}
+  .es-btn,.es-lnk,.es-card,.es-lime-spec,.es-hero-card{transition:none!important}
 }
 `;
 
@@ -303,12 +308,12 @@ export default function ScrollStory({
   const relayProgressRef = useRef(0);
   const [active, setActive] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(() => (
-    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce), (max-width: 760px)').matches
   ));
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce), (max-width: 760px)');
     const sync = () => setReducedMotion(mq.matches);
     sync();
     mq.addEventListener('change', sync);

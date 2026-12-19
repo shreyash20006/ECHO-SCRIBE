@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Megaphone, RefreshCw, Send, ShieldCheck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { triggerNativeHaptic } from '../lib/nativeCapabilities';
+import { AdminBrevoStudio } from './AdminBrevoStudio';
 import {
   BROADCAST_AUDIENCE_OPTIONS,
   BROADCAST_CHANNEL_OPTIONS,
@@ -166,7 +167,9 @@ export function AdminBroadcastCentre() {
   const channelLabel = BROADCAST_CHANNEL_OPTIONS.find(o => o.value === channel)?.label || channel;
 
   return (
-    <section className="dashboard-list admin-broadcast-section">
+    <>
+      <AdminBrevoStudio />
+      <section className="dashboard-list admin-broadcast-section">
       <div className="admin-section-heading">
         <div>
           <span className="eyebrow">ADMIN / BROADCAST CENTRE</span>
@@ -366,5 +369,6 @@ export function AdminBroadcastCentre() {
         )}
       </div>
     </section>
+    </>
   );
 }

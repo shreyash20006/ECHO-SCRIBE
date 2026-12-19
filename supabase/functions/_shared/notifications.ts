@@ -387,13 +387,158 @@ export async function sendFcmMessage(params: {
   };
 }
 
+export function escapeEmailHtml(input: string): string {
+  return String(input || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+export function sanitizeEmailLink(rawUrl: unknown, fallback = "https://echoscribe.shop/"): string {
+  const input = String(rawUrl ?? "").trim();
+  if (!input) return fallback;
+  if (input.startsWith("/") && !input.startsWith("//")) {
+    return `https://echoscribe.shop${input}`;
+  }
+  try {
+    const parsed = new URL(input);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:" || parsed.protocol === "mailto:") {
+      return parsed.toString();
+    }
+  } catch {
+    return fallback;
+  }
+  return fallback;
+}
+
+export function buildEchoBrandedEmailHtml(params: {
+  eyebrow?: string;
+  headline: string;
+  message: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  secondaryLabel?: string;
+  secondaryUrl?: string;
+  includeUnsubscribe?: boolean;
+}) {
+  const eyebrow = escapeEmailHtml((params.eyebrow || "Campus service, reimagined").trim());
+  const headline = escapeEmailHtml(params.headline.trim()).replace(/\r?\n/g, "<br />");
+  const message = escapeEmailHtml(params.message.trim()).replace(/\r?\n/g, "<br />");
+  const ctaLabel = escapeEmailHtml((params.ctaLabel || "Open ECHO SCRIBE ↗").trim());
+  const ctaUrl = escapeEmailHtml(sanitizeEmailLink(params.ctaUrl, "https://echoscribe.shop/login"));
+  const secondaryLabel = escapeEmailHtml((params.secondaryLabel || "Become a Writer →").trim());
+  const secondaryUrl = params.secondaryUrl ? escapeEmailHtml(sanitizeEmailLink(params.secondaryUrl, "https://echoscribe.shop/join/writer")) : "";
+  const unsubscribeLine = params.includeUnsubscribe
+    ? ' · <a href="{{ unsubscribe }}" style="color:#92978F;text-decoration:underline;">Unsubscribe</a>'
+    : "";
+
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${escapeEmailHtml(params.headline.trim())}</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#0A0A0A;color:#F5F5F0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0A0A0A" style="background-color:#0A0A0A;">
+      <tr>
+        <td align="center" style="padding:30px 14px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px;background-color:#171817;border:1px solid #343834;border-radius:16px;overflow:hidden;">
+            <tr>
+              <td style="padding:20px 26px;border-bottom:1px solid #292D28;background-color:#111211;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td align="left" valign="middle">
+                      <a href="https://echoscribe.shop/" style="text-decoration:none;display:inline-block;">
+                        <img src="https://echoscribe.shop/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" width="52" height="52" style="display:inline-block;vertical-align:middle;border-radius:10px;border:2px solid #B6F20D;background-color:#B6F20D;" />
+                        <span style="display:inline-block;vertical-align:middle;margin-left:12px;font-size:18px;font-weight:900;letter-spacing:0.04em;color:#F5F5F0;">ECHO <span style="color:#B6F20D;">SCRIBE</span></span>
+                      </a>
+                    </td>
+                    <td align="right" valign="middle" style="font-size:11px;font-weight:700;letter-spacing:0.12em;color:#92978F;text-transform:uppercase;">
+                      Student to Student
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:30px 26px 22px;">
+                <p style="margin:0 0 10px;font-size:11px;font-weight:800;letter-spacing:0.14em;color:#B6F20D;text-transform:uppercase;">${eyebrow}</p>
+                <h1 style="margin:0 0 16px;font-size:28px;line-height:1.15;font-weight:800;color:#F5F5F0;letter-spacing:-0.02em;">
+                  ${headline}
+                </h1>
+                <p style="margin:0 0 24px;font-size:15px;line-height:1.65;color:#D6DAD0;">
+                  ${message}
+                </p>
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="border-radius:12px;background-color:#B6F20D;">
+                      <a href="${ctaUrl}" style="display:inline-block;padding:14px 24px;font-size:15px;font-weight:800;color:#0A0A0A;text-decoration:none;border-radius:12px;">
+                        ${ctaLabel}
+                      </a>
+                    </td>
+                    ${secondaryUrl ? `<td style="padding-left:14px;">
+                      <a href="${secondaryUrl}" style="display:inline-block;padding:13px 18px;font-size:14px;font-weight:700;color:#F5F5F0;text-decoration:none;border:1px solid #343834;border-radius:12px;background-color:#222522;">
+                        ${secondaryLabel}
+                      </a>
+                    </td>` : ""}
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:18px 26px 24px;border-top:1px solid #292D28;background-color:#111211;">
+                <p style="margin:0 0 8px;font-size:13px;line-height:1.6;color:#F5F5F0;">
+                  <strong>Website:</strong> <a href="https://echoscribe.shop/" style="color:#B6F20D;text-decoration:none;">https://echoscribe.shop</a><br />
+                  <strong>Instagram:</strong> <a href="https://www.instagram.com/echoscribe.shop/" style="color:#B6F20D;text-decoration:none;">@echoscribe.shop</a><br />
+                  <strong>Support:</strong> <a href="mailto:support@echoscribe.shop" style="color:#C8CCC3;text-decoration:none;">support@echoscribe.shop</a>
+                </p>
+                <p style="margin:0;font-size:11px;line-height:1.5;color:#6D726A;">
+                  Student to student. On campus.${unsubscribeLine}
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+}
+
 export async function sendBrevoEmail(params: {
   brevo: { apiKey: string; senderEmail: string; senderName: string };
   toEmail: string;
   toName?: string;
-  subject: string;
-  textContent: string;
+  subject?: string;
+  textContent?: string;
+  htmlContent?: string;
+  templateId?: number;
+  replyToEmail?: string;
 }) {
+  const bodyPayload: Record<string, unknown> = {
+    sender: {
+      email: params.brevo.senderEmail,
+      name: params.brevo.senderName,
+    },
+    to: [
+      {
+        email: params.toEmail,
+        ...(params.toName ? { name: params.toName } : {}),
+      },
+    ],
+    ...(params.replyToEmail ? { replyTo: { email: params.replyToEmail } } : {}),
+  };
+  if (typeof params.templateId === "number" && params.templateId > 0) {
+    bodyPayload.templateId = params.templateId;
+  } else {
+    if (params.subject) bodyPayload.subject = params.subject;
+    if (params.htmlContent) bodyPayload.htmlContent = params.htmlContent;
+    if (params.textContent) bodyPayload.textContent = params.textContent;
+  }
+
   const resp = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: {
@@ -401,20 +546,7 @@ export async function sendBrevoEmail(params: {
       "Content-Type": "application/json",
       Accept: "application/json",
     },
-    body: JSON.stringify({
-      sender: {
-        email: params.brevo.senderEmail,
-        name: params.brevo.senderName,
-      },
-      to: [
-        {
-          email: params.toEmail,
-          ...(params.toName ? { name: params.toName } : {}),
-        },
-      ],
-      subject: params.subject,
-      textContent: params.textContent,
-    }),
+    body: JSON.stringify(bodyPayload),
   });
 
   const payload = await resp.json().catch(() => null);
