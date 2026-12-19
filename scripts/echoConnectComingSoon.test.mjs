@@ -21,7 +21,7 @@ test('ECHO CONNECT page preserves the supplied copy, chips, black badge and loop
   assert.match(css, /width:200%/);
   assert.match(css, /translateX\(-50%\)/);
   assert.match(css, /prefers-reduced-motion:reduce/);
-  assert.match(css, /@media\(max-width:767px\)\{[^}]*\.echo-connect\{display:flex;min-height:clamp\(780px,92svh,900px\);padding-bottom:clamp\(56px,14vw,76px\)\}/);
+  assert.match(css, /@media\(max-width:767px\)\{\.echo-connect\{padding-bottom:clamp\(35px,10vw,45px\)\}\.echo-connect-live\{margin-top:clamp\(28px,8vw,36px\)\}\.echo-connect-wave\{margin-top:clamp\(55px,16vw,75px\)\}\}/);
 });
 
 test('presence loads only for the public mentorship page and uses isolated Supabase telemetry', () => {

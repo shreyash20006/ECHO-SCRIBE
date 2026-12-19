@@ -27,6 +27,7 @@ import { NotificationCentre } from './NotificationCentre';
 import { SeoHead } from './SeoHead';
 import { AppUpdateSheet } from './AppUpdateSheet';
 import { BrandedSplashScreen } from './BrandedSplashScreen';
+import { PaymentLogoStrip } from './PaymentLogoStrip';
 import { useTheme } from '../theme/ThemeProvider';
 
 const publicLinks = [['How it works', '/how-it-works'], ['Mentorship', '/mentorship'], ['About us', '/about'], ['Pricing', '/pricing'], ['Become a writer', '/join/writer']];
@@ -402,6 +403,7 @@ export function SiteLayout() {
     )}
     {backNotice && <div className="native-toast" role="status">{backNotice}</div>}
     {nativeApp && <AppUpdateSheet />}
+    {showFooter && <PaymentLogoStrip />}
     {showFooter && <footer className="footer">
       <div className="footer-main">
         <div className="footer-brand">
@@ -448,6 +450,10 @@ export function SiteLayout() {
           <Link to="/terms#refunds">Refund &amp; Cancellation Policy</Link>
         </nav>
         <span className="footer-copyright">© 2026 ECHO SCRIBE. All rights reserved.</span>
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[10px] bg-[#F5F5F0] border border-[#343834]/30 text-[#141F00] shrink-0">
+          <span className="text-[11px] font-semibold tracking-wide text-[#343834] uppercase">Payments by</span>
+          <img src="/brand/cashfree-logo.png" alt="Cashfree Payments" className="h-[18px] w-auto object-contain block" />
+        </div>
         <div className="credit">
           <span>Crafted by ECHO Media</span>
           <img src="/brand/echo-media-team.jpeg" alt="ECHO Media Team" />
