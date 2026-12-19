@@ -8,6 +8,7 @@ import { getRoleLandingPath } from './lib/nativeRouting.js';
 const LandingPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.LandingPage })));
 const InfoPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.InfoPage })));
 const AboutPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.AboutPage })));
+const AboutFounderPage = lazy(() => import('./pages/AboutFounderPage').then(m => ({ default: m.AboutFounderPage })));
 const PricingPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.PricingPage })));
 const LoginPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.LoginPage })));
 const DashboardPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.DashboardPage })));
@@ -66,6 +67,7 @@ export default function App() {
           <Route index element={<LandingPage />} />
           <Route path="how-it-works" element={<InfoPage />} />
           <Route path="about" element={<AboutPage />} />
+          <Route path="about-founder" element={<AboutFounderPage />} />
           <Route path="pricing" element={<PricingPage />} />
           <Route path="login" element={<LoginPage />} />
           <Route path="mentorship" element={<MentorshipComingSoonPage />} />

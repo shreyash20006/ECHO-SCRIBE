@@ -7,6 +7,7 @@ const ALLOWED_DEEP_LINK_PATTERNS = [
   /^\/$/,
   /^\/how-it-works$/,
   /^\/about$/,
+  /^\/about-founder$/,
   /^\/pricing$/,
   /^\/login$/,
   /^\/terms$/,

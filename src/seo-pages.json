@@ -10,9 +10,14 @@
     "path": "/how-it-works"
   },
   "/about": {
-    "title": "About ECHO SCRIBE — Founder & Campus Service",
-    "description": "Learn about ECHO SCRIBE, founded by SHREYASH UMEDKUMAR BORKAR to connect students needing handwritten manuals with student writers and campus delivery partners.",
+    "title": "About ECHO SCRIBE — Handwritten Manuals & Campus Service",
+    "description": "Learn about ECHO SCRIBE, the student-powered platform connecting students needing handwritten manuals with student writers and campus delivery partners.",
     "path": "/about"
+  },
+  "/about-founder": {
+    "title": "About ECHO SCRIBE & Founder — SHREYASH UMEDKUMAR BORKAR",
+    "description": "Founder profile and business identity for ECHO SCRIBE, led by Shreyash Umedkumar Borkar. Contact support@echoscribe.shop or visit https://www.echoscribe.shop.",
+    "path": "/about-founder"
   },
   "/pricing": {
     "title": "ECHO SCRIBE Pricing — Handwritten Manual Services",
