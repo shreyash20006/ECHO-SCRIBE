@@ -7,6 +7,7 @@ import App from './App';
 import './index.css';
 import './android-shell.css';
 import './student-console.css';
+import './web-premium.css';
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

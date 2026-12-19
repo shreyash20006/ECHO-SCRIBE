@@ -1,0 +1,176 @@
+/* Generated using AppDeploy UI skill */
+
+/* Web-only visual layer. Native Android shell and ECHO CONNECT stay untouched. */
+html:not(.native-android-shell) {
+  --radius-sm: 8px;
+  --radius-md: var(--echo-radius-control, 12px);
+  --radius-lg: var(--echo-radius-card, 16px);
+  --shadow-card: 0 8px 28px rgba(10, 10, 10, 0.08);
+}
+
+html:not(.native-android-shell) :is(.echo-admin-console, .echo-student-console, .echo-writer-console, .echo-runner-console) {
+  --shadow-hard: rgba(0, 0, 0, 0.16);
+  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.16);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.5;
+}
+
+html:not(.native-android-shell) :is(.echo-admin-console, .echo-student-console, .echo-writer-console, .echo-runner-console) :is(.dashboard-list, .form-card, .wizard-card, .confirmation-card-page, .modal-card, .order-card, .dash-card, .workflow-card, .payment-summary-card, .earnings-card, .task-card, .profile-card, .profile-section, .empty-state-card, .metric, .admin-stat-card) {
+  border: 1px solid var(--echo-border, var(--border)) !important;
+  border-radius: var(--echo-radius-card, 16px) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12) !important;
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+html:not(.native-android-shell) :is(.echo-admin-console, .echo-student-console, .echo-writer-console, .echo-runner-console) :is(.order-card, .dash-card, .workflow-card, .payment-summary-card, .earnings-card, .task-card, .profile-card):hover {
+  border-color: color-mix(in srgb, var(--echo-accent, #b6f20d) 38%, var(--echo-border, #343834)) !important;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.18) !important;
+}
+
+html:not(.native-android-shell) :is(.echo-admin-console, .echo-student-console, .echo-writer-console, .echo-runner-console) :is(.button, .button-small, .subtle-button, .notification-trigger, .account-trigger) {
+  min-height: 42px;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+
+html:not(.native-android-shell) :is(.echo-admin-console, .echo-student-console, .echo-writer-console, .echo-runner-console) :is(.button, .button-small):hover:not(:disabled) {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+}
+
+html:not(.native-android-shell) :is(.echo-admin-console, .echo-student-console, .echo-writer-console, .echo-runner-console) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  min-height: 44px;
+  border-radius: var(--echo-radius-control, 12px) !important;
+  border-color: var(--echo-border, var(--border)) !important;
+  background: var(--surface-field, var(--echo-surface, #171817)) !important;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+html:not(.native-android-shell) :is(.echo-admin-console, .echo-student-console, .echo-writer-console, .echo-runner-console) textarea {
+  min-height: 112px;
+}
+
+html:not(.native-android-shell) :is(.echo-admin-console, .echo-student-console, .echo-writer-console, .echo-runner-console) :is(input, select, textarea):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--echo-accent, #b6f20d) 55%, transparent);
+  outline-offset: 2px;
+  border-color: var(--echo-accent, #b6f20d) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--echo-accent, #b6f20d) 12%, transparent) !important;
+}
+
+html:not(.native-android-shell) :is(.echo-admin-console, .echo-student-console, .echo-writer-console, .echo-runner-console) :is(button, a, [role="button"], input, select, textarea):focus-visible {
+  outline: 2px solid var(--echo-accent, #b6f20d);
+  outline-offset: 3px;
+}
+
+html:not(.native-android-shell) :is(.echo-admin-console, .echo-student-console, .echo-writer-console, .echo-runner-console) :is(.pill, .status-tag) {
+  min-height: 26px;
+  border-radius: 999px !important;
+  padding: 5px 10px;
+  font-size: 11px;
+  letter-spacing: 0.01em;
+}
+
+html:not(.native-android-shell) :is(.echo-admin-console, .echo-student-console, .echo-writer-console, .echo-runner-console) .dashboard-list {
+  padding: clamp(18px, 2.2vw, 26px);
+}
+
+html:not(.native-android-shell) :is(.echo-admin-console, .echo-student-console, .echo-writer-console, .echo-runner-console) .list-heading {
+  margin-bottom: 18px;
+}
+
+html:not(.native-android-shell) :is(.echo-admin-console, .echo-student-console, .echo-writer-console, .echo-runner-console) .list-heading h2 {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: clamp(18px, 1.8vw, 22px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  text-transform: none;
+}
+
+html:not(.native-android-shell) :is(.echo-admin-console, .echo-student-console, .echo-writer-console, .echo-runner-console) table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--echo-text, var(--text));
+}
+
+html:not(.native-android-shell) :is(.echo-admin-console, .echo-student-console, .echo-writer-console, .echo-runner-console) :is(th, td) {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--echo-border, var(--border));
+  text-align: left;
+  vertical-align: middle;
+}
+
+html:not(.native-android-shell) :is(.echo-admin-console, .echo-student-console, .echo-writer-console, .echo-runner-console) th {
+  color: var(--echo-muted, var(--muted));
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+/* Public web pages: smooth out legacy sharp edges without affecting ECHO CONNECT. */
+html:not(.native-android-shell) :is(.topbar, .footer, .auth-layout, .apply-layout, .wizard-wrap, .dashboard-wrap, .page-frame, .section-wrap):not(.echo-connect *) {
+  --public-card-radius: 16px;
+}
+
+html:not(.native-android-shell) .topbar {
+  min-height: 72px;
+  height: auto;
+  border-bottom-color: var(--line);
+  box-shadow: 0 4px 18px rgba(10, 10, 10, 0.035);
+}
+
+html:not(.native-android-shell) .topbar .button,
+html:not(.native-android-shell) .topbar .login-link {
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+html:not(.native-android-shell) :is(.form-card, .auth-card, .wizard-card, .pricing-note, .category-card, .metric, .empty-state, .cta-strip, .download-hero-card, .android-web-card):not(.echo-connect *) {
+  border-radius: var(--public-card-radius, 16px);
+  border-width: 1px;
+  box-shadow: var(--shadow-card, 0 8px 28px rgba(10, 10, 10, 0.08));
+}
+
+html:not(.native-android-shell) :is(.button, .button-small, .subtle-button, .login-link):not(.echo-connect *) {
+  border-radius: 12px;
+  box-shadow: none;
+  transition: transform 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+html:not(.native-android-shell) :is(.button, .button-small):hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: none;
+}
+
+html:not(.native-android-shell) :is(.field input, .field select, .field textarea, .auth-card input, .auth-card select, .auth-card textarea):not(.echo-connect *) {
+  border-radius: 10px;
+  border-color: var(--input-border);
+}
+
+html:not(.native-android-shell) :is(button, a, [role="button"], input, select, textarea):focus-visible {
+  outline: 2px solid var(--accent-text, var(--lime));
+  outline-offset: 3px;
+}
+
+@media (max-width: 720px) {
+  html:not(.native-android-shell) :is(.echo-admin-console, .echo-student-console, .echo-writer-console, .echo-runner-console) :is(.dashboard-list, .form-card, .wizard-card, .confirmation-card-page, .modal-card) {
+    border-radius: 14px !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12) !important;
+  }
+
+  html:not(.native-android-shell) :is(.echo-admin-console, .echo-student-console, .echo-writer-console, .echo-runner-console) :is(th, td) {
+    padding: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not(.native-android-shell) :is(.echo-admin-console, .echo-student-console, .echo-writer-console, .echo-runner-console) *,
+  html:not(.native-android-shell) :is(.topbar, .button, .button-small, .subtle-button) {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -172,14 +172,14 @@
 .echo-runner-console input:not(.echo-console-search):not([type="checkbox"]):not([type="radio"]),
 .echo-runner-console select,
 .echo-runner-console textarea {
-  border-radius: 12px;
-  background: var(--run-surface-low);
+  border-radius: var(--echo-radius-control, 12px);
+  background: var(--surface-field, #171817);
   color: var(--run-on-surface);
   border: 1px solid var(--run-outline);
   font-family: inherit;
-  font-size: 13px;
-  padding: 9px 12px;
-  min-height: 42px;
+  font-size: 16px;
+  padding: 12px 14px;
+  min-height: 48px;
   box-shadow: none;
 }
 

@@ -77,3 +77,6 @@ verify_jwt = false
 
 [functions.dispatch-push-notifications]
 verify_jwt = false
+
+[functions.echo-connect]
+verify_jwt = false

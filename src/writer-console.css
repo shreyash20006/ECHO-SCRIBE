@@ -170,14 +170,14 @@
 .echo-writer-console input:not(.echo-console-search):not([type="checkbox"]):not([type="radio"]),
 .echo-writer-console select,
 .echo-writer-console textarea {
-  border-radius: 12px;
-  background: var(--wrt-surface-low);
+  border-radius: var(--echo-radius-control, 12px);
+  background: var(--surface-field, #171817);
   color: var(--wrt-on-surface);
   border: 1px solid var(--wrt-outline);
   font-family: inherit;
-  font-size: 13px;
-  padding: 9px 12px;
-  min-height: 42px;
+  font-size: 16px;
+  padding: 12px 14px;
+  min-height: 48px;
   box-shadow: none;
 }
 

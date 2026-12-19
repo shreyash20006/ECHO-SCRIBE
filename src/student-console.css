@@ -239,11 +239,11 @@
 .echo-student-console .field select,
 .echo-student-console .field textarea {
   border-radius: var(--echo-radius-control, 12px);
-  background: var(--echo-bg, #0a0a0a);
+  background: var(--surface-field, #171817);
   border: 1px solid var(--echo-border, #343834);
   color: var(--echo-text, #f5f5f0);
-  font-size: 14px;
-  min-height: 44px;
+  font-size: 16px;
+  min-height: 48px;
   height: auto;
   padding: 10px 14px;
 }

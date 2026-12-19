@@ -610,7 +610,7 @@ function ApplicationForm({ kind }: { kind: AppKind }) {
         </div>
       </div>
 
-      <form className="form-card" onSubmit={submit}>
+      <form className="form-card profile-application-form" onSubmit={submit}>
         <div className="form-heading">
           <div>
             <span>APPLICATION FORM / 01</span>
@@ -3475,7 +3475,7 @@ export function ProfileWorkspace() {
           </div>
 
           {/* Group 1: Personal Identity */}
-          <section className="profile-section p-4 rounded-[14px] bg-[#0A0A0A] border border-[#292D28]">
+          <section className="profile-section p-4 rounded-[14px]">
             <div className="eyebrow">01 / PERSONAL DETAILS</div>
             <div className="form-grid mt-2">
               <label className="field">
@@ -3495,7 +3495,7 @@ export function ProfileWorkspace() {
 
           {/* Group 2: Academic Profile */}
           {hasStudent && (
-            <section className="profile-section p-4 rounded-[14px] bg-[#0A0A0A] border border-[#292D28]">
+            <section className="profile-section p-4 rounded-[14px]">
               <div className="eyebrow">02 / ACADEMIC PROFILE &amp; PICKUP</div>
               <div className="form-grid mt-2">
                 {field('Date of birth (optional)', 'date_of_birth', 'date')}
@@ -3532,7 +3532,7 @@ export function ProfileWorkspace() {
           )}
 
           {hasWriter && (
-            <section className="profile-section p-4 rounded-[14px] bg-[#0A0A0A] border border-[#292D28]">
+            <section className="profile-section p-4 rounded-[14px]">
               <div className="eyebrow">MARKETPLACE / WRITER WORK PROFILE</div>
               <div className="profile-readonly-grid">
                 <ProfileValue label="Application / approval" value={writerApplication?.status || 'Approved role'} />
@@ -3563,7 +3563,7 @@ export function ProfileWorkspace() {
           )}
 
           {hasRunner && (
-            <section className="profile-section p-4 rounded-[14px] bg-[#0A0A0A] border border-[#292D28]">
+            <section className="profile-section p-4 rounded-[14px]">
               <div className="eyebrow">MARKETPLACE / RUNNER DELIVERY PROFILE</div>
               <div className="profile-readonly-grid">
                 <ProfileValue label="Approval status" value={runnerApplication?.status || 'Approved role'} />
@@ -3592,7 +3592,7 @@ export function ProfileWorkspace() {
           )}
 
           {isAdmin && (
-            <section className="profile-section p-4 rounded-[14px] bg-[#0A0A0A] border border-[#292D28]">
+            <section className="profile-section p-4 rounded-[14px]">
               <div className="eyebrow">ADMIN / ACCOUNT SECURITY</div>
               <div className="profile-readonly-grid">
                 <ProfileValue label="Official email" value={user?.email} />

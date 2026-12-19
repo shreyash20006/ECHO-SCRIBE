@@ -826,3 +826,38 @@ code,
 .route-loading-copy i{display:block;height:8px;border-radius:999px;background:var(--surface-alt)}
 .route-loading-copy i:nth-child(2){width:72%}.route-loading-copy i:nth-child(3){width:48%}
 @media(prefers-reduced-motion:reduce){.site-route-stage,.homepage-intro,.homepage-intro .hero-art,.auth-welcome-toast,.echo-splash-screen,.echo-splash-mark,.echo-splash-progress>span{animation:none!important;transform:none!important;opacity:1!important}}
+
+/* Shared account and profile field treatment. Keep the control surface distinct
+   from its parent card while preserving the active theme's palette. */
+.field :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),select,textarea),
+.auth-card input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]){
+  box-sizing:border-box;
+  min-width:0;
+  width:100%;
+  min-height:48px;
+  height:48px;
+  padding:12px 14px;
+  border:1px solid var(--input-border);
+  border-radius:var(--radius-md);
+  background:var(--surface-field);
+  color:var(--text);
+  font:inherit;
+  font-size:16px;
+  line-height:1.4;
+  color-scheme:inherit;
+}
+.field textarea{height:auto;min-height:96px;resize:vertical}
+.field input[type="file"]{box-sizing:border-box;width:100%;min-height:48px;height:auto;padding:10px 12px;border:1px solid var(--input-border);border-radius:var(--radius-md);background:var(--surface-field);color:var(--text);font:inherit;font-size:14px}
+.field input[type="checkbox"],.field input[type="radio"]{accent-color:var(--lime)}
+.field :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),select,textarea):focus-visible,
+.auth-card input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):focus-visible{outline:2px solid var(--lime);outline-offset:2px;border-color:var(--lime)}
+.field :is(input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="true"],input:user-invalid,select:user-invalid,textarea:user-invalid){border-color:var(--danger-border)}
+.field :is(input:disabled,select:disabled,textarea:disabled,input[readonly],textarea[readonly]){background:var(--surface);color:var(--muted);opacity:.8}
+.field .read-only{box-sizing:border-box;display:flex;align-items:center;min-height:48px;height:auto;padding:12px 14px;border:1px solid var(--input-border);border-radius:var(--radius-md);background:var(--surface-field);color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.field input:-webkit-autofill,.field input:-webkit-autofill:hover,.field input:-webkit-autofill:focus,
+.auth-card input:-webkit-autofill,.auth-card input:-webkit-autofill:hover,.auth-card input:-webkit-autofill:focus{
+  -webkit-text-fill-color:var(--text);
+  caret-color:var(--text);
+  -webkit-box-shadow:0 0 0 1000px var(--surface-field) inset;
+  box-shadow:0 0 0 1000px var(--surface-field) inset;
+}
