@@ -9,6 +9,7 @@ const expectedPaths = [
   '/how-it-works',
   '/about',
   '/pricing',
+  '/mentorship',
   '/join/writer',
   '/join/delivery-partner',
   '/terms',
@@ -55,6 +56,17 @@ assert.equal(schema.name, 'ECHO SCRIBE');
 assert.equal(schema.url, 'https://echoscribe.shop/');
 assert.equal(schema.logo, 'https://echoscribe.shop/brand/echo-scribe-logo.png');
 assert.equal(schema.founder?.name, 'SHREYASH UMEDKUMAR BORKAR');
+
+for (const [schemaId, expectedType] of [
+  ['website-schema', 'WebSite'],
+  ['service-schema', 'Service'],
+  ['faq-schema', 'FAQPage'],
+]) {
+  const raw = html.match(new RegExp(`<script type="application\\/ld\\+json" id="${schemaId}">([\\s\\S]*?)<\\/script>`))?.[1];
+  assert.ok(raw, `${schemaId} JSON-LD is missing`);
+  const parsed = JSON.parse(raw.trim());
+  assert.equal(parsed['@type'], expectedType);
+}
 assert.equal((html.match(/rel="canonical"/g) ?? []).length, 1, 'Expected one default canonical link');
 assert.match(html, /og:image:width" content="1200"/);
 assert.match(html, /og:image:height" content="630"/);
@@ -106,6 +118,7 @@ for (const [path, page] of Object.entries(pageMetadata)) {
     assert.doesNotMatch(html, /<link rel="canonical"/);
   } else {
     assert.match(html, new RegExp(`<link rel="canonical" href="https:\\/\\/echoscribe\\.shop${page.path === '/' ? '\\/' : page.path.replaceAll('/', '\\/')}"`));
+    assert.match(html, /<h1[\s>]/);
   }
 }
 console.log(`SEO checks passed: ${urls.length} canonical public URLs; robots, sitemap, structured data, Vercel routing, prerendered route metadata, and ${assets.length} image assets verified.`);
