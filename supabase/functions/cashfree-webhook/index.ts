@@ -7,6 +7,7 @@ import {
   serviceRest,
   serviceRpc,
 } from "../_shared/cashfree.ts";
+import { sendCashfreePaymentReceiptEmail } from "../_shared/transactionalEmail.ts";
 
 async function sha256Hex(bytes: Uint8Array) {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
@@ -106,7 +107,7 @@ Deno.serve(async (req: Request) => {
         paymentEntity.payment_group || Object.keys(paymentEntity.payment_method || {})[0] || "cashfree",
       ).slice(0, 64);
 
-      await serviceRpc("record_cashfree_capture", {
+      const capturedNow = await serviceRpc("record_cashfree_capture", {
         p_payment_id: internal.id,
         p_cashfree_order_id: cashfreeOrderId,
         p_cf_payment_id: cfPaymentId,
@@ -116,6 +117,15 @@ Deno.serve(async (req: Request) => {
         p_source: "webhook",
       });
       await markEvent(eventId, "processed");
+      if (capturedNow === true) {
+        await sendCashfreePaymentReceiptEmail({
+          paymentId: String(internal.id),
+          cfPaymentId,
+          cashfreeOrderId,
+          methodName,
+          source: "webhook",
+        }).catch(() => undefined);
+      }
       return json({ received: true }, 200, corsFor(req));
     }
 

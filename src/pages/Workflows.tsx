@@ -10,6 +10,7 @@ import '../admin-console.css';
 import '../runner-console.css';
 import '../writer-console.css';
 import { isNativeApp } from '../lib/nativeBridge';
+import { handoverStageToEmailEvent, triggerOrderLifecycleEmail, writerStatusToEmailEvent } from '../lib/orderEmails';
 import { RunnerConsoleShell, type RunnerConsoleTab } from '../components/RunnerConsoleShell';
 import { WriterConsoleShell, type WriterConsoleTab } from '../components/WriterConsoleShell';
 import { StudentConsoleShell } from '../components/StudentConsoleShell';
@@ -857,9 +858,15 @@ export function WriterWorkspace() {
 
   const accept = async (id: string) => {
     if (!supabase) return;
+    const matchedOffer = offers.find(o => o.offer_id === id);
     const { error } = await supabase.rpc('accept_order_offer', { p_offer_id: id });
     setMessage(error?.message || 'Offer accepted and assigned.');
-    if (!error) void load();
+    if (!error) {
+      if (matchedOffer?.order_id) {
+        void triggerOrderLifecycleEmail(supabase, matchedOffer.order_id, 'writer_assigned');
+      }
+      void load();
+    }
   };
 
   const submitQuote = async (orderId: string) => {
@@ -880,14 +887,20 @@ export function WriterWorkspace() {
     });
     setQuoteBusy(null);
     setMessage(error?.message || 'Your quote was sent to the student.');
-    if (!error) void load();
+    if (!error) {
+      void triggerOrderLifecycleEmail(supabase, orderId, 'quote_ready');
+      void load();
+    }
   };
 
   const update = async (id: string, status: string) => {
     if (!supabase) return;
     const { error } = await supabase.rpc('writer_update_order', { p_order_id: id, p_status: status });
     setMessage(error?.message || `Work marked ${status.replaceAll('_', ' ')}.`);
-    if (!error) void load();
+    if (!error) {
+      void triggerOrderLifecycleEmail(supabase, id, writerStatusToEmailEvent(status));
+      void load();
+    }
   };
 
   const codeAction = async (orderId: string, stage: string) => {
@@ -905,7 +918,10 @@ export function WriterWorkspace() {
       p_code: code[orderId + stage] || '',
     });
     setMessage(error?.message || (data ? 'Handover verified on the server.' : 'That code did not match. Check it and try again.'));
-    if (data) void load();
+    if (data) {
+      void triggerOrderLifecycleEmail(supabase, orderId, handoverStageToEmailEvent(stage));
+      void load();
+    }
   };
 
   const handleWriterSignOut = async () => {
@@ -1502,6 +1518,7 @@ export function RunnerWorkspace() {
       claimedAt: new Date().toISOString(),
     });
     setMessage('Task accepted and assigned to your account.');
+    void triggerOrderLifecycleEmail(supabase, String(data || job.order_id), 'runner_assigned');
     void load();
   };
 
@@ -1520,6 +1537,7 @@ export function RunnerWorkspace() {
     });
     setMessage(error?.message || (data ? 'Handover verified on the server.' : 'That code did not match. Check it and try again.'));
     if (data) {
+      void triggerOrderLifecycleEmail(supabase, task.order_id, handoverStageToEmailEvent(task.stage));
       if (task.stage === 'runner_to_customer') {
         setDeliveryCompletedReceipt({
           orderId: task.order_id,
@@ -2261,6 +2279,9 @@ export function HandoverVerifyPage() {
     const { data, error } = await supabase.rpc('verify_handover_code', { p_order_id: order, p_stage: stage, p_code: code });
     setDone(Boolean(data));
     setMessage(error?.message || (data ? 'Handover verified and recorded securely.' : 'The code is invalid or expired. Ask the sender for a new handover code.'));
+    if (data) {
+      void triggerOrderLifecycleEmail(supabase, order, handoverStageToEmailEvent(stage));
+    }
   };
 
   return (
@@ -2422,7 +2443,10 @@ export function AdminWorkspace() {
     if (!supabase) return;
     const { error } = await supabase.rpc('admin_quote_order', { p_order_id: id, p_quote: Number(quotes[id]) });
     setMessage(error?.message || 'Quote saved. The customer can review and confirm it before work begins.');
-    if (!error) void load();
+    if (!error) {
+      void triggerOrderLifecycleEmail(supabase, id, 'quote_ready');
+      void load();
+    }
   };
 
   const offer = async (id: string) => {
@@ -2440,7 +2464,10 @@ export function AdminWorkspace() {
     if (!supabase) return;
     const { error } = await supabase.rpc('admin_assign_runner', { p_order_id: id, p_runner_id: runnerIds[id], p_stage: stage });
     setMessage(error?.message || `${stageLabels[stage]} task assigned.`);
-    if (!error) void load();
+    if (!error) {
+      void triggerOrderLifecycleEmail(supabase, id, 'runner_assigned');
+      void load();
+    }
   };
 
   const markDisputed = async (id: string) => {
@@ -3949,7 +3976,10 @@ export function CustomerOrders() {
     if (!supabase) return;
     const { error } = await supabase.rpc('confirm_order_quote', { p_order_id: id });
     setMessage(error?.message || 'Quote confirmed. You can now choose an available payment option.');
-    if (!error) void load();
+    if (!error) {
+      void triggerOrderLifecycleEmail(supabase, id, 'quote_confirmed');
+      void load();
+    }
   };
 
   const selectWriter = async (orderId: string, quote: any) => {
@@ -3969,6 +3999,7 @@ export function CustomerOrders() {
     });
     setMessage('Writer selected and confirmed. Complete payment below to dispatch a Runner.');
     setWriterQuotes(q => ({ ...q, [orderId]: (q[orderId] || []).filter(item => item.quote_id === quote.quote_id) }));
+    void triggerOrderLifecycleEmail(supabase, orderId, 'writer_assigned');
     void load();
   };
 
@@ -3978,7 +4009,10 @@ export function CustomerOrders() {
     if (!reason || !reason.trim()) return;
     const { error } = await supabase.rpc('customer_request_cancellation', { p_order_id: orderId, p_reason: reason.trim() });
     setMessage(error?.message || 'Cancellation request submitted for Admin review.');
-    if (!error) void load();
+    if (!error) {
+      void triggerOrderLifecycleEmail(supabase, orderId, 'cancellation_requested');
+      void load();
+    }
   };
 
   const money = formatMoneyInr;

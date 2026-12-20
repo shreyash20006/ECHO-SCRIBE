@@ -80,7 +80,7 @@ test('brevo-admin-mailer Edge Function enforces Admin auth, origin allowlist, an
   const shared = read('supabase/functions/_shared/notifications.ts');
 
   assert.match(fn, /requireUser\(req\)/);
-  assert.match(fn, /user_roles\?user_id=eq\./);
+  assert.match(fn, /finance_actor_is_admin/);
   assert.match(fn, /Administrator access required\./);
   assert.match(fn, /ALLOWED_ORIGINS/);
   assert.match(fn, /BREVO_API_KEY/);

@@ -339,14 +339,14 @@ export default function ScrollStory({
 
   const handleAnchor = (href: string) => {
     if (href === '#how-it-works') {
-      scrollToSceneProgress(stepsRef.current, 0.78);
+      scrollToSceneProgress(stepsRef.current, 0.58);
     }
   };
 
   useEffect(() => {
     if (typeof window === 'undefined' || window.location.hash !== '#how-it-works') return;
     const timer = window.setTimeout(() => {
-      scrollToSceneProgress(stepsRef.current, 0.78);
+      scrollToSceneProgress(stepsRef.current, 0.58);
     }, 80);
     return () => window.clearTimeout(timer);
   }, [reducedMotion]);
@@ -610,9 +610,9 @@ export default function ScrollStory({
     `es-stage${lime ? ' es-lime' : ''}${reducedMotion ? ' es-static' : ''}`;
 
   const stepsItems: Array<[string, string, string, Range]> = [
-    ['01', 'Tell us what you need', 'Choose your course, manual type, timeline and pickup details.', [0.05, 0.25]],
-    ['02', 'Review your estimate', 'Share reference material and see an estimate before you submit.', [0.3, 0.5]],
-    ['03', 'Confirm the final quote', 'We confirm scope and pricing with you before any work starts.', [0.55, 0.75]],
+    ['01', 'Tell us what you need', 'Choose your course, manual type, timeline and pickup details.', [0.02, 0.2]],
+    ['02', 'Review your estimate', 'Share reference material and see an estimate before you submit.', [0.14, 0.32]],
+    ['03', 'Confirm the final quote', 'We confirm scope and pricing with you before any work starts.', [0.26, 0.45]],
   ];
 
   return (
@@ -626,9 +626,9 @@ export default function ScrollStory({
         )}
 
         {/* 1. HERO */}
-        <section className="es-scene" style={{ '--es-h': reducedMotion ? 'auto' : '300vh' } as CSSProperties}>
+        <section className="es-scene" style={{ '--es-h': reducedMotion ? 'auto' : '155vh' } as CSSProperties}>
           <div className={`${stageClass()}${reducedMotion ? '' : ' es-hero-stage'}`}>
-            <R x={[0.68, 0.86]} xs={0.25} ey={-40} className="es-hero-grid">
+            <R x={[0.38, 0.78]} xs={0.25} ey={-40} className="es-hero-grid">
               <div>
                 <p className="es-eyebrow">● CAMPUS SERVICE, REIMAGINED</p>
                 <h1 className="es-D es-h1">
@@ -680,12 +680,12 @@ export default function ScrollStory({
                 <div className="es-hc-tag es-hc-tag-bot">STUDENT POWERED · VERIFIED HANDOVERS</div>
               </div>
             </R>
-            {!reducedMotion && <Wipe r={[0.84, 1]} color="#B8F20F" />}
+            {!reducedMotion && <Wipe r={[0.68, 1]} color="#B8F20F" />}
           </div>
         </section>
 
         {/* 2. LIME FLIP */}
-        <section className="es-scene" style={{ '--es-h': reducedMotion ? 'auto' : '200vh' } as CSSProperties}>
+        <section className="es-scene" style={{ '--es-h': reducedMotion ? 'auto' : '140vh' } as CSSProperties}>
           <div className={stageClass(true)}>
             <div className="es-mq es-mq-top es-D" aria-hidden="true">
               {ROW1.map((t, idx) => <span key={`${t}-${idx}`}>{t} ✳</span>)}
@@ -694,16 +694,16 @@ export default function ScrollStory({
               <div>
                 <p className="es-eyebrow">THE ECHO WAY / 01</p>
                 <h2 className="es-D es-h2">
-                  <R as="span" r={[-0.2, 0.12]} dx="-40vw" className="es-ln">More time for</R>
-                  <R as="span" r={[0.04, 0.28]} dx="40vw" className="es-ln">
+                  <R as="span" r={[-0.15, 0.08]} dx="-40vw" className="es-ln">More time for</R>
+                  <R as="span" r={[0.02, 0.22]} dx="40vw" className="es-ln">
                     <span className="es-hl">What matters.</span>
                   </R>
                 </h2>
-                <R as="p" r={[0.08, 0.28]} dy={20} className="es-p2">
+                <R as="p" r={[0.05, 0.24]} dy={20} className="es-p2">
                   Good support should feel straightforward. Pick the service you need, see what happens next, and keep every step in one place.
                 </R>
               </div>
-              <R r={[0.12, 0.34]} dy={24} className="es-lime-specs" aria-hidden="true">
+              <R r={[0.08, 0.28]} dy={24} className="es-lime-specs" aria-hidden="true">
                 <div className="es-lime-spec">
                   <div>
                     <strong>Handwritten to spec</strong>
@@ -730,34 +730,34 @@ export default function ScrollStory({
             <div className="es-mq es-mq-bot es-D" aria-hidden="true">
               {ROW2.map((t, idx) => <span key={`${t}-${idx}`}>{t} ✳</span>)}
             </div>
-            {!reducedMotion && <Wipe r={[0.86, 1]} color="#0a0a0a" />}
+            {!reducedMotion && <Wipe r={[0.76, 1]} color="#0a0a0a" />}
           </div>
         </section>
 
         {/* 3. SERVICES */}
-        <section className="es-scene" style={{ '--es-h': reducedMotion ? 'auto' : '260vh' } as CSSProperties}>
+        <section className="es-scene" style={{ '--es-h': reducedMotion ? 'auto' : '155vh' } as CSSProperties}>
           <div className={stageClass()}>
-            <R x={[0.86, 1]} ey={-60}>
-              <R as="p" r={[-0.2, 0.05]} className="es-eyebrow">WHAT WE DO</R>
-              <R r={[-0.2, 0.08]} dy={50}>
+            <R x={[0.84, 1]} ey={-60}>
+              <R as="p" r={[-0.15, 0.04]} className="es-eyebrow">WHAT WE DO</R>
+              <R r={[-0.15, 0.06]} dy={50}>
                 <h2 className="es-D" style={{ fontSize: 'clamp(40px,8vw,100px)' }}>
                   Three ways we <span className="es-lm">help</span>
                 </h2>
               </R>
               <div className="es-cards">
-                <R r={[0, 0.3]} dx="-40vw" rot={-12} s={0.3} className="es-card">
+                <R r={[0, 0.22]} dx="-40vw" rot={-12} s={0.3} className="es-card">
                   <small>01 — SERVICES</small>
                   <div className="es-ic" aria-hidden="true">▤</div>
                   <h3 className="es-D">Handwritten manuals</h3>
                   <p>Clear, careful writing that keeps your coursework moving.</p>
                 </R>
-                <R r={[0.14, 0.44]} dy="40vh" rot={7} s={0.3} className="es-card">
+                <R r={[0.08, 0.3]} dy="40vh" rot={7} s={0.3} className="es-card">
                   <small>02 — SERVICES</small>
                   <div className="es-ic" aria-hidden="true">⇄</div>
                   <h3 className="es-D">Campus handovers</h3>
                   <p>A coordinated pickup and return, with each handover tracked.</p>
                 </R>
-                <R r={[0.28, 0.58]} dx="40vw" rot={12} s={0.3} className="es-card">
+                <R r={[0.16, 0.38]} dx="40vw" rot={12} s={0.3} className="es-card">
                   <small>03 — SERVICES</small>
                   <div className="es-ic" aria-hidden="true">☺</div>
                   <h3 className="es-D">Student writers</h3>
@@ -773,16 +773,16 @@ export default function ScrollStory({
           id="how-it-works"
           ref={stepsRef}
           className="es-scene"
-          style={{ '--es-h': reducedMotion ? 'auto' : '260vh' } as CSSProperties}
+          style={{ '--es-h': reducedMotion ? 'auto' : '160vh' } as CSSProperties}
         >
           <div className={stageClass()}>
-            <R x={[0.88, 1]} ey={-60} className="es-steps">
+            <R x={[0.86, 1]} ey={-60} className="es-steps">
               <div>
-                <R as="p" r={[-0.2, 0.05]} className="es-eyebrow">NO GUESSWORK / JUST NEXT STEPS</R>
+                <R as="p" r={[-0.15, 0.04]} className="es-eyebrow">NO GUESSWORK / JUST NEXT STEPS</R>
                 <h2 className="es-D es-h2">
-                  <R as="span" r={[-0.2, 0.1]} dy={60} className="es-ln">From request</R>
-                  <R as="span" r={[-0.05, 0.2]} dy={60} className="es-ln">
-                    to <span className="es-done" data-es-done="0.45,0.72">Done.</span>
+                  <R as="span" r={[-0.15, 0.08]} dy={60} className="es-ln">From request</R>
+                  <R as="span" r={[-0.04, 0.16]} dy={60} className="es-ln">
+                    to <span className="es-done" data-es-done="0.28,0.52">Done.</span>
                   </R>
                 </h2>
               </div>
@@ -806,10 +806,10 @@ export default function ScrollStory({
           id="echo-relay"
           ref={relaySceneRef}
           className="es-scene"
-          style={{ '--es-h': reducedMotion ? 'auto' : '280vh' } as CSSProperties}
+          style={{ '--es-h': reducedMotion ? 'auto' : '170vh' } as CSSProperties}
         >
           <div className={stageClass()}>
-            <R x={[0.92, 1]} ey={-50}>
+            <R x={[0.9, 1]} ey={-50}>
               <div className="es-relay-head">
                 <p className="es-eyebrow es-lm" style={{ marginBottom: 6 }}>LIVE CAMPUS RELAY · 02</p>
                 <h3 className="es-D">
@@ -825,39 +825,39 @@ export default function ScrollStory({
         </section>
 
         {/* 6. WHY */}
-        <section className="es-scene" style={{ '--es-h': reducedMotion ? 'auto' : '220vh' } as CSSProperties}>
+        <section className="es-scene" style={{ '--es-h': reducedMotion ? 'auto' : '145vh' } as CSSProperties}>
           <div className={stageClass()}>
-            <R x={[0.88, 1]} ey={-60} className="es-why">
+            <R x={[0.86, 1]} ey={-60} className="es-why">
               <div>
                 <p className="es-eyebrow">WHY ECHO / 03</p>
                 <h2 className="es-D es-h2">
-                  <R as="span" r={[-0.2, 0.1]} dy={60} className="es-ln">Made for the</R>
-                  <R as="span" r={[-0.05, 0.2]} dy={60} className="es-ln">In-between.</R>
+                  <R as="span" r={[-0.15, 0.08]} dy={60} className="es-ln">Made for the</R>
+                  <R as="span" r={[-0.04, 0.16]} dy={60} className="es-ln">In-between.</R>
                 </h2>
-                <R as="p" r={[0.2, 0.34]} dy={30} className="es-sub">
+                <R as="p" r={[0.1, 0.24]} dy={30} className="es-sub">
                   The packed weeks, the practicals, the commute, the deadlines bunch up. ECHO is designed around the real rhythm of student life.
                 </R>
               </div>
-              <R r={[0.1, 0.4]} rot={5} s={0.25} dy={60} className="es-frame">
-                <R r={[0.22, 0.4]} s={0.4} className="es-D es-lm">Less chaos.</R>
-                <R r={[0.36, 0.54]} s={0.4} className="es-D">More momentum.</R>
-                <R as="small" r={[0.42, 0.62]}>ECHO SCRIBE / CAMPUS SERVICE</R>
+              <R r={[0.05, 0.28]} rot={5} s={0.25} dy={60} className="es-frame">
+                <R r={[0.16, 0.32]} s={0.4} className="es-D es-lm">Less chaos.</R>
+                <R r={[0.26, 0.42]} s={0.4} className="es-D">More momentum.</R>
+                <R as="small" r={[0.32, 0.48]}>ECHO SCRIBE / CAMPUS SERVICE</R>
               </R>
             </R>
           </div>
         </section>
 
         {/* 7. CTA */}
-        <section className="es-scene" style={{ '--es-h': reducedMotion ? 'auto' : '180vh' } as CSSProperties}>
+        <section className="es-scene" style={{ '--es-h': reducedMotion ? 'auto' : '130vh' } as CSSProperties}>
           <div className={stageClass()}>
-            <div className="es-panel" data-es-cta="-0.08,0.45">
+            <div className="es-panel" data-es-cta="-0.1,0.36">
               <p className="es-eyebrow" style={{ color: '#2b3a00' }}>YOUR SEMESTER, YOUR CALL</p>
-              <R r={[0.08, 0.44]} s={0.3} className="es-D">
+              <R r={[0.04, 0.32]} s={0.3} className="es-D">
                 Ready when
                 <br />
                 you are.
               </R>
-              <R r={[0.28, 0.54]} dy={22} className="es-btns">
+              <R r={[0.18, 0.42]} dy={22} className="es-btns">
                 <Btns main={['Get started ↗', 'start']} alt={['Become a writer →', 'writer']} />
               </R>
             </div>

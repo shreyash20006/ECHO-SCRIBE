@@ -8,6 +8,7 @@ import {
   serviceRest,
   serviceRpc,
 } from "../_shared/cashfree.ts";
+import { sendCashfreePaymentReceiptEmail } from "../_shared/transactionalEmail.ts";
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsFor(req) });
@@ -75,7 +76,7 @@ Deno.serve(async (req: Request) => {
     if (successPayment && successPayment.cf_payment_id) {
       const methodName =
         String(successPayment.payment_group || Object.keys(successPayment.payment_method || {})[0] || "cashfree").slice(0, 64);
-      await serviceRpc("record_cashfree_capture", {
+      const capturedNow = await serviceRpc("record_cashfree_capture", {
         p_payment_id: payment.id,
         p_cashfree_order_id: String(payment.cashfree_order_id),
         p_cf_payment_id: String(successPayment.cf_payment_id),
@@ -84,6 +85,15 @@ Deno.serve(async (req: Request) => {
         p_method: methodName,
         p_source: "checkout",
       });
+      if (capturedNow === true) {
+        await sendCashfreePaymentReceiptEmail({
+          paymentId: String(payment.id),
+          cfPaymentId: String(successPayment.cf_payment_id),
+          cashfreeOrderId: String(payment.cashfree_order_id),
+          methodName,
+          source: "checkout",
+        }).catch(() => undefined);
+      }
       return json(
         {
           status: "captured",

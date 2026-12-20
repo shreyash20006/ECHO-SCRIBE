@@ -1,5 +1,6 @@
 import {
   ALLOWED_ORIGINS,
+  ServiceHttpError,
   buildEchoBrandedEmailHtml,
   chunkArray,
   corsFor,
@@ -9,7 +10,9 @@ import {
   redactEmails,
   requireUser,
   sendBrevoEmail,
+  serviceKey,
   serviceRest,
+  serviceRpc,
 } from "../_shared/notifications.ts";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -38,44 +41,78 @@ async function brevoFetch(apiKey: string, path: string, init: RequestInit = {}) 
 }
 
 async function verifyAdminActor(userId: string) {
-  const rows = await serviceRest(`user_roles?user_id=eq.${encodeURIComponent(userId)}&role=eq.admin&select=role&limit=1`);
-  return Array.isArray(rows) && rows.length > 0;
+  const isAdmin = await serviceRpc("finance_actor_is_admin", { p_actor_id: userId });
+  return isAdmin === true;
+}
+
+async function listAuthUsers(): Promise<Array<{ id: string; email: string; fullName: string }>> {
+  const url = env("SUPABASE_URL");
+  const authAdminKey = env("SUPABASE_SERVICE_ROLE_KEY") || serviceKey();
+  if (!url || !authAdminKey) return [];
+
+  const out: Array<{ id: string; email: string; fullName: string }> = [];
+  for (let page = 1; page <= 5; page += 1) {
+    const resp = await fetch(`${url}/auth/v1/admin/users?page=${page}&per_page=1000`, {
+      headers: {
+        apikey: authAdminKey,
+        Authorization: `Bearer ${authAdminKey}`,
+      },
+    });
+    if (!resp.ok) break;
+    const payload = await resp.json().catch(() => null);
+    const users = Array.isArray(payload?.users) ? payload.users : [];
+    for (const u of users) {
+      const id = String(u?.id || "");
+      const email = String(u?.email || "").trim().toLowerCase();
+      const metaName = String(
+        u?.user_metadata?.full_name || u?.user_metadata?.name || u?.user_metadata?.display_name || "",
+      ).trim();
+      if (id && EMAIL_RE.test(email)) {
+        out.push({ id, email, fullName: metaName });
+      }
+    }
+    if (users.length < 1000) break;
+  }
+  return out;
 }
 
 async function resolveRegisteredUsers(audience: string) {
-  const [profilesRaw, rolesRaw] = await Promise.all([
-    serviceRest("profiles?select=user_id,full_name,email"),
-    serviceRest("user_roles?select=user_id,role"),
+  const [authUsers, profilesRaw, writersRaw, runnersRaw] = await Promise.all([
+    listAuthUsers(),
+    serviceRest("profiles?select=id,full_name").catch(() => []),
+    audience === "writers" || audience === "students"
+      ? serviceRest("writer_applications?status=eq.approved&select=user_id").catch(() => [])
+      : Promise.resolve([]),
+    audience === "runners" || audience === "students"
+      ? serviceRest("delivery_partner_applications?status=eq.approved&select=user_id").catch(() => [])
+      : Promise.resolve([]),
   ]);
-  const profiles = Array.isArray(profilesRaw) ? profilesRaw : [];
-  const roles = Array.isArray(rolesRaw) ? rolesRaw : [];
 
-  const roleMap = new Map<string, Set<string>>();
-  for (const row of roles) {
-    const uid = String(row?.user_id || "");
-    const role = String(row?.role || "").toLowerCase();
-    if (!uid || !role) continue;
-    if (!roleMap.has(uid)) roleMap.set(uid, new Set());
-    roleMap.get(uid)!.add(role);
+  const nameById = new Map<string, string>();
+  if (Array.isArray(profilesRaw)) {
+    for (const row of profilesRaw) {
+      const id = String(row?.id || "");
+      const name = String(row?.full_name || "").trim();
+      if (id && name) nameById.set(id, name);
+    }
   }
+
+  const writerIds = new Set(Array.isArray(writersRaw) ? writersRaw.map((r: any) => String(r?.user_id || "")) : []);
+  const runnerIds = new Set(Array.isArray(runnersRaw) ? runnersRaw.map((r: any) => String(r?.user_id || "")) : []);
 
   const seenEmails = new Set<string>();
   const targets: Array<{ userId: string; fullName: string; email: string }> = [];
-  for (const prof of profiles) {
-    const uid = String(prof?.user_id || "");
-    const email = String(prof?.email || "").trim().toLowerCase();
-    if (!uid || !EMAIL_RE.test(email) || seenEmails.has(email)) continue;
-    const userRoles = roleMap.get(uid) ?? new Set(["student"]);
+  for (const u of authUsers) {
+    if (seenEmails.has(u.email)) continue;
+    if (audience === "writers" && !writerIds.has(u.id)) continue;
+    if (audience === "runners" && !runnerIds.has(u.id)) continue;
+    if (audience === "students" && (writerIds.has(u.id) || runnerIds.has(u.id))) continue;
 
-    if (audience === "students" && !userRoles.has("student") && !userRoles.has("customer")) continue;
-    if (audience === "writers" && !userRoles.has("writer")) continue;
-    if (audience === "runners" && !userRoles.has("runner")) continue;
-
-    seenEmails.add(email);
+    seenEmails.add(u.email);
     targets.push({
-      userId: uid,
-      fullName: String(prof?.full_name || "").trim(),
-      email,
+      userId: u.id,
+      fullName: nameById.get(u.id) || u.fullName,
+      email: u.email,
     });
   }
   return targets;
@@ -361,6 +398,9 @@ Deno.serve(async (req: Request) => {
     const message = error instanceof Error ? error.message : "";
     if (message === "Authentication required") {
       return json({ error: "Session expired. Please log in again." }, 401, corsFor(req));
+    }
+    if (error instanceof ServiceHttpError) {
+      return json({ error: `Admin verification failed (${error.status}${error.pgCode ? `: ${error.pgCode}` : ""}).` }, 500, corsFor(req));
     }
     return json({ error: "Unable to process Brevo mailer request." }, 500, corsFor(req));
   }
