@@ -677,7 +677,7 @@ export function AdminSubAdminRoleManagementPanel({
     setError('');
     const { data, error: err } = await supabase
       .from('profiles')
-      .select('id, full_name, email, phone, role, created_at')
+      .select('*')
       .order('created_at', { ascending: false })
       .limit(500);
 
