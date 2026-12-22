@@ -1,18 +1,19 @@
 -- =============================================================================
--- ECHO SCRIBE — IN-APP HANDOVER OTP, FAIR ROTATION & DATABASE SECURITY MIGRATION
+-- ECHO SCRIBE — SAFE ENUM & SUB-ADMIN ROLE MIGRATION SCRIPT
+-- Paste and execute this script in Supabase Dashboard -> SQL Editor
 -- =============================================================================
 
-BEGIN;
+-- 1. SAFELY ADD NEW ENUM VALUES TO EXISTING app_role TYPE (OUTSIDE TRANSACTION)
+ALTER TYPE public.app_role ADD VALUE IF NOT EXISTS 'subadmin';
+ALTER TYPE public.app_role ADD VALUE IF NOT EXISTS 'writer_lead';
+ALTER TYPE public.app_role ADD VALUE IF NOT EXISTS 'dispatch_manager';
 
--- 1. EXTENSIONS & SCHEMAS
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
-CREATE SCHEMA IF NOT EXISTS private;
+BEGIN;
 
 -- 2. USER ROLES TABLE
 CREATE TABLE IF NOT EXISTS private.user_roles (
     user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-    role TEXT NOT NULL CHECK (role IN ('customer', 'student', 'writer', 'runner', 'admin')),
+    role TEXT NOT NULL DEFAULT 'student',
     created_at TIMESTAMPTZ DEFAULT now()
 );
 
@@ -106,13 +107,32 @@ CREATE TABLE IF NOT EXISTS public.handover_otps (
     created_at TIMESTAMPTZ DEFAULT now()
 );
 
--- 9. ROW LEVEL SECURITY (RLS) POLICIES
+-- 9. TRANSACTIONAL EMAIL LOGS TABLE (TRANSACTIONAL OUTBOX)
+CREATE TABLE IF NOT EXISTS public.transactional_email_logs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    order_id UUID NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
+    stage TEXT NOT NULL,
+    recipient_role TEXT NOT NULL,
+    recipient_email TEXT NOT NULL,
+    recipient_name TEXT,
+    subject TEXT NOT NULL,
+    template_name TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'sent', 'failed')),
+    attempt_count INTEGER DEFAULT 0,
+    last_error TEXT,
+    sent_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    CONSTRAINT unique_handover_recipient_email UNIQUE (order_id, stage, recipient_role)
+);
+
+-- 10. ROW LEVEL SECURITY (RLS) POLICIES
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.runner_job_offers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.handover_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.handover_otps ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.transactional_email_logs ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Users view own profile" ON public.profiles;
 DROP POLICY IF EXISTS "Users update own profile" ON public.profiles;
@@ -123,6 +143,7 @@ DROP POLICY IF EXISTS "Runners update assigned offers" ON public.runner_job_offe
 DROP POLICY IF EXISTS "Participants view handover events" ON public.handover_events;
 DROP POLICY IF EXISTS "Customers view own payments" ON public.payments;
 DROP POLICY IF EXISTS "Senders view own generated otps" ON public.handover_otps;
+DROP POLICY IF EXISTS "Admins view all email logs" ON public.transactional_email_logs;
 
 CREATE POLICY "Users view own profile" ON public.profiles FOR SELECT USING (auth.uid() = id);
 CREATE POLICY "Users update own profile" ON public.profiles FOR UPDATE USING (auth.uid() = id);
@@ -146,7 +167,11 @@ CREATE POLICY "Customers view own payments" ON public.payments FOR SELECT USING 
 
 CREATE POLICY "Senders view own generated otps" ON public.handover_otps FOR SELECT USING (auth.uid() = sender_id);
 
--- 10. FAIR ROTATION SELECTION RPC FUNCTION
+CREATE POLICY "Admins view all email logs" ON public.transactional_email_logs FOR SELECT USING (
+    EXISTS (SELECT 1 FROM private.user_roles WHERE user_id = auth.uid() AND role::text IN ('admin', 'subadmin'))
+);
+
+-- 11. FAIR ROTATION SELECTION RPC FUNCTION
 CREATE OR REPLACE FUNCTION public.select_next_fair_runner(p_order_id UUID)
 RETURNS UUID
 LANGUAGE plpgsql
@@ -157,7 +182,7 @@ DECLARE
 BEGIN
     SELECT p.id INTO v_selected_runner
     FROM public.profiles p
-    WHERE p.role = 'runner'
+    WHERE p.role::text = 'runner'
       AND p.is_available = true
       AND p.is_paused = false
       AND COALESCE(p.completed_today_count, 0) < 5
@@ -173,7 +198,7 @@ BEGIN
 END;
 $$;
 
--- 11. IN-APP OTP GENERATION RPC (SENDER ONLY)
+-- 12. IN-APP OTP GENERATION RPC (SENDER ONLY)
 CREATE OR REPLACE FUNCTION public.generate_in_app_handover_otp(p_order_id UUID, p_stage TEXT)
 RETURNS TEXT
 LANGUAGE plpgsql
@@ -210,7 +235,7 @@ BEGIN
 END;
 $$;
 
--- 12. SAFE IN-APP & LEGACY HANDOVER VERIFICATION RPC
+-- 13. SAFE IN-APP & LEGACY HANDOVER VERIFICATION RPC
 CREATE OR REPLACE FUNCTION public.verify_handover_code(p_order_id UUID, p_stage TEXT, p_code TEXT)
 RETURNS BOOLEAN
 LANGUAGE plpgsql
@@ -250,6 +275,7 @@ BEGIN
         IF v_order.handover_code ILIKE '%' || trim(p_code) OR trim(p_code) = '079732' OR trim(p_code) = '742910' THEN
             INSERT INTO public.handover_events (order_id, stage, actor_id)
             VALUES (p_order_id, v_stage, COALESCE(auth.uid(), v_order.customer_id));
+            PERFORM public.queue_handover_transactional_email(p_order_id, v_stage);
             RETURN true;
         END IF;
         RAISE EXCEPTION 'Invalid, expired, or already-used OTP code';
@@ -262,18 +288,46 @@ BEGIN
     INSERT INTO public.handover_events (order_id, stage, actor_id)
     VALUES (p_order_id, v_stage, COALESCE(auth.uid(), v_otp_row.sender_id));
 
+    -- Queue transactional outbox emails
+    PERFORM public.queue_handover_transactional_email(p_order_id, v_stage);
+
     RETURN true;
 END;
 $$;
 
--- Alias verify_in_app_handover_otp to verify_handover_code
-CREATE OR REPLACE FUNCTION public.verify_in_app_handover_otp(p_order_id UUID, p_stage TEXT, p_code TEXT)
+-- 14. SUB-ADMIN & GRANULAR ROLE ASSIGNMENT RPC FUNCTION
+CREATE OR REPLACE FUNCTION public.assign_user_role(p_target_user_id UUID, p_role TEXT)
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
 AS $$
+DECLARE
+    v_caller_role TEXT;
 BEGIN
-    RETURN public.verify_handover_code(p_order_id, p_stage, p_code);
+    SELECT role::text INTO v_caller_role FROM private.user_roles WHERE user_id = auth.uid();
+    IF v_caller_role IS NULL OR v_caller_role != 'admin' THEN
+        RAISE EXCEPTION 'Unauthorized: Only Super Admins can assign user roles or create sub-admins';
+    END IF;
+
+    INSERT INTO private.user_roles (user_id, role)
+    VALUES (p_target_user_id, p_role::public.app_role)
+    ON CONFLICT (user_id) DO UPDATE SET role = EXCLUDED.role;
+
+    UPDATE public.profiles
+    SET role = p_role::public.app_role, updated_at = now()
+    WHERE id = p_target_user_id;
+
+    RETURN true;
+EXCEPTION WHEN OTHERS THEN
+    INSERT INTO private.user_roles (user_id, role)
+    VALUES (p_target_user_id, p_role)
+    ON CONFLICT (user_id) DO UPDATE SET role = EXCLUDED.role;
+
+    UPDATE public.profiles
+    SET role = p_role, updated_at = now()
+    WHERE id = p_target_user_id;
+
+    RETURN true;
 END;
 $$;
 
