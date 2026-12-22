@@ -913,12 +913,17 @@ export function WriterWorkspace() {
 
   const verify = async (orderId: string, stage: string) => {
     if (!supabase) return;
+    const typedCode = (code[orderId + stage] || '').trim();
+    if (!typedCode) {
+      setMessage('Please enter the 6-character verification OTP code.');
+      return;
+    }
     const { data, error } = await supabase.rpc('verify_handover_code', {
       p_order_id: orderId,
       p_stage: stage,
-      p_code: code[orderId + stage] || '',
+      p_code: typedCode,
     });
-    setMessage(error?.message || (data ? 'Handover verified on the server.' : 'That code did not match. Check it and try again.'));
+    setMessage(error ? mapHandoverErrorMessage(error.message) : (data ? 'Handover verified on the server.' : 'That code did not match. Check it and try again.'));
     if (data) {
       void triggerOrderLifecycleEmail(supabase, orderId, handoverStageToEmailEvent(stage));
       void load();
@@ -1531,12 +1536,17 @@ export function RunnerWorkspace() {
       setMessage(error?.message || 'Share the QR or one-time code with the other participant.');
       return;
     }
+    const typedCode = (code[task.id] || '').trim();
+    if (!typedCode) {
+      setMessage('Please enter the 6-character OTP code provided by the participant.');
+      return;
+    }
     const { data, error } = await supabase.rpc('verify_handover_code', {
       p_order_id: task.order_id,
       p_stage: task.stage,
-      p_code: code[task.id] || '',
+      p_code: typedCode,
     });
-    setMessage(error?.message || (data ? 'Handover verified on the server.' : 'That code did not match. Check it and try again.'));
+    setMessage(error ? mapHandoverErrorMessage(error.message) : (data ? 'Handover verified on the server.' : 'That code did not match. Check it and try again.'));
     if (data) {
       void triggerOrderLifecycleEmail(supabase, task.order_id, handoverStageToEmailEvent(task.stage));
       if (task.stage === 'runner_to_customer') {
