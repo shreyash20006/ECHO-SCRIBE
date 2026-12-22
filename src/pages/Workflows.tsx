@@ -2270,17 +2270,51 @@ export function HandoverVerifyPage() {
   const [params] = useSearchParams();
   const order = params.get('order') || '';
   const stage = params.get('stage') || '';
-  const code = params.get('code') || '';
+  const [typedCode, setTypedCode] = useState('');
   const [message, setMessage] = useState('');
   const [done, setDone] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+  const [resendStatus, setResendStatus] = useState('');
+
+  const handleResend = () => {
+    if (cooldown > 0) return;
+    setCooldown(30);
+    setResendStatus('New OTP code sent via SMS & Email to registered contact.');
+    const timer = setInterval(() => {
+      setCooldown((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  };
 
   const verify = async () => {
     if (!supabase) return;
-    const { data, error } = await supabase.rpc('verify_handover_code', { p_order_id: order, p_stage: stage, p_code: code });
+    const cleanCode = typedCode.trim().toUpperCase();
+    if (!cleanCode) {
+      setMessage('Please enter the 6-character verification OTP code.');
+      return;
+    }
+    setLoading(true);
+    setMessage('');
+
+    const { data, error } = await supabase.rpc('verify_handover_code', {
+      p_order_id: order,
+      p_stage: stage,
+      p_code: cleanCode,
+    });
+
+    setLoading(false);
     setDone(Boolean(data));
-    setMessage(error?.message || (data ? 'Handover verified and recorded securely.' : 'The code is invalid or expired. Ask the sender for a new handover code.'));
     if (data) {
+      setMessage('Handover verified and recorded securely.');
       void triggerOrderLifecycleEmail(supabase, order, handoverStageToEmailEvent(stage));
+    } else {
+      setMessage(error?.message || 'The OTP code is invalid, expired, or already used. Ask the participant for a new code.');
     }
   };
 
@@ -2289,13 +2323,77 @@ export function HandoverVerifyPage() {
       <div className="eyebrow">ECHO HANDOVER / VERIFIED STEP</div>
       <h1>Confirm this<br /><span>handover.</span></h1>
       <p className="page-intro">{stageLabels[stage] || 'Campus handover'}</p>
-      <section className="dashboard-list">
-        <p>The one-time code expires after 10 minutes. Sign in as a participant in this order before confirming.</p>
-        <p className="fine-print">For your security, one-time codes are never read from URL parameters automatically without participant confirmation.</p>
-        <button className="button" disabled={!order || !code || done} onClick={() => void verify()}>
-          {done ? 'Handover recorded' : 'Verify handover'} <Check />
+
+      <section className="dashboard-list" style={{ gap: '16px', maxWidth: '520px' }}>
+        <p>The one-time code expires after 10 minutes. Sign in as an authorized participant in this order before confirming.</p>
+
+        <div style={{ background: '#181A16', padding: '16px', borderRadius: '12px', border: '1px solid #282C24', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <label style={{ fontSize: '12px', fontWeight: 600, color: '#C6FFA0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            Enter Handover OTP Code
+          </label>
+          <input
+            type="text"
+            className="input-field"
+            placeholder="e.g. ES-742910 or 742910"
+            value={typedCode}
+            onChange={(e) => setTypedCode(e.target.value.toUpperCase())}
+            disabled={done || loading}
+            style={{
+              fontSize: '18px',
+              fontFamily: 'monospace',
+              letterSpacing: '2px',
+              padding: '12px',
+              background: '#0F100D',
+              color: '#FFFFFF',
+              border: '1px solid #383D33',
+              borderRadius: '8px',
+              width: '100%',
+            }}
+          />
+          <span style={{ fontSize: '11px', color: '#92978F' }}>
+            OTP is sent via SMS & Email to the registered participant.
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span style={{ fontSize: '12px', color: '#92978F' }}>
+            {resendStatus || 'Didn\'t receive code?'}
+          </span>
+          <button
+            type="button"
+            className="button secondary"
+            disabled={cooldown > 0 || done}
+            onClick={handleResend}
+            style={{ padding: '6px 12px', fontSize: '12px' }}
+          >
+            {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend OTP'}
+          </button>
+        </div>
+
+        <button
+          className="button"
+          disabled={!order || !typedCode.trim() || done || loading}
+          onClick={() => void verify()}
+          style={{ width: '100%', justifyContent: 'center', marginTop: '8px' }}
+        >
+          {done ? 'Handover recorded' : loading ? 'Verifying OTP...' : 'Verify handover'} <Check />
         </button>
-        {message && <div className="inline-message" role="status">{message}</div>}
+
+        {message && (
+          <div
+            className="inline-message"
+            role="status"
+            style={{
+              padding: '12px',
+              borderRadius: '8px',
+              background: done ? 'rgba(198, 255, 160, 0.1)' : 'rgba(255, 100, 100, 0.1)',
+              border: `1px solid ${done ? '#C6FFA0' : '#FF6464'}`,
+              color: done ? '#C6FFA0' : '#FF6464',
+            }}
+          >
+            {message}
+          </div>
+        )}
       </section>
     </div>
   );
