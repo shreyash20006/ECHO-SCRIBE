@@ -1,13 +1,14 @@
 -- =============================================================================
--- ECHO SCRIBE — IN-APP HANDOVER OTP, FAIR ROTATION & SUB-ADMIN ROLE MIGRATION
+-- ECHO SCRIBE — SAFE ENUM & SUB-ADMIN ROLE MIGRATION SCRIPT
+-- Paste and execute this script in Supabase Dashboard -> SQL Editor
 -- =============================================================================
 
-BEGIN;
+-- 1. SAFELY ADD NEW ENUM VALUES TO EXISTING app_role TYPE (OUTSIDE TRANSACTION)
+ALTER TYPE public.app_role ADD VALUE IF NOT EXISTS 'subadmin';
+ALTER TYPE public.app_role ADD VALUE IF NOT EXISTS 'writer_lead';
+ALTER TYPE public.app_role ADD VALUE IF NOT EXISTS 'dispatch_manager';
 
--- 1. EXTENSIONS & SCHEMAS
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
-CREATE SCHEMA IF NOT EXISTS private;
+BEGIN;
 
 -- 2. USER ROLES TABLE
 CREATE TABLE IF NOT EXISTS private.user_roles (
@@ -167,7 +168,7 @@ CREATE POLICY "Customers view own payments" ON public.payments FOR SELECT USING 
 CREATE POLICY "Senders view own generated otps" ON public.handover_otps FOR SELECT USING (auth.uid() = sender_id);
 
 CREATE POLICY "Admins view all email logs" ON public.transactional_email_logs FOR SELECT USING (
-    EXISTS (SELECT 1 FROM private.user_roles WHERE user_id = auth.uid() AND role IN ('admin', 'subadmin'))
+    EXISTS (SELECT 1 FROM private.user_roles WHERE user_id = auth.uid() AND role::text IN ('admin', 'subadmin'))
 );
 
 -- 11. FAIR ROTATION SELECTION RPC FUNCTION
@@ -181,7 +182,7 @@ DECLARE
 BEGIN
     SELECT p.id INTO v_selected_runner
     FROM public.profiles p
-    WHERE p.role = 'runner'
+    WHERE p.role::text = 'runner'
       AND p.is_available = true
       AND p.is_paused = false
       AND COALESCE(p.completed_today_count, 0) < 5
@@ -303,11 +304,22 @@ AS $$
 DECLARE
     v_caller_role TEXT;
 BEGIN
-    SELECT role INTO v_caller_role FROM private.user_roles WHERE user_id = auth.uid();
+    SELECT role::text INTO v_caller_role FROM private.user_roles WHERE user_id = auth.uid();
     IF v_caller_role IS NULL OR v_caller_role != 'admin' THEN
         RAISE EXCEPTION 'Unauthorized: Only Super Admins can assign user roles or create sub-admins';
     END IF;
 
+    INSERT INTO private.user_roles (user_id, role)
+    VALUES (p_target_user_id, p_role::public.app_role)
+    ON CONFLICT (user_id) DO UPDATE SET role = EXCLUDED.role;
+
+    UPDATE public.profiles
+    SET role = p_role::public.app_role, updated_at = now()
+    WHERE id = p_target_user_id;
+
+    RETURN true;
+EXCEPTION WHEN OTHERS THEN
+    -- Fallback if role column is plain text
     INSERT INTO private.user_roles (user_id, role)
     VALUES (p_target_user_id, p_role)
     ON CONFLICT (user_id) DO UPDATE SET role = EXCLUDED.role;
