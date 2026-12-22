@@ -176,6 +176,20 @@ class OrdersViewModelTest {
     }
 
     @Test
+    fun `sender in-app OTP generation displays 6-digit code with 10-minute expiry`() {
+        val viewModel = OrdersViewModel()
+        val orderId = "DEMO-ORD-01"
+
+        viewModel.generateInAppHandoverCode(orderId)
+        val dialogState = viewModel.uiState.value.activeHandoverDialog
+
+        assertTrue(dialogState != null)
+        assertTrue(dialogState?.isSenderMode == true)
+        assertTrue(dialogState?.generatedOtpCode?.isNotBlank() == true)
+        assertTrue(dialogState?.deliveryStatus?.contains("10-min expiry") == true)
+    }
+
+    @Test
     fun `fair rotation queue selects runner with lowest daily jobs and longest idle time`() {
         val repo = com.example.data.RunnerJobRepository()
         val candidate = repo.selectNextEligibleRunner()

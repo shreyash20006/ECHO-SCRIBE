@@ -37,9 +37,11 @@ data class HandoverVerificationState(
     val transitionLabel: String,
     val recipientContact: String,
     val expectedCode: String,
+    val isSenderMode: Boolean = false,
+    val generatedOtpCode: String? = null,
     val otpInput: String = "",
     val isVerifying: Boolean = false,
-    val deliveryStatus: String = "OTP delivered via SMS & Email to registered contact",
+    val deliveryStatus: String = "OTP generated in-app (10-min expiry)",
     val errorMessage: String? = null,
     val cooldownSeconds: Int = 0,
     val resendCount: Int = 0,
@@ -343,6 +345,38 @@ class OrdersViewModel(
                     transitionLabel = transition,
                     recipientContact = contact,
                     expectedCode = rawCode,
+                    isSenderMode = false,
+                ),
+            )
+        }
+    }
+
+    fun generateInAppHandoverCode(orderId: String) {
+        val order = _uiState.value.orders.firstOrNull { it.id == orderId } ?: return
+        val currentIdx = order.currentStageIndex
+        if (currentIdx >= DeliveryStage.entries.lastIndex) return
+
+        val (transition, contact) = when (currentIdx) {
+            0 -> "Student \u2192 Runner Handover" to "Assigned Runner"
+            1 -> "Runner \u2192 Writer Handover" to "Assigned Writer"
+            3 -> "Writer \u2192 Runner Handover" to "Assigned Runner"
+            5 -> "Runner \u2192 Student Delivery Verification" to "Recipient Student"
+            else -> "Stage Progress Verification" to "Campus Dispatch Desk"
+        }
+
+        val rawCode = order.handoverCode.removePrefix("ES-").trim()
+
+        _uiState.update {
+            it.copy(
+                activeHandoverDialog = HandoverVerificationState(
+                    orderId = orderId,
+                    orderTitle = order.title,
+                    currentStageIndex = currentIdx,
+                    transitionLabel = transition,
+                    recipientContact = contact,
+                    expectedCode = rawCode,
+                    isSenderMode = true,
+                    generatedOtpCode = rawCode,
                 ),
             )
         }

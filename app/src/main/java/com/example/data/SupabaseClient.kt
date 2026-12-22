@@ -294,6 +294,91 @@ class SupabaseClient(
         }
     }
 
+    suspend fun generateInAppOtp(
+        session: SupabaseSession,
+        orderId: String,
+        stage: String,
+    ): Result<String> = withContext(Dispatchers.IO) {
+        if (!isConfigured) {
+            return@withContext Result.failure(IllegalStateException("Supabase is not configured."))
+        }
+        val url = buildUrl("rest/v1/rpc/generate_in_app_handover_otp") {}
+            ?: return@withContext Result.failure(IllegalArgumentException("Invalid Supabase URL."))
+
+        val payload = JSONObject().apply {
+            put("p_order_id", orderId)
+            put("p_stage", stage)
+        }.toString()
+
+        try {
+            val request = Request.Builder()
+                .url(url)
+                .post(payload.toRequestBody(JSON_MEDIA_TYPE))
+                .header("apikey", apiKey)
+                .header("Authorization", "Bearer ${session.accessToken}")
+                .header("Content-Type", "application/json")
+                .build()
+
+            httpClient.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    return@withContext Result.failure(
+                        IOException(extractErrorMessage(body, "Failed to generate handover OTP (${response.code})")),
+                    )
+                }
+                val generatedCode = body.trim().removeSurrounding("\"")
+                Result.success(generatedCode)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun verifyInAppOtp(
+        session: SupabaseSession,
+        orderId: String,
+        stage: String,
+        code: String,
+    ): Result<Boolean> = withContext(Dispatchers.IO) {
+        if (!isConfigured) {
+            return@withContext Result.failure(IllegalStateException("Supabase is not configured."))
+        }
+        val url = buildUrl("rest/v1/rpc/verify_in_app_handover_otp") {}
+            ?: return@withContext Result.failure(IllegalArgumentException("Invalid Supabase URL."))
+
+        val payload = JSONObject().apply {
+            put("p_order_id", orderId)
+            put("p_stage", stage)
+            put("p_code", code.trim())
+        }.toString()
+
+        try {
+            val request = Request.Builder()
+                .url(url)
+                .post(payload.toRequestBody(JSON_MEDIA_TYPE))
+                .header("apikey", apiKey)
+                .header("Authorization", "Bearer ${session.accessToken}")
+                .header("Content-Type", "application/json")
+                .build()
+
+            httpClient.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    return@withContext Result.failure(
+                        IOException(extractErrorMessage(body, "Invalid or expired OTP code (${response.code})")),
+                    )
+                }
+                Result.success(body.contains("true"))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     private fun fetchHandoverStages(
         session: SupabaseSession,
         orderIds: List<String>,
