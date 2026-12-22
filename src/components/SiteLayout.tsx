@@ -232,6 +232,11 @@ export function SiteLayout() {
   }, [nativeApp, pathname, search, navigationType]);
 
   useEffect(() => {
+    setOpen(false);
+    setAccountOpen(false);
+  }, [pathname, search]);
+
+  useEffect(() => {
     if (!open && !accountOpen) return;
     return registerBackOverlayHandler(() => {
       if (accountOpen) {
