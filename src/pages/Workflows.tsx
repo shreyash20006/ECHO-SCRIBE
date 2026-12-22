@@ -29,6 +29,7 @@ import {
   AdminAuditLogsPanel,
   AdminDisputesAndCancellationsPanel,
   AdminStudentsPanel,
+  AdminSubAdminRoleManagementPanel,
   AdminTasksOperationsPanel,
   AdminWriterApplicationsPanel,
 } from '../components/AdminOperationsSections';
@@ -2452,7 +2453,7 @@ export function AdminWorkspace() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [adminSection, setAdminSection] = useState<AdminConsoleSection>('dashboard');
-  const [userSubTab, setUserSubTab] = useState<'all' | 'students' | 'writers' | 'runners'>('all');
+  const [userSubTab, setUserSubTab] = useState<'all' | 'subadmin' | 'students' | 'writers' | 'runners'>('all');
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [analyticsData, setAnalyticsData] = useState<AdminAnalyticsData | null>(null);
@@ -3101,6 +3102,7 @@ export function AdminWorkspace() {
           <div className="finance-tabs">
             {([
               ['all', `All People (${approvedWriters.length + approvedRunners.length} workers)`],
+              ['subadmin', 'Sub-Admin & Roles'],
               ['runners', `Runners (${allRunners.length})`],
               ['writers', `Writers (${allWriters.length})`],
               ['students', 'Student Directory'],
@@ -3109,12 +3111,16 @@ export function AdminWorkspace() {
                 key={key}
                 type="button"
                 className={userSubTab === key ? 'active' : ''}
-                onClick={() => setUserSubTab(key)}
+                onClick={() => setUserSubTab(key as any)}
               >
                 {label}
               </button>
             ))}
           </div>
+
+          {(userSubTab === 'all' || userSubTab === 'subadmin') && (
+            <AdminSubAdminRoleManagementPanel onMessage={setMessage} />
+          )}
 
           {(userSubTab === 'all' || userSubTab === 'runners') && (
             <AdminRunnerApplicationsPanel

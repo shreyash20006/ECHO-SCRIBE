@@ -658,3 +658,129 @@ export function AdminAuditLogsPanel() {
     </section>
   );
 }
+
+export function AdminSubAdminRoleManagementPanel({
+  onMessage,
+}: {
+  onMessage: (msg: string) => void;
+}) {
+  const [profiles, setProfiles] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [selectedRole, setSelectedRole] = useState<Record<string, string>>({});
+
+  const loadProfiles = useCallback(async () => {
+    if (!supabase) return;
+    setLoading(true);
+    setError('');
+    const { data, error: err } = await supabase
+      .from('profiles')
+      .select('id, full_name, email, phone, role, created_at')
+      .order('created_at', { ascending: false })
+      .limit(500);
+
+    setLoading(false);
+    if (err) {
+      setError(`Unable to load user profiles: ${err.message}`);
+      return;
+    }
+    setProfiles(data ?? []);
+  }, []);
+
+  useEffect(() => { void loadProfiles(); }, [loadProfiles]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return profiles;
+    return profiles.filter(p =>
+      [p.full_name, p.email, p.phone, p.role]
+        .filter(Boolean)
+        .some(v => String(v).toLowerCase().includes(q))
+    );
+  }, [profiles, search]);
+
+  const handleRoleChange = async (userId: string) => {
+    if (!supabase) return;
+    const newRole = selectedRole[userId] || 'subadmin';
+    setBusyId(userId);
+    const { error: err } = await supabase.rpc('assign_user_role', {
+      p_target_user_id: userId,
+      p_role: newRole,
+    });
+    setBusyId(null);
+    if (err) {
+      onMessage(`Role assignment failed: ${err.message}`);
+    } else {
+      onMessage(`User assigned new role "${newRole.toUpperCase()}".`);
+      void loadProfiles();
+    }
+  };
+
+  return (
+    <section className="dashboard-list">
+      <div className="admin-section-heading">
+        <div>
+          <span className="eyebrow">ADMINISTRATION &amp; SECURITY</span>
+          <h2>Sub-Admin &amp; Role Management</h2>
+        </div>
+        <button className="subtle-button" type="button" onClick={() => void loadProfiles()} disabled={loading}>
+          <RefreshCw size={15} /> Refresh Roster
+        </button>
+      </div>
+
+      <div style={{ margin: '14px 0 20px', display: 'flex', gap: '12px' }}>
+        <input
+          type="text"
+          className="input-field"
+          placeholder="Search user by name, email, or role..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          style={{ maxWidth: '400px' }}
+        />
+      </div>
+
+      {error ? (
+        <div className="inline-message" role="alert">{error}</div>
+      ) : loading && profiles.length === 0 ? (
+        <p className="finance-empty">Loading user profiles...</p>
+      ) : filtered.length === 0 ? (
+        <p className="finance-empty">No matching users found.</p>
+      ) : (
+        filtered.map(user => (
+          <article className="activity-row" key={user.id} style={{ flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
+            <div style={{ flex: '1 1 260px' }}>
+              <b>{user.full_name || 'Echo User'}</b>
+              <small>{user.email || 'No email registered'} &middot; Role: <strong style={{ color: '#B6F20D' }}>{String(user.role || 'student').toUpperCase()}</strong></small>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <select
+                className="input-field"
+                value={selectedRole[user.id] || user.role || 'subadmin'}
+                onChange={(e) => setSelectedRole(r => ({ ...r, [user.id]: e.target.value }))}
+                style={{ padding: '6px 10px', fontSize: '12px', height: '38px' }}
+              >
+                <option value="subadmin">Sub-Admin</option>
+                <option value="admin">Super Admin</option>
+                <option value="writer_lead">Writer Lead</option>
+                <option value="dispatch_manager">Dispatch Manager</option>
+                <option value="writer">Manual Writer</option>
+                <option value="runner">ECHO Runner</option>
+                <option value="student">Student / Customer</option>
+              </select>
+              <button
+                type="button"
+                className="button button-small"
+                disabled={busyId === user.id}
+                onClick={() => void handleRoleChange(user.id)}
+              >
+                {busyId === user.id ? 'Updating...' : 'Assign Role'}
+              </button>
+            </div>
+          </article>
+        ))
+      )}
+    </section>
+  );
+}
