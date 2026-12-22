@@ -1,5 +1,5 @@
 -- =============================================================================
--- ECHO SCRIBE — IN-APP HANDOVER OTP, FAIR ROTATION & DATABASE SECURITY MIGRATION
+-- ECHO SCRIBE — IN-APP HANDOVER OTP, FAIR ROTATION & SUB-ADMIN ROLE MIGRATION
 -- =============================================================================
 
 BEGIN;
@@ -12,7 +12,7 @@ CREATE SCHEMA IF NOT EXISTS private;
 -- 2. USER ROLES TABLE
 CREATE TABLE IF NOT EXISTS private.user_roles (
     user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-    role TEXT NOT NULL CHECK (role IN ('customer', 'student', 'writer', 'runner', 'admin')),
+    role TEXT NOT NULL DEFAULT 'student',
     created_at TIMESTAMPTZ DEFAULT now()
 );
 
@@ -167,7 +167,7 @@ CREATE POLICY "Customers view own payments" ON public.payments FOR SELECT USING 
 CREATE POLICY "Senders view own generated otps" ON public.handover_otps FOR SELECT USING (auth.uid() = sender_id);
 
 CREATE POLICY "Admins view all email logs" ON public.transactional_email_logs FOR SELECT USING (
-    EXISTS (SELECT 1 FROM private.user_roles WHERE user_id = auth.uid() AND role = 'admin')
+    EXISTS (SELECT 1 FROM private.user_roles WHERE user_id = auth.uid() AND role IN ('admin', 'subadmin'))
 );
 
 -- 11. FAIR ROTATION SELECTION RPC FUNCTION
@@ -294,102 +294,29 @@ BEGIN
 END;
 $$;
 
--- 14. TRANSACTIONAL EMAIL OUTBOX QUEUEING RPC
-CREATE OR REPLACE FUNCTION public.queue_handover_transactional_email(p_order_id UUID, p_stage TEXT)
-RETURNS VOID
-LANGUAGE plpgsql
-SECURITY DEFINER
-AS $$
-DECLARE
-    v_order RECORD;
-    v_cust RECORD;
-    v_writer RECORD;
-    v_runner RECORD;
-    v_subj_sender TEXT;
-    v_subj_receiver TEXT;
-BEGIN
-    SELECT * INTO v_order FROM public.orders WHERE id = p_order_id;
-    IF NOT FOUND THEN RETURN; END IF;
-
-    SELECT full_name, email INTO v_cust FROM public.profiles WHERE id = v_order.customer_id;
-    SELECT full_name, email INTO v_writer FROM public.profiles WHERE id = v_order.assigned_writer_id;
-    SELECT full_name, email INTO v_runner FROM public.profiles WHERE id = v_order.assigned_runner_id;
-
-    IF p_stage = 'customer_to_runner' THEN
-        v_subj_sender := 'Your ECHO SCRIBE pickup is confirmed';
-        v_subj_receiver := 'New manual pickup assigned';
-
-        IF v_cust.email IS NOT NULL THEN
-            INSERT INTO public.transactional_email_logs (order_id, stage, recipient_role, recipient_email, recipient_name, subject, template_name)
-            VALUES (p_order_id, p_stage, 'sender', v_cust.email, COALESCE(v_cust.full_name, 'Student'), v_subj_sender, 'pickup_confirmed_customer')
-            ON CONFLICT (order_id, stage, recipient_role) DO NOTHING;
-        END IF;
-
-        IF v_runner.email IS NOT NULL THEN
-            INSERT INTO public.transactional_email_logs (order_id, stage, recipient_role, recipient_email, recipient_name, subject, template_name)
-            VALUES (p_order_id, p_stage, 'receiver', v_runner.email, COALESCE(v_runner.full_name, 'Runner'), v_subj_receiver, 'pickup_assigned_runner')
-            ON CONFLICT (order_id, stage, recipient_role) DO NOTHING;
-        END IF;
-
-    ELSIF p_stage = 'runner_to_writer' THEN
-        v_subj_sender := 'Manual handover to writer recorded';
-        v_subj_receiver := 'Manual successfully handed over to the writer';
-
-        IF v_runner.email IS NOT NULL THEN
-            INSERT INTO public.transactional_email_logs (order_id, stage, recipient_role, recipient_email, recipient_name, subject, template_name)
-            VALUES (p_order_id, p_stage, 'sender', v_runner.email, COALESCE(v_runner.full_name, 'Runner'), v_subj_sender, 'handed_writer_runner')
-            ON CONFLICT (order_id, stage, recipient_role) DO NOTHING;
-        END IF;
-
-        IF v_writer.email IS NOT NULL THEN
-            INSERT INTO public.transactional_email_logs (order_id, stage, recipient_role, recipient_email, recipient_name, subject, template_name)
-            VALUES (p_order_id, p_stage, 'receiver', v_writer.email, COALESCE(v_writer.full_name, 'Writer'), v_subj_receiver, 'handed_writer_writer')
-            ON CONFLICT (order_id, stage, recipient_role) DO NOTHING;
-        END IF;
-
-    ELSIF p_stage = 'writer_to_runner' THEN
-        v_subj_sender := 'Manual collection confirmed';
-        v_subj_receiver := 'Manual collected from writer';
-
-        IF v_writer.email IS NOT NULL THEN
-            INSERT INTO public.transactional_email_logs (order_id, stage, recipient_role, recipient_email, recipient_name, subject, template_name)
-            VALUES (p_order_id, p_stage, 'sender', v_writer.email, COALESCE(v_writer.full_name, 'Writer'), v_subj_sender, 'collection_confirmed_writer')
-            ON CONFLICT (order_id, stage, recipient_role) DO NOTHING;
-        END IF;
-
-        IF v_runner.email IS NOT NULL THEN
-            INSERT INTO public.transactional_email_logs (order_id, stage, recipient_role, recipient_email, recipient_name, subject, template_name)
-            VALUES (p_order_id, p_stage, 'receiver', v_runner.email, COALESCE(v_runner.full_name, 'Runner'), v_subj_receiver, 'collection_assigned_runner')
-            ON CONFLICT (order_id, stage, recipient_role) DO NOTHING;
-        END IF;
-
-    ELSIF p_stage = 'runner_to_customer' THEN
-        v_subj_sender := 'Order delivery confirmed';
-        v_subj_receiver := 'Your ECHO SCRIBE order has been delivered';
-
-        IF v_runner.email IS NOT NULL THEN
-            INSERT INTO public.transactional_email_logs (order_id, stage, recipient_role, recipient_email, recipient_name, subject, template_name)
-            VALUES (p_order_id, p_stage, 'sender', v_runner.email, COALESCE(v_runner.full_name, 'Runner'), v_subj_sender, 'delivery_confirmed_runner')
-            ON CONFLICT (order_id, stage, recipient_role) DO NOTHING;
-        END IF;
-
-        IF v_cust.email IS NOT NULL THEN
-            INSERT INTO public.transactional_email_logs (order_id, stage, recipient_role, recipient_email, recipient_name, subject, template_name)
-            VALUES (p_order_id, p_stage, 'receiver', v_cust.email, COALESCE(v_cust.full_name, 'Student'), v_subj_receiver, 'order_delivered_customer')
-            ON CONFLICT (order_id, stage, recipient_role) DO NOTHING;
-        END IF;
-    END IF;
-END;
-$$;
-
--- Alias verify_in_app_handover_otp to verify_handover_code
-CREATE OR REPLACE FUNCTION public.verify_in_app_handover_otp(p_order_id UUID, p_stage TEXT, p_code TEXT)
+-- 14. SUB-ADMIN & GRANULAR ROLE ASSIGNMENT RPC FUNCTION
+CREATE OR REPLACE FUNCTION public.assign_user_role(p_target_user_id UUID, p_role TEXT)
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
 AS $$
+DECLARE
+    v_caller_role TEXT;
 BEGIN
-    RETURN public.verify_handover_code(p_order_id, p_stage, p_code);
+    SELECT role INTO v_caller_role FROM private.user_roles WHERE user_id = auth.uid();
+    IF v_caller_role IS NULL OR v_caller_role != 'admin' THEN
+        RAISE EXCEPTION 'Unauthorized: Only Super Admins can assign user roles or create sub-admins';
+    END IF;
+
+    INSERT INTO private.user_roles (user_id, role)
+    VALUES (p_target_user_id, p_role)
+    ON CONFLICT (user_id) DO UPDATE SET role = EXCLUDED.role;
+
+    UPDATE public.profiles
+    SET role = p_role, updated_at = now()
+    WHERE id = p_target_user_id;
+
+    RETURN true;
 END;
 $$;
 

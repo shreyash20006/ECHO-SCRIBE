@@ -19,6 +19,7 @@ import com.example.model.OrderFilter
 import com.example.model.RunnerJobOffer
 import com.example.model.RunnerProfile
 import com.example.model.SampleOrders
+import com.example.ui.screens.ManagedUserRoleItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -66,6 +67,12 @@ data class OrdersUiState(
     val runnerOffers: List<RunnerJobOffer> = emptyList(),
     val activeRunnerId: String = "RN-101",
     val notifications: List<InAppNotification> = emptyList(),
+    val managedUserRoles: List<ManagedUserRoleItem> = listOf(
+        ManagedUserRoleItem("usr-01", "Aarav Sharma", "aarav@echoscribe.shop", "subadmin"),
+        ManagedUserRoleItem("usr-02", "Neha Patel", "neha@echoscribe.shop", "writer_lead"),
+        ManagedUserRoleItem("usr-03", "Rohan Kumar", "rohan@echoscribe.shop", "dispatch_manager"),
+        ManagedUserRoleItem("usr-04", "Vikram Singh", "vikram@echoscribe.shop", "runner"),
+    ),
 ) {
     val filteredOrders: List<ManualOrder>
         get() = when (activeFilter) {
@@ -545,6 +552,21 @@ class OrdersViewModel(
             it.copy(
                 runnerProfiles = runnerJobRepository.getRunners(),
             )
+        }
+    }
+
+    fun updateUserRole(targetUserId: String, newRole: String) {
+        val session = (_uiState.value.authState as? AuthState.SignedIn)?.session
+        if (session != null) {
+            viewModelScope.launch {
+                supabaseClient.assignUserRole(session, targetUserId, newRole)
+            }
+        }
+        _uiState.update { state ->
+            val updated = state.managedUserRoles.map {
+                if (it.userId == targetUserId) it.copy(currentRole = newRole) else it
+            }
+            state.copy(managedUserRoles = updated)
         }
     }
 

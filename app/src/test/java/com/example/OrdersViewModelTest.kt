@@ -242,4 +242,13 @@ class OrdersViewModelTest {
         assertTrue(runner.isPaused)
         assertFalse(runner.isEligible)
     }
+
+    @Test
+    fun `super admin can assign subadmin and granular roles`() {
+        val viewModel = OrdersViewModel()
+        viewModel.updateUserRole("usr-04", "subadmin")
+
+        val updatedUser = viewModel.uiState.value.managedUserRoles.first { it.userId == "usr-04" }
+        assertEquals("subadmin", updatedUser.currentRole)
+    }
 }

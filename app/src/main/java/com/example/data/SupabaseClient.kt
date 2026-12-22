@@ -379,6 +379,42 @@ class SupabaseClient(
         }
     }
 
+    suspend fun assignUserRole(
+        session: SupabaseSession,
+        targetUserId: String,
+        role: String,
+    ): Result<Boolean> = withContext(Dispatchers.IO) {
+        if (!isConfigured) return@withContext Result.failure(IllegalStateException("Supabase is not configured."))
+        val url = buildUrl("rest/v1/rpc/assign_user_role") {}
+            ?: return@withContext Result.failure(IllegalArgumentException("Invalid Supabase URL."))
+
+        val payload = JSONObject().apply {
+            put("p_target_user_id", targetUserId)
+            put("p_role", role)
+        }.toString()
+
+        try {
+            val request = Request.Builder()
+                .url(url)
+                .post(payload.toRequestBody(JSON_MEDIA_TYPE))
+                .header("apikey", apiKey)
+                .header("Authorization", "Bearer ${session.accessToken}")
+                .header("Content-Type", "application/json")
+                .build()
+
+            httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    return@withContext Result.failure(IOException("Failed to assign role (${response.code})"))
+                }
+                Result.success(true)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     private fun fetchHandoverStages(
         session: SupabaseSession,
         orderIds: List<String>,
