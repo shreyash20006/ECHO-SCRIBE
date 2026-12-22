@@ -10,6 +10,7 @@ import '../admin-console.css';
 import '../runner-console.css';
 import '../writer-console.css';
 import { isNativeApp } from '../lib/nativeBridge';
+import { mapHandoverErrorMessage } from '../lib/handoverQr';
 import { handoverStageToEmailEvent, triggerOrderLifecycleEmail, writerStatusToEmailEvent } from '../lib/orderEmails';
 import { RunnerConsoleShell, type RunnerConsoleTab } from '../components/RunnerConsoleShell';
 import { WriterConsoleShell, type WriterConsoleTab } from '../components/WriterConsoleShell';
