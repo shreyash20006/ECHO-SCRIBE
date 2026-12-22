@@ -3,6 +3,8 @@ package com.example.ui
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.HandoverEmailNotifier
+import com.example.data.InAppNotification
 import com.example.data.InMemorySessionStorage
 import com.example.data.OAuthCallbackParseResult
 import com.example.data.PkceUtils
@@ -63,6 +65,7 @@ data class OrdersUiState(
     val runnerProfiles: List<RunnerProfile> = emptyList(),
     val runnerOffers: List<RunnerJobOffer> = emptyList(),
     val activeRunnerId: String = "RN-101",
+    val notifications: List<InAppNotification> = emptyList(),
 ) {
     val filteredOrders: List<ManualOrder>
         get() = when (activeFilter) {
@@ -82,6 +85,7 @@ class OrdersViewModel(
     private val supabaseClient: SupabaseClient = SupabaseClient(),
     private val sessionStorage: SessionStorage = InMemorySessionStorage(),
     private val runnerJobRepository: RunnerJobRepository = RunnerJobRepository(),
+    private val handoverEmailNotifier: HandoverEmailNotifier = HandoverEmailNotifier(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -452,6 +456,8 @@ class OrdersViewModel(
 
     fun advanceOrderStage(orderId: String) {
         val currentRunnerId = _uiState.value.activeRunnerId
+        val session = (_uiState.value.authState as? AuthState.SignedIn)?.session
+
         _uiState.update { state ->
             val updated = state.orders.map { order ->
                 if (order.id == orderId && order.currentStageIndex < DeliveryStage.entries.lastIndex) {
@@ -475,10 +481,31 @@ class OrdersViewModel(
                     order
                 }
             }
+
+            val targetOrder = updated.firstOrNull { it.id == orderId }
+            val stageKey = when (targetOrder?.currentStageIndex) {
+                1 -> "customer_to_runner"
+                2 -> "runner_to_writer"
+                4 -> "writer_to_runner"
+                6 -> "runner_to_customer"
+                else -> ""
+            }
+
+            val newNotif = if (stageKey.isNotBlank()) {
+                handoverEmailNotifier.buildInAppNotification(orderId, stageKey)
+            } else null
+
+            if (stageKey.isNotBlank() && session != null) {
+                viewModelScope.launch {
+                    handoverEmailNotifier.triggerHandoverOutboxEmails(session, orderId, stageKey)
+                }
+            }
+
             state.copy(
                 orders = updated,
                 runnerProfiles = runnerJobRepository.getRunners(),
                 runnerOffers = runnerJobRepository.getOffers(),
+                notifications = if (newNotif != null) listOf(newNotif) + state.notifications else state.notifications,
             )
         }
     }
