@@ -726,13 +726,13 @@ export async function sendOrderLifecycleEmails(params: {
         role: "student",
         recipient: student,
         dedupeSuffix: `handover-c2r-student:${order.id}`,
-        subject: `Manual Picked Up by Runner — Order #${shortOrder} | ECHO SCRIBE`,
+        subject: `Your ECHO SCRIBE pickup is confirmed`,
         eyebrow: `STAGE 1 VERIFIED · #${shortOrder}`,
-        headline: "Your manual has been picked up!",
-        intro: `${runner?.fullName || "Your ECHO SCRIBE runner"} has collected your manual for Order #${shortOrder} and verified the OTP/QR handover. It is now en route to your writer.`,
+        headline: "Your ECHO SCRIBE pickup is confirmed",
+        intro: `${runner?.fullName || "Your ECHO SCRIBE runner"} has collected your manual for Order #${shortOrder} and verified the handover. It is now in safe transit to your writer.`,
         highlightLabel: "Verified Pickup Time (IST)",
         highlightValue: verifiedAt,
-        highlightBadge: "PICKED UP",
+        highlightBadge: "PICKUP CONFIRMED",
         rows: [
           ...baseRows,
           ...(runner?.fullName ? [{ label: "Collected By Runner", value: runner.fullName }] : []),
@@ -741,21 +741,21 @@ export async function sendOrderLifecycleEmails(params: {
         ctaLabel: "Track Live Progress",
         ctaUrl: orderTrackUrl,
       });
-      if (writer) {
+      if (runner) {
         targets.push({
-          role: "writer",
-          recipient: writer,
-          dedupeSuffix: `handover-c2r-writer:${order.id}:${writerId}`,
-          subject: `Manual Picked Up & Coming to You — Order #${shortOrder}`,
-          eyebrow: `IN TRANSIT TO WRITER · #${shortOrder}`,
-          headline: "Manual picked up from student",
-          intro: `Runner ${runner?.fullName || ""} has verified Stage 1 pickup for Order #${shortOrder} and will hand the materials to you shortly. Open Writer Workspace to share or verify Stage 2 handover when ready.`,
+          role: "runner",
+          recipient: runner,
+          dedupeSuffix: `handover-c2r-runner:${order.id}`,
+          subject: `New manual pickup assigned`,
+          eyebrow: `PICKUP ASSIGNED · #${shortOrder}`,
+          headline: "New manual pickup assigned",
+          intro: `Pickup verified for Order #${shortOrder}. Transport the manual to ${writer?.fullName || "the assigned writer"}.`,
           rows: [
             ...baseRows,
             { label: "Pickup Verified At (IST)", value: verifiedAt },
           ],
-          ctaLabel: "Open Writer Workspace",
-          ctaUrl: writerUrl,
+          ctaLabel: "Open Runner Dispatch",
+          ctaUrl: runnerUrl,
         });
       }
       break;
@@ -765,25 +765,40 @@ export async function sendOrderLifecycleEmails(params: {
       const verifiedAt = formatIstDateTime(
         handovers.find((h: any) => h?.stage === "runner_to_writer")?.verified_at || new Date().toISOString(),
       );
-      targets.push({
-        role: "student",
-        recipient: student,
-        dedupeSuffix: `handover-r2w-student:${order.id}`,
-        subject: `Manual Reached Your Writer — Order #${shortOrder} | ECHO SCRIBE`,
-        eyebrow: `STAGE 2 VERIFIED · #${shortOrder}`,
-        headline: "Your writer has received your manual",
-        intro: `Your runner verified handover of Order #${shortOrder} to ${writer?.fullName || "your assigned writer"}. Writing will begin shortly.`,
-        highlightLabel: "Handed Over At (IST)",
-        highlightValue: verifiedAt,
-        highlightBadge: "WITH WRITER",
-        rows: [
-          ...baseRows,
-          ...(writer?.fullName ? [{ label: "Writer", value: writer.fullName }] : []),
-          { label: "Verified At (IST)", value: verifiedAt },
-        ],
-        ctaLabel: "Track Live Progress",
-        ctaUrl: orderTrackUrl,
-      });
+      if (runner) {
+        targets.push({
+          role: "runner",
+          recipient: runner,
+          dedupeSuffix: `handover-r2w-runner:${order.id}`,
+          subject: `Manual handover to writer recorded`,
+          eyebrow: `STAGE 2 VERIFIED · #${shortOrder}`,
+          headline: "Manual handover to writer recorded",
+          intro: `You have successfully handed over Order #${shortOrder} to ${writer?.fullName || "the writer"}.`,
+          rows: [
+            ...baseRows,
+            { label: "Handed Over At (IST)", value: verifiedAt },
+          ],
+          ctaLabel: "Open Runner Dispatch",
+          ctaUrl: runnerUrl,
+        });
+      }
+      if (writer) {
+        targets.push({
+          role: "writer",
+          recipient: writer,
+          dedupeSuffix: `handover-r2w-writer:${order.id}`,
+          subject: `Manual successfully handed over to the writer`,
+          eyebrow: `STAGE 2 VERIFIED · #${shortOrder}`,
+          headline: "Manual successfully handed over to the writer",
+          intro: `Order #${shortOrder} from ${student?.fullName || "the student"} has been handed over to you. Writing phase is active.`,
+          rows: [
+            ...baseRows,
+            { label: "Received At (IST)", value: verifiedAt },
+          ],
+          ctaLabel: "Open Writer Workspace",
+          ctaUrl: writerUrl,
+        });
+      }
       break;
     }
 
@@ -844,26 +859,40 @@ export async function sendOrderLifecycleEmails(params: {
       const verifiedAt = formatIstDateTime(
         handovers.find((h: any) => h?.stage === "writer_to_runner")?.verified_at || new Date().toISOString(),
       );
-      targets.push({
-        role: "student",
-        recipient: student,
-        dedupeSuffix: `handover-w2r-student:${order.id}`,
-        subject: `Out for Delivery — Order #${shortOrder} | ECHO SCRIBE`,
-        eyebrow: `STAGE 3 VERIFIED · #${shortOrder}`,
-        headline: "Your manual is out for delivery!",
-        intro: `${runner?.fullName || "Your ECHO SCRIBE runner"} has collected your completed manual for Order #${shortOrder} from the writer and is heading to ${pickupSpot}. Keep your final handover QR/OTP ready.`,
-        highlightLabel: "Dispatched At (IST)",
-        highlightValue: verifiedAt,
-        highlightBadge: "OUT FOR DELIVERY",
-        rows: [
-          ...baseRows,
-          ...(runner?.fullName ? [{ label: "Delivery Runner", value: runner.fullName }] : []),
-          ...(runner?.phone ? [{ label: "Runner Contact", value: runner.phone }] : []),
-          { label: "Picked From Writer (IST)", value: verifiedAt },
-        ],
-        ctaLabel: "Open Final Handover QR/OTP",
-        ctaUrl: orderTrackUrl,
-      });
+      if (writer) {
+        targets.push({
+          role: "writer",
+          recipient: writer,
+          dedupeSuffix: `handover-w2r-writer:${order.id}`,
+          subject: `Manual collection confirmed`,
+          eyebrow: `STAGE 3 VERIFIED · #${shortOrder}`,
+          headline: "Manual collection confirmed",
+          intro: `Runner ${runner?.fullName || ""} has collected Order #${shortOrder} from you and verified the handover.`,
+          rows: [
+            ...baseRows,
+            { label: "Collected At (IST)", value: verifiedAt },
+          ],
+          ctaLabel: "Open Writer Workspace",
+          ctaUrl: writerUrl,
+        });
+      }
+      if (runner) {
+        targets.push({
+          role: "runner",
+          recipient: runner,
+          dedupeSuffix: `handover-w2r-runner:${order.id}`,
+          subject: `Manual collected from writer`,
+          eyebrow: `STAGE 3 VERIFIED · #${shortOrder}`,
+          headline: "Manual collected from writer",
+          intro: `You have collected Order #${shortOrder} from the writer. Deliver it to ${student?.fullName || "the student"} at ${pickupSpot}.`,
+          rows: [
+            ...baseRows,
+            { label: "Collected At (IST)", value: verifiedAt },
+          ],
+          ctaLabel: "Open Runner Dispatch",
+          ctaUrl: runnerUrl,
+        });
+      }
       break;
     }
 
@@ -871,14 +900,31 @@ export async function sendOrderLifecycleEmails(params: {
       const verifiedAt = formatIstDateTime(
         handovers.find((h: any) => h?.stage === "runner_to_customer")?.verified_at || new Date().toISOString(),
       );
+      if (runner) {
+        targets.push({
+          role: "runner",
+          recipient: runner,
+          dedupeSuffix: `handover-r2c-runner:${order.id}`,
+          subject: `Order delivery confirmed`,
+          eyebrow: `STAGE 4 VERIFIED · #${shortOrder}`,
+          headline: "Order delivery confirmed",
+          intro: `You have delivered Order #${shortOrder} to ${student?.fullName || "the student"} and verified the final handover.`,
+          rows: [
+            ...baseRows,
+            { label: "Delivered At (IST)", value: verifiedAt },
+          ],
+          ctaLabel: "Open Runner Dispatch",
+          ctaUrl: runnerUrl,
+        });
+      }
       targets.push({
         role: "student",
         recipient: student,
         dedupeSuffix: `handover-r2c-student:${order.id}`,
-        subject: `Order Delivered & Completed — #${shortOrder} | ECHO SCRIBE`,
+        subject: `Your ECHO SCRIBE order has been delivered`,
         eyebrow: `DELIVERED · #${shortOrder}`,
-        headline: "Your manual has been delivered!",
-        intro: `Final campus handover for Order #${shortOrder} has been verified at ${pickupSpot}. Thank you for using ECHO SCRIBE — student to student, on campus.`,
+        headline: "Your order is successfully delivered. Thank you for choosing ECHO SCRIBE!",
+        intro: `Final campus handover for Order #${shortOrder} has been verified at ${pickupSpot}. We hope you loved our campus manual service!`,
         highlightLabel: "Delivered At (IST)",
         highlightValue: verifiedAt,
         highlightBadge: "DELIVERED",
@@ -886,8 +932,14 @@ export async function sendOrderLifecycleEmails(params: {
           ...baseRows,
           { label: "Delivered At (IST)", value: verifiedAt },
         ],
-        footerNote: "Need another manual or want to download your payment receipts? Visit My Orders anytime.",
-        ctaLabel: "View Order & Receipts",
+        footerNote: "You can view your order receipt, rate your experience, or place a new manual request anytime in My Orders.",
+        ctaLabel: "View Order Receipt",
+        ctaUrl: orderTrackUrl,
+        secondaryLabel: "Rate & Give Feedback",
+        secondaryUrl: `https://echoscribe.shop/app/orders?track=${encodeURIComponent(String(order.id))}&feedback=true`,
+      });
+      break;
+    }
         ctaUrl: orderTrackUrl,
       });
       break;
