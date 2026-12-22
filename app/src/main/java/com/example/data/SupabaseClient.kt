@@ -196,7 +196,6 @@ class SupabaseClient(
                     "select",
                     "id,status,page_count,deadline_at,final_quote,total_amount_paise,advance_percent,payment_mode,pickup_location,instructions,created_at",
                 )
-                addQueryParameter("customer_id", "eq.${session.userId}")
                 addQueryParameter("order", "created_at.desc")
             } ?: return@withContext Result.failure(IllegalArgumentException("Invalid Supabase URL."))
 
@@ -243,6 +242,57 @@ class SupabaseClient(
                 Result.failure(e)
             }
         }
+
+    suspend fun createManualOrder(
+        session: SupabaseSession,
+        pageCount: Int,
+        pickupLocation: String,
+        instructions: String,
+        totalAmountPaise: Int,
+    ): Result<String> = withContext(Dispatchers.IO) {
+        if (!isConfigured) {
+            return@withContext Result.failure(IllegalStateException("Supabase is not configured."))
+        }
+        val url = buildUrl("rest/v1/orders") {}
+            ?: return@withContext Result.failure(IllegalArgumentException("Invalid Supabase URL."))
+
+        val payload = JSONObject().apply {
+            put("customer_id", session.userId)
+            put("page_count", pageCount)
+            put("pickup_location", pickupLocation)
+            put("instructions", instructions)
+            put("total_amount_paise", totalAmountPaise)
+            put("status", "submitted")
+            put("payment_mode", "cashfree")
+        }.toString()
+
+        try {
+            val request = Request.Builder()
+                .url(url)
+                .post(payload.toRequestBody(JSON_MEDIA_TYPE))
+                .header("apikey", apiKey)
+                .header("Authorization", "Bearer ${session.accessToken}")
+                .header("Content-Type", "application/json")
+                .header("Prefer", "return=representation")
+                .build()
+
+            httpClient.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    return@withContext Result.failure(
+                        IOException(extractErrorMessage(body, "Failed to create order (${response.code})")),
+                    )
+                }
+                val arr = JSONArray(body.ifBlank { "[]" })
+                val createdId = arr.optJSONObject(0)?.optString("id").orEmpty()
+                Result.success(createdId.ifBlank { "success" })
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 
     private fun fetchHandoverStages(
         session: SupabaseSession,

@@ -24,11 +24,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.MarkEmailRead
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -42,15 +50,21 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.model.DeliveryStage
 import com.example.model.ManualOrder
+import com.example.ui.HandoverVerificationState
 import com.example.ui.theme.EchoMonoTextStyle
 
 @Composable
 internal fun DeliveryTimelineSection(
     order: ManualOrder,
     expandedStageIndex: Int?,
+    handoverDialogState: HandoverVerificationState? = null,
     onStageClick: (Int) -> Unit,
     onAdvanceStage: () -> Unit,
     onResetOrder: () -> Unit,
+    onOtpChange: (String) -> Unit = {},
+    onResendOtp: () -> Unit = {},
+    onConfirmOtp: () -> Unit = {},
+    onDismissOtp: () -> Unit = {},
 ) {
     val stages = DeliveryStage.entries
 
@@ -96,6 +110,16 @@ internal fun DeliveryTimelineSection(
             }
         }
     }
+
+    if (handoverDialogState != null) {
+        HandoverOtpVerificationDialog(
+            state = handoverDialogState,
+            onOtpChange = onOtpChange,
+            onResendOtp = onResendOtp,
+            onConfirmOtp = onConfirmOtp,
+            onDismiss = onDismissOtp,
+        )
+    }
 }
 
 @Composable
@@ -119,68 +143,70 @@ private fun TimelineStageRow(
         isActive -> stringResource(R.string.cd_stage_active)
         else -> stringResource(R.string.cd_stage_pending)
     }
-    val connectorColor = if (isCompleted) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-    } else {
-        MaterialTheme.colorScheme.outlineVariant
-    }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick)
-            .semantics { stateDescription = stateLabel }
-            .testTag("timeline_stage_$index"),
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(IntrinsicSize.Min),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .clip(MaterialTheme.shapes.small)
+                .clickable(onClick = onClick)
+                .padding(vertical = 4.dp)
+                .semantics(mergeDescendants = true) {
+                    stateDescription = "$stateLabel, ${stage.title}"
+                }
+                .testTag("timeline_stage_$index"),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .width(28.dp)
-                    .fillMaxHeight(),
+            Row(
+                modifier = Modifier.width(36.dp),
+                horizontalArrangement = Arrangement.Center,
             ) {
                 StageNodeIndicator(
                     isCompleted = isCompleted,
                     isActive = isActive,
-                    modifier = Modifier.padding(top = 2.dp),
                 )
-                if (!isLast) {
-                    Box(
-                        modifier = Modifier
-                            .padding(vertical = 4.dp)
-                            .width(1.5.dp)
-                            .weight(1f)
-                            .background(connectorColor),
-                    )
-                }
             }
 
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(bottom = if (isLast) 0.dp else 16.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                    .padding(start = 8.dp),
             ) {
                 Text(
                     text = stage.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (isActive) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (isCompleted || isActive) {
                         MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                     },
                 )
                 Text(
                     text = stage.description,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        if (!isLast) {
+            Row(
+                modifier = Modifier
+                    .height(IntrinsicSize.Min)
+                    .padding(start = 17.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(2.dp)
+                        .fillMaxHeight()
+                        .height(16.dp)
+                        .background(
+                            if (isCompleted) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant
+                            },
+                        ),
                 )
 
                 AnimatedVisibility(
@@ -198,6 +224,18 @@ private fun TimelineStageRow(
                         onResetOrder = onResetOrder,
                     )
                 }
+            }
+        } else if (isExpanded) {
+            Box(modifier = Modifier.padding(start = 36.dp, top = 4.dp)) {
+                StageExpandedDetails(
+                    timestamp = timestamp,
+                    handoverCode = handoverCode,
+                    note = stage.defaultNote,
+                    canAdvance = canAdvance,
+                    isDelivered = isDelivered,
+                    onAdvanceStage = onAdvanceStage,
+                    onResetOrder = onResetOrder,
+                )
             }
         }
     }
@@ -263,7 +301,7 @@ private fun StageExpandedDetails(
                             color = MaterialTheme.colorScheme.primary,
                         ) {
                             Text(
-                                text = stringResource(R.string.action_advance_stage),
+                                text = "Verify OTP & Advance Stage",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -370,4 +408,173 @@ private fun StageNodeIndicator(
             }
         }
     }
+}
+
+@Composable
+private fun HandoverOtpVerificationDialog(
+    state: HandoverVerificationState,
+    onOtpChange: (String) -> Unit,
+    onResendOtp: () -> Unit,
+    onConfirmOtp: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "HANDOVER OTP VERIFICATION",
+                    style = EchoMonoTextStyle,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = state.transitionLabel,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = state.orderTitle,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.MarkEmailRead,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = "OTP Sent to: ${state.recipientContact}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier.padding(top = 2.dp),
+                        ) {
+                            Text(
+                                text = state.deliveryStatus,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = state.otpInput,
+                    onValueChange = onOtpChange,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("handover_otp_input_field"),
+                    label = { Text("Enter Handover OTP Code") },
+                    placeholder = { Text("6-digit code e.g. ${state.expectedCode}") },
+                    singleLine = true,
+                    textStyle = EchoMonoTextStyle.copy(color = MaterialTheme.colorScheme.onSurface),
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    },
+                )
+
+                if (state.errorMessage != null) {
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.ErrorOutline,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = state.errorMessage,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (state.resendCount > 0) "Resent ${state.resendCount} times" else "Didn't receive code?",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    TextButton(
+                        onClick = onResendOtp,
+                        enabled = state.cooldownSeconds == 0,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            if (state.cooldownSeconds > 0) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Timer,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text("Resend (${state.cooldownSeconds}s)")
+                            } else {
+                                Text("Resend OTP")
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirmOtp,
+                modifier = Modifier.testTag("verify_otp_confirm_button"),
+            ) {
+                Text("Verify OTP & Confirm")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        },
+    )
 }

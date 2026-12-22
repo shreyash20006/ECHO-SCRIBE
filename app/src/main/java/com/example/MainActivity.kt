@@ -212,6 +212,7 @@ fun EchoScribeApp(
                         order = order,
                         isSupportSheetVisible = uiState.isSupportSheetVisible,
                         expandedStageIndex = uiState.expandedStageIndex,
+                        handoverDialogState = uiState.activeHandoverDialog,
                         onBackClick = {
                             viewModel.hideSupportSheet()
                             viewModel.clearStageDetail()
@@ -229,8 +230,12 @@ fun EchoScribeApp(
                         onToggleSupport = viewModel::toggleSupportSheet,
                         onCloseSupport = viewModel::hideSupportSheet,
                         onStageClick = viewModel::toggleStageDetail,
-                        onAdvanceStage = { viewModel.advanceOrderStage(order.id) },
+                        onAdvanceStage = { viewModel.openHandoverVerification(order.id) },
                         onResetOrder = { viewModel.resetDemoOrder(order.id) },
+                        onOtpChange = viewModel::updateHandoverOtpInput,
+                        onResendOtp = viewModel::resendHandoverOtp,
+                        onConfirmOtp = viewModel::confirmHandoverOtp,
+                        onDismissOtp = viewModel::closeHandoverDialog,
                     )
                 }
             }

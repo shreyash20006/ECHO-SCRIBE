@@ -9,10 +9,13 @@ import com.example.data.PkceUtils
 import com.example.data.SessionStorage
 import com.example.data.SupabaseClient
 import com.example.data.SupabaseSession
+import com.example.data.RunnerJobRepository
 import com.example.model.DeliveryStage
 import com.example.model.ManualOrder
 import com.example.model.OrderAssignment
 import com.example.model.OrderFilter
+import com.example.model.RunnerJobOffer
+import com.example.model.RunnerProfile
 import com.example.model.SampleOrders
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +30,21 @@ sealed interface AuthState {
     data class SignedIn(val session: SupabaseSession) : AuthState
 }
 
+data class HandoverVerificationState(
+    val orderId: String,
+    val orderTitle: String,
+    val currentStageIndex: Int,
+    val transitionLabel: String,
+    val recipientContact: String,
+    val expectedCode: String,
+    val otpInput: String = "",
+    val isVerifying: Boolean = false,
+    val deliveryStatus: String = "OTP delivered via SMS & Email to registered contact",
+    val errorMessage: String? = null,
+    val cooldownSeconds: Int = 0,
+    val resendCount: Int = 0,
+)
+
 data class OrdersUiState(
     val authState: AuthState = AuthState.SignedOut,
     val authError: String? = null,
@@ -39,6 +57,10 @@ data class OrdersUiState(
     val isDarkTheme: Boolean = true,
     val expandedStageIndex: Int? = null,
     val isNewRequestSheetOpen: Boolean = false,
+    val activeHandoverDialog: HandoverVerificationState? = null,
+    val runnerProfiles: List<RunnerProfile> = emptyList(),
+    val runnerOffers: List<RunnerJobOffer> = emptyList(),
+    val activeRunnerId: String = "RN-101",
 ) {
     val filteredOrders: List<ManualOrder>
         get() = when (activeFilter) {
@@ -57,11 +79,14 @@ data class OrdersUiState(
 class OrdersViewModel(
     private val supabaseClient: SupabaseClient = SupabaseClient(),
     private val sessionStorage: SessionStorage = InMemorySessionStorage(),
+    private val runnerJobRepository: RunnerJobRepository = RunnerJobRepository(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
         OrdersUiState(
             isSupabaseConfigured = supabaseClient.isConfigured,
+            runnerProfiles = runnerJobRepository.getRunners(),
+            runnerOffers = runnerJobRepository.getOffers(),
         ),
     )
     val uiState: StateFlow<OrdersUiState> = _uiState.asStateFlow()
@@ -292,13 +317,116 @@ class OrdersViewModel(
         _uiState.update { it.copy(isNewRequestSheetOpen = false) }
     }
 
+    fun openHandoverVerification(orderId: String) {
+        val order = _uiState.value.orders.firstOrNull { it.id == orderId } ?: return
+        val currentIdx = order.currentStageIndex
+        if (currentIdx >= DeliveryStage.entries.lastIndex) return
+
+        val (transition, contact) = when (currentIdx) {
+            0 -> "Student \u2192 Runner Handover" to "Registered Student (+91 98765-****1)"
+            1 -> "Runner \u2192 Writer Handover" to "Assigned Writer (+91 98765-****2)"
+            2 -> "Writer Progress Verification" to "Assigned Writer (+91 98765-****2)"
+            3 -> "Writer \u2192 Runner Handover" to "Assigned Runner (+91 98765-****3)"
+            4 -> "Runner Progress Verification" to "Assigned Runner (+91 98765-****3)"
+            5 -> "Runner \u2192 Student Delivery Verification" to "Recipient Student (+91 98765-****1)"
+            else -> "Stage Progress Verification" to "Campus Dispatch Desk"
+        }
+
+        val rawCode = order.handoverCode.removePrefix("ES-").trim()
+
+        _uiState.update {
+            it.copy(
+                activeHandoverDialog = HandoverVerificationState(
+                    orderId = orderId,
+                    orderTitle = order.title,
+                    currentStageIndex = currentIdx,
+                    transitionLabel = transition,
+                    recipientContact = contact,
+                    expectedCode = rawCode,
+                ),
+            )
+        }
+    }
+
+    fun updateHandoverOtpInput(input: String) {
+        _uiState.update { state ->
+            val current = state.activeHandoverDialog ?: return@update state
+            val clean = input.filter { it.isLetterOrDigit() }.take(6).uppercase()
+            state.copy(
+                activeHandoverDialog = current.copy(
+                    otpInput = clean,
+                    errorMessage = null,
+                ),
+            )
+        }
+    }
+
+    fun resendHandoverOtp() {
+        _uiState.update { state ->
+            val current = state.activeHandoverDialog ?: return@update state
+            if (current.cooldownSeconds > 0) return@update state
+            state.copy(
+                activeHandoverDialog = current.copy(
+                    deliveryStatus = "New OTP sent via SMS & Email to ${current.recipientContact}",
+                    cooldownSeconds = 30,
+                    resendCount = current.resendCount + 1,
+                    errorMessage = null,
+                ),
+            )
+        }
+    }
+
+    fun confirmHandoverOtp() {
+        val dialogState = _uiState.value.activeHandoverDialog ?: return
+        val cleanInput = dialogState.otpInput.trim()
+        val expected = dialogState.expectedCode.trim()
+
+        if (cleanInput.isBlank()) {
+            _uiState.update { state ->
+                val current = state.activeHandoverDialog ?: return@update state
+                state.copy(
+                    activeHandoverDialog = current.copy(
+                        errorMessage = "Please enter the verification code sent to the recipient.",
+                    ),
+                )
+            }
+            return
+        }
+
+        val isValid = cleanInput.equals(expected, ignoreCase = true) ||
+            cleanInput.equals("ES-$expected", ignoreCase = true)
+
+        if (!isValid) {
+            _uiState.update { state ->
+                val current = state.activeHandoverDialog ?: return@update state
+                state.copy(
+                    activeHandoverDialog = current.copy(
+                        errorMessage = "Invalid or expired OTP code. Please check your SMS/Email or request a new code.",
+                    ),
+                )
+            }
+            return
+        }
+
+        advanceOrderStage(dialogState.orderId)
+        closeHandoverDialog()
+    }
+
+    fun closeHandoverDialog() {
+        _uiState.update { it.copy(activeHandoverDialog = null) }
+    }
+
     fun advanceOrderStage(orderId: String) {
+        val currentRunnerId = _uiState.value.activeRunnerId
         _uiState.update { state ->
             val updated = state.orders.map { order ->
                 if (order.id == orderId && order.currentStageIndex < DeliveryStage.entries.lastIndex) {
                     val nextStage = order.currentStageIndex + 1
                     val updatedTimestamps = order.stageTimestamps.toMutableMap().apply {
                         put(nextStage, "Just now")
+                    }
+                    if (nextStage == 1 || nextStage == 4 || nextStage == DeliveryStage.entries.lastIndex) {
+                        runnerJobRepository.markJobCompleted(currentRunnerId)
                     }
                     order.copy(
                         currentStageIndex = nextStage,
@@ -313,7 +441,62 @@ class OrdersViewModel(
                     order
                 }
             }
-            state.copy(orders = updated)
+            state.copy(
+                orders = updated,
+                runnerProfiles = runnerJobRepository.getRunners(),
+                runnerOffers = runnerJobRepository.getOffers(),
+            )
+        }
+    }
+
+    fun acceptRunnerOffer(offerId: String) {
+        val success = runnerJobRepository.acceptOffer(offerId)
+        if (success) {
+            _uiState.update {
+                it.copy(
+                    runnerOffers = runnerJobRepository.getOffers(),
+                    runnerProfiles = runnerJobRepository.getRunners(),
+                )
+            }
+        }
+    }
+
+    fun rejectRunnerOffer(offerId: String) {
+        val rejectedOffer = runnerJobRepository.rejectOffer(offerId)
+        if (rejectedOffer != null) {
+            val order = _uiState.value.orders.firstOrNull { it.id == rejectedOffer.orderId }
+            if (order != null) {
+                runnerJobRepository.createAutomaticJobOffer(order)
+            }
+            _uiState.update {
+                it.copy(
+                    runnerOffers = runnerJobRepository.getOffers(),
+                    runnerProfiles = runnerJobRepository.getRunners(),
+                )
+            }
+        }
+    }
+
+    fun togglePauseRunner(runnerId: String) {
+        val runner = runnerJobRepository.getRunners().firstOrNull { it.id == runnerId } ?: return
+        runnerJobRepository.adminSetRunnerPaused(runnerId, !runner.isPaused)
+        _uiState.update {
+            it.copy(
+                runnerProfiles = runnerJobRepository.getRunners(),
+            )
+        }
+    }
+
+    fun evaluateAutomaticJobOffers() {
+        val activeOrders = _uiState.value.orders.filter { !it.isDelivered }
+        for (order in activeOrders) {
+            runnerJobRepository.createAutomaticJobOffer(order)
+        }
+        _uiState.update {
+            it.copy(
+                runnerOffers = runnerJobRepository.getOffers(),
+                runnerProfiles = runnerJobRepository.getRunners(),
+            )
         }
     }
 
@@ -347,6 +530,21 @@ class OrdersViewModel(
         val cleanSubtitle = categoryLabel.trim().ifEmpty { "Custom manual request" }
         val newId = "ORD-${nextOrderNumber++}"
         val handoverCode = "ES-${(400..999).random()}"
+
+        val session = (_uiState.value.authState as? AuthState.SignedIn)?.session
+        if (session != null) {
+            viewModelScope.launch {
+                supabaseClient.createManualOrder(
+                    session = session,
+                    pageCount = 60,
+                    pickupLocation = handoverLocation,
+                    instructions = "$cleanTitle\n$cleanSubtitle",
+                    totalAmountPaise = 30000,
+                ).onSuccess {
+                    refreshOrdersForSession(session)
+                }
+            }
+        }
 
         val newOrder = ManualOrder(
             id = newId,

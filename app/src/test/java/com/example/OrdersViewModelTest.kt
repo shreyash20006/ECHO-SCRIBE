@@ -136,4 +136,96 @@ class OrdersViewModelTest {
         assertTrue(viewModel.uiState.value.filteredOrders.none { it.isDelivered })
         assertFalse(SupabaseConfig.isConfigured("YOUR_SUPABASE_URL", "YOUR_SUPABASE_PUBLISHABLE_KEY"))
     }
+
+    @Test
+    fun `handover OTP verification workflow validates input, error banner, and advances stage`() {
+        val viewModel = OrdersViewModel()
+        val orderId = viewModel.createOrder(
+            title = "Physics Lab Record",
+            categoryLabel = "Lab Manual · 40 pages",
+            handoverLocation = "Main Campus Desk",
+        )
+        val initialOrder = viewModel.uiState.value.findOrder(orderId)
+        assertEquals(0, initialOrder.currentStageIndex)
+
+        // Open handover verification
+        viewModel.openHandoverVerification(orderId)
+        val dialogState = viewModel.uiState.value.activeHandoverDialog
+        assertTrue(dialogState != null)
+        assertEquals("Student \u2192 Runner Handover", dialogState?.transitionLabel)
+        assertTrue(dialogState?.recipientContact?.contains("Student") == true)
+
+        // Enter invalid OTP
+        viewModel.updateHandoverOtpInput("WRONG")
+        viewModel.confirmHandoverOtp()
+        assertTrue(viewModel.uiState.value.activeHandoverDialog?.errorMessage != null)
+
+        // Resend OTP
+        viewModel.resendHandoverOtp()
+        assertEquals(1, viewModel.uiState.value.activeHandoverDialog?.resendCount)
+
+        // Enter correct code and confirm
+        val correctCode = initialOrder.handoverCode.removePrefix("ES-")
+        viewModel.updateHandoverOtpInput(correctCode)
+        viewModel.confirmHandoverOtp()
+
+        // Verify stage advanced and dialog closed
+        assertEquals(null, viewModel.uiState.value.activeHandoverDialog)
+        val updatedOrder = viewModel.uiState.value.findOrder(orderId)
+        assertEquals(1, updatedOrder.currentStageIndex)
+    }
+
+    @Test
+    fun `fair rotation queue selects runner with lowest daily jobs and longest idle time`() {
+        val repo = com.example.data.RunnerJobRepository()
+        val candidate = repo.selectNextEligibleRunner()
+        assertTrue(candidate != null)
+        // Candidate should be RN-103 (0 completed today) rather than RN-101 (2 completed today)
+        assertEquals("RN-103", candidate?.id)
+    }
+
+    @Test
+    fun `rejecting job offer automatically escalates to next eligible runner`() {
+        val viewModel = OrdersViewModel()
+        viewModel.evaluateAutomaticJobOffers()
+
+        val initialOffers = viewModel.uiState.value.runnerOffers
+        val firstOffer = initialOffers.firstOrNull()
+        assertTrue(firstOffer != null)
+
+        val firstRunnerId = firstOffer?.offeredToRunnerId
+        viewModel.rejectRunnerOffer(firstOffer!!.id)
+
+        val newOffers = viewModel.uiState.value.runnerOffers
+        val nextOffer = newOffers.lastOrNull()
+        assertTrue(nextOffer != null)
+        assertNotEquals(firstRunnerId, nextOffer?.offeredToRunnerId)
+    }
+
+    @Test
+    fun `completing handover triggers 30-min cooldown and increments daily completed count up to 5`() {
+        val viewModel = OrdersViewModel()
+        val orderId = "DEMO-ORD-01" // starts at stage 2
+
+        // Advance stage 2 -> 3 (Writer ready), then 3 -> 4 (Writer -> Runner handover completed)
+        viewModel.advanceOrderStage(orderId)
+        viewModel.advanceOrderStage(orderId)
+
+        val runners = viewModel.uiState.value.runnerProfiles
+        val runner = runners.first { it.id == "RN-101" }
+
+        assertTrue(runner.completedTodayCount > 0)
+        assertTrue(runner.remainingCooldownSeconds() > 0)
+        assertTrue(runner.remainingCooldownSeconds() <= 1800)
+    }
+
+    @Test
+    fun `admin pause runner removes runner from fair rotation queue`() {
+        val viewModel = OrdersViewModel()
+        viewModel.togglePauseRunner("RN-103")
+
+        val runner = viewModel.uiState.value.runnerProfiles.first { it.id == "RN-103" }
+        assertTrue(runner.isPaused)
+        assertFalse(runner.isEligible)
+    }
 }

@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.model.ManualOrder
 import com.example.model.SampleOrders
+import com.example.ui.HandoverVerificationState
 import com.example.ui.theme.EchoScribeTheme
 import kotlinx.coroutines.launch
 
@@ -47,12 +48,17 @@ fun OrderTrackingScreen(
     order: ManualOrder,
     isSupportSheetVisible: Boolean,
     expandedStageIndex: Int?,
+    handoverDialogState: HandoverVerificationState? = null,
     onBackClick: () -> Unit,
     onToggleSupport: () -> Unit,
     onCloseSupport: () -> Unit,
     onStageClick: (Int) -> Unit,
     onAdvanceStage: () -> Unit,
     onResetOrder: () -> Unit,
+    onOtpChange: (String) -> Unit = {},
+    onResendOtp: () -> Unit = {},
+    onConfirmOtp: () -> Unit = {},
+    onDismissOtp: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -106,9 +112,14 @@ fun OrderTrackingScreen(
                 DeliveryTimelineSection(
                     order = order,
                     expandedStageIndex = expandedStageIndex,
+                    handoverDialogState = handoverDialogState,
                     onStageClick = onStageClick,
                     onAdvanceStage = onAdvanceStage,
                     onResetOrder = onResetOrder,
+                    onOtpChange = onOtpChange,
+                    onResendOtp = onResendOtp,
+                    onConfirmOtp = onConfirmOtp,
+                    onDismissOtp = onDismissOtp,
                 )
 
                 AnimatedVisibility(
