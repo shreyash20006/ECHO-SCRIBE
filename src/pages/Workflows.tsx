@@ -2266,10 +2266,29 @@ export function RunnerWorkspace() {
 }
 
 // createStudentHandover verifyStudentHandover
+function mapOrderStatusToHandoverStage(status: string): string {
+  switch (status) {
+    case 'submitted':
+    case 'assigned':
+    case 'pickup_pending':
+      return 'customer_to_runner';
+    case 'collected':
+      return 'runner_to_writer';
+    case 'ready_for_collection':
+    case 'manual_ready':
+      return 'writer_to_runner';
+    case 'out_for_delivery':
+      return 'runner_to_customer';
+    default:
+      return 'customer_to_runner';
+  }
+}
+
 export function HandoverVerifyPage() {
   const [params] = useSearchParams();
   const order = params.get('order') || '';
-  const stage = params.get('stage') || '';
+  const urlStage = params.get('stage') || '';
+  const [inferredStage, setInferredStage] = useState(urlStage);
   const [typedCode, setTypedCode] = useState('');
   const [message, setMessage] = useState('');
   const [done, setDone] = useState(false);
@@ -2277,10 +2296,27 @@ export function HandoverVerifyPage() {
   const [cooldown, setCooldown] = useState(0);
   const [resendStatus, setResendStatus] = useState('');
 
+  useEffect(() => {
+    if (!urlStage && order && supabase) {
+      void (async () => {
+        const { data } = await supabase
+          .from('orders')
+          .select('status')
+          .eq('id', order)
+          .maybeSingle();
+        if (data?.status) {
+          setInferredStage(mapOrderStatusToHandoverStage(data.status));
+        }
+      })();
+    }
+  }, [order, urlStage]);
+
+  const activeStage = urlStage || inferredStage || 'customer_to_runner';
+
   const handleResend = () => {
     if (cooldown > 0) return;
     setCooldown(30);
-    setResendStatus('New OTP code sent via SMS & Email to registered contact.');
+    setResendStatus('New OTP code generated for sender.');
     const timer = setInterval(() => {
       setCooldown((prev) => {
         if (prev <= 1) {
@@ -2304,7 +2340,7 @@ export function HandoverVerifyPage() {
 
     const { data, error } = await supabase.rpc('verify_handover_code', {
       p_order_id: order,
-      p_stage: stage,
+      p_stage: activeStage,
       p_code: cleanCode,
     });
 
@@ -2312,9 +2348,10 @@ export function HandoverVerifyPage() {
     setDone(Boolean(data));
     if (data) {
       setMessage('Handover verified and recorded securely.');
-      void triggerOrderLifecycleEmail(supabase, order, handoverStageToEmailEvent(stage));
+      void triggerOrderLifecycleEmail(supabase, order, handoverStageToEmailEvent(activeStage));
     } else {
-      setMessage(error?.message || 'The OTP code is invalid, expired, or already used. Ask the participant for a new code.');
+      const raw = error?.message || '';
+      setMessage(mapHandoverErrorMessage(raw) || 'The OTP code is invalid, expired, or already used. Ask the sender for a new code.');
     }
   };
 
@@ -2322,7 +2359,7 @@ export function HandoverVerifyPage() {
     <div className="section-wrap page-frame">
       <div className="eyebrow">ECHO HANDOVER / VERIFIED STEP</div>
       <h1>Confirm this<br /><span>handover.</span></h1>
-      <p className="page-intro">{stageLabels[stage] || 'Campus handover'}</p>
+      <p className="page-intro">{stageLabels[activeStage] || 'Campus handover'}</p>
 
       <section className="dashboard-list" style={{ gap: '16px', maxWidth: '520px' }}>
         <p>The one-time code expires after 10 minutes. Sign in as an authorized participant in this order before confirming.</p>
@@ -2334,24 +2371,25 @@ export function HandoverVerifyPage() {
           <input
             type="text"
             className="input-field"
-            placeholder="e.g. ES-742910 or 742910"
+            placeholder="Enter 6-digit OTP code"
             value={typedCode}
             onChange={(e) => setTypedCode(e.target.value.toUpperCase())}
             disabled={done || loading}
             style={{
-              fontSize: '18px',
+              fontSize: '20px',
               fontFamily: 'monospace',
-              letterSpacing: '2px',
+              letterSpacing: '3px',
               padding: '12px',
               background: '#0F100D',
               color: '#FFFFFF',
               border: '1px solid #383D33',
               borderRadius: '8px',
               width: '100%',
+              textAlign: 'center',
             }}
           />
           <span style={{ fontSize: '11px', color: '#92978F' }}>
-            OTP is sent via SMS & Email to the registered participant.
+            Ask the initiating sender to present the in-app code displayed on their screen.
           </span>
         </div>
 
