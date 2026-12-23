@@ -1,18 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  CheckCircle2,
-  FileCode,
   FileSpreadsheet,
-  FileText,
-  FolderPlus,
-  Globe,
-  HardDrive,
-  Link as LinkIcon,
   Plus,
   RefreshCw,
-  Search,
-  UploadCloud,
-  XCircle,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import {
@@ -208,7 +198,6 @@ export function AdminLibraryManagement({ onMessage }: { onMessage: (msg: string)
     const sub = submissions.find(s => s.id === subId);
 
     if (approve && sub) {
-      // Create library resource
       await supabase.from('library_resources').insert({
         title: sub.title,
         description: sub.description,
@@ -383,6 +372,16 @@ export function AdminLibraryManagement({ onMessage }: { onMessage: (msg: string)
               />
             </div>
             <div className="field">
+              <label>Branch Slug (Optional)</label>
+              <input
+                type="text"
+                className="input-field"
+                placeholder="cs, it, extc, mech"
+                value={branchSlug}
+                onChange={e => setBranchSlug(e.target.value)}
+              />
+            </div>
+            <div className="field">
               <label>Semester / Year *</label>
               <input
                 type="number"
@@ -391,6 +390,26 @@ export function AdminLibraryManagement({ onMessage }: { onMessage: (msg: string)
                 className="input-field"
                 value={semester}
                 onChange={e => setSemester(Number(e.target.value))}
+              />
+            </div>
+            <div className="field">
+              <label>Resource Type</label>
+              <select className="input-field" value={resourceType} onChange={e => setResourceType(e.target.value)}>
+                <option value="handwritten_notes">Handwritten Notes</option>
+                <option value="typed_notes">Typed Notes</option>
+                <option value="pyq">Previous Year Questions (PYQ)</option>
+                <option value="lab_record">Lab Manual / Record</option>
+                <option value="mcq_bank">MCQ Bank</option>
+                <option value="revision_notes">Revision Notes</option>
+              </select>
+            </div>
+            <div className="field">
+              <label>Author / Contributor Name</label>
+              <input
+                type="text"
+                className="input-field"
+                value={authorName}
+                onChange={e => setAuthorName(e.target.value)}
               />
             </div>
           </div>
@@ -404,6 +423,29 @@ export function AdminLibraryManagement({ onMessage }: { onMessage: (msg: string)
               value={subjectName}
               onChange={e => setSubjectName(e.target.value)}
             />
+          </div>
+
+          <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+            <label style={{ display: 'flex', gap: '8px', alignItems: 'center', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={isPremium}
+                onChange={e => setIsPremium(e.target.checked)}
+              />
+              <span>Is Premium Material?</span>
+            </label>
+            {isPremium && (
+              <div className="field" style={{ maxWidth: '160px' }}>
+                <input
+                  type="number"
+                  min="0"
+                  className="input-field"
+                  placeholder="Price in INR"
+                  value={priceInr}
+                  onChange={e => setPriceInr(Number(e.target.value))}
+                />
+              </div>
+            )}
           </div>
 
           <div className="field">

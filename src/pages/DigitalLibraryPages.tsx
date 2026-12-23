@@ -6,20 +6,14 @@ import {
   BookMarked,
   BookOpen,
   Briefcase,
-  Check,
   Cpu,
-  Download,
   ExternalLink,
   Eye,
-  Filter,
   GraduationCap,
-  Lock,
   Pill,
   Scale,
   Search,
-  Sparkles,
   Stethoscope,
-  Upload,
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import {
@@ -71,18 +65,15 @@ export function LibraryLandingPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [streams, setStreams] = useState<LibraryStream[]>([]);
   const [recentResources, setRecentResources] = useState<LibraryResource[]>([]);
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadData() {
-      setLoading(true);
       const [sData, rData] = await Promise.all([
         fetchLibraryStreams(),
         fetchLibraryResources({ sortBy: 'latest' }),
       ]);
       setStreams(sData);
       setRecentResources(rData.slice(0, 6));
-      setLoading(false);
     }
     void loadData();
   }, []);
@@ -488,14 +479,12 @@ export function LibraryResourceDetailPage() {
 
 export function MyLibraryPage() {
   const { user } = useAuth();
-  const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
   const [bookmarkedResources, setBookmarkedResources] = useState<LibraryResource[]>([]);
 
   useEffect(() => {
     async function load() {
       if (!user) return;
       const ids = await fetchUserBookmarks(user.id);
-      setBookmarkedIds(ids);
       if (ids.length > 0) {
         const allRes = await fetchLibraryResources({});
         setBookmarkedResources(allRes.filter(r => ids.includes(r.id)));
