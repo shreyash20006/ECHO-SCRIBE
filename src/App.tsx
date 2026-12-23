@@ -24,6 +24,12 @@ const ManualDetailsPage = lazy(() =>
   import('./pages/ManualDetailsPage').then(m => ({ default: m.ManualDetailsPage })),
 );
 
+const LibraryLandingPage = lazy(() => import('./pages/DigitalLibraryPages').then(m => ({ default: m.LibraryLandingPage })));
+const LibraryBrowsePage = lazy(() => import('./pages/DigitalLibraryPages').then(m => ({ default: m.LibraryBrowsePage })));
+const LibraryStreamPage = lazy(() => import('./pages/DigitalLibraryPages').then(m => ({ default: m.LibraryStreamPage })));
+const LibraryResourceDetailPage = lazy(() => import('./pages/DigitalLibraryPages').then(m => ({ default: m.LibraryResourceDetailPage })));
+const MyLibraryPage = lazy(() => import('./pages/DigitalLibraryPages').then(m => ({ default: m.MyLibraryPage })));
+
 const ApplicationPage = lazy(() => import('./pages/Workflows').then(m => ({ default: m.ApplicationPage })));
 const ApplicationConfirmationPage = lazy(() =>
   import('./pages/Workflows').then(m => ({ default: m.ApplicationConfirmationPage })),
@@ -71,6 +77,12 @@ export default function App() {
           <Route path="pricing" element={<PricingPage />} />
           <Route path="login" element={<LoginPage />} />
           <Route path="mentorship" element={<MentorshipComingSoonPage />} />
+          <Route path="library" element={<LibraryLandingPage />} />
+          <Route path="library/browse" element={<LibraryBrowsePage />} />
+          <Route path="library/stream/:streamSlug" element={<LibraryStreamPage />} />
+          <Route path="library/course/:courseSlug" element={<LibraryStreamPage />} />
+          <Route path="library/resource/:resourceId" element={<LibraryResourceDetailPage />} />
+          <Route path="library/my-library" element={<Protected><MyLibraryPage /></Protected>} />
           <Route path="join/:kind" element={<ApplicationPage />} />
           <Route path="terms" element={<LegalPage kind="terms" />} />
           <Route path="privacy" element={<LegalPage kind="privacy" />} />

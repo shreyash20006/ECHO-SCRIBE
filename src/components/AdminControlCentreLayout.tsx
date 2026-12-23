@@ -72,6 +72,7 @@ export type AdminConsoleSection =
   | 'users'
   | 'finance'
   | 'quality'
+  | 'library'
   | 'marketing'
   | 'analytics'
   | 'settings';
@@ -106,6 +107,7 @@ const SECTION_META: Record<AdminConsoleSection, { label: string; subtitle: strin
   users: { label: 'User Management', subtitle: 'Student accounts, writer applications, runner onboarding & team roster' },
   finance: { label: 'Finance', subtitle: 'Payments, COD collections, commission ledger, worker earnings & weekly payouts' },
   quality: { label: 'Quality & Support', subtitle: 'Disputes, cancellation requests, refunds, QR handovers & OTP audit events' },
+  library: { label: 'Digital Library', subtitle: 'Academic streams, course resources, PDF uploads & CSV bulk import' },
   marketing: { label: 'Marketing & Comms', subtitle: 'Targeted platform broadcasts, push outbox health & mentorship sessions' },
   analytics: { label: 'Analytics', subtitle: 'Calculated order velocity, revenue trends & fulfilment conversion' },
   settings: { label: 'System Settings', subtitle: 'Academic course catalogue, commercial pricing rules, security health & audit logs' },
@@ -154,6 +156,7 @@ export function AdminConsoleShell({
     { id: 'users', label: 'User Management', icon: Users, badge: badges.users },
     { id: 'finance', label: 'Finance', icon: Landmark },
     { id: 'quality', label: 'Quality & Support', icon: ShieldCheck, badge: badges.quality },
+    { id: 'library', label: 'Digital Library', icon: BookOpen },
     { id: 'marketing', label: 'Marketing & Comms', icon: Megaphone },
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'settings', label: 'System Settings', icon: Settings },

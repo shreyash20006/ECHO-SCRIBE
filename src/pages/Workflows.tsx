@@ -34,6 +34,7 @@ import {
   AdminWriterApplicationsPanel,
 } from '../components/AdminOperationsSections';
 import { AdminMentorshipManagement } from '../components/AdminMentorshipManagement';
+import { AdminLibraryManagement } from '../components/AdminLibraryManagement';
 import { AdminBroadcastCentre } from '../components/AdminBroadcastCentre';
 import { AdminOrderDetailPanel, orderStatusBadgeClass } from '../components/AdminOrderDetailPanel';
 import { AdminCataloguePage } from './Pages';
@@ -3268,6 +3269,13 @@ export function AdminWorkspace() {
             onRetry={() => void load()}
           />
         </>
+      )}
+
+      {/* ================================================================================
+          SECTION 5.5: DIGITAL LIBRARY MANAGEMENT
+          ================================================================================ */}
+      {adminSection === 'library' && (
+        <AdminLibraryManagement onMessage={setMessage} />
       )}
 
       {/* ================================================================
