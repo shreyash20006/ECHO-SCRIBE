@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType, type NavigateFunction } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, ChevronDown, ClipboardList, Home, Instagram, LogOut, Mail, Menu, PenTool, PlusCircle, Settings, ShieldCheck, Truck, UserRound, WifiOff, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ChevronDown, ClipboardList, Home, Instagram, Linkedin, LogOut, Mail, Menu, PenTool, PlusCircle, Settings, ShieldCheck, Truck, UserRound, WifiOff, X } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { signOutAndRedirect } from '../auth/signOut.js';
 import { clearAllNativeAuthStorage } from '../lib/supabaseStorage';
@@ -496,6 +496,15 @@ export function SiteLayout() {
             aria-label="ECHO SCRIBE Instagram (opens in a new tab)"
           >
             <Instagram size={16} aria-hidden="true" /> Instagram · @echoscribe.shop
+          </a>
+          <a
+            className="footer-social-link"
+            href="https://www.linkedin.com/company/echoscribeshop"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="ECHO SCRIBE LinkedIn (opens in a new tab)"
+          >
+            <Linkedin size={16} aria-hidden="true" /> LinkedIn · echoscribeshop
           </a>
         </div>
       </div>
