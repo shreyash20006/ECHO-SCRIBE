@@ -73,6 +73,7 @@ export type AdminConsoleSection =
   | 'finance'
   | 'quality'
   | 'library'
+  | 'mentorship'
   | 'marketing'
   | 'analytics'
   | 'settings';
@@ -108,7 +109,8 @@ const SECTION_META: Record<AdminConsoleSection, { label: string; subtitle: strin
   finance: { label: 'Finance', subtitle: 'Payments, COD collections, commission ledger, worker earnings & weekly payouts' },
   quality: { label: 'Quality & Support', subtitle: 'Disputes, cancellation requests, refunds, QR handovers & OTP audit events' },
   library: { label: 'Digital Library', subtitle: 'Academic streams, course resources, PDF uploads & CSV bulk import' },
-  marketing: { label: 'Marketing & Comms', subtitle: 'Targeted platform broadcasts, push outbox health & mentorship sessions' },
+  mentorship: { label: 'Mentorship', subtitle: 'Guest speakers, paid/free sessions, payment verification & post-payment meeting links' },
+  marketing: { label: 'Marketing & Comms', subtitle: 'Targeted platform broadcasts & push outbox health' },
   analytics: { label: 'Analytics', subtitle: 'Calculated order velocity, revenue trends & fulfilment conversion' },
   settings: { label: 'System Settings', subtitle: 'Academic course catalogue, commercial pricing rules, security health & audit logs' },
 };
@@ -157,6 +159,7 @@ export function AdminConsoleShell({
     { id: 'finance', label: 'Finance', icon: Landmark },
     { id: 'quality', label: 'Quality & Support', icon: ShieldCheck, badge: badges.quality },
     { id: 'library', label: 'Digital Library', icon: BookOpen },
+    { id: 'mentorship', label: 'Mentorship', icon: Sparkles },
     { id: 'marketing', label: 'Marketing & Comms', icon: Megaphone },
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'settings', label: 'System Settings', icon: Settings },

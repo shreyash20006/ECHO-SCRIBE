@@ -2802,6 +2802,13 @@ export function AdminWorkspace() {
               <button
                 type="button"
                 className="subtle-button"
+                onClick={() => setAdminSection('mentorship')}
+              >
+                Manage Mentorship
+              </button>
+              <button
+                type="button"
+                className="subtle-button"
                 onClick={() => setAdminSection('marketing')}
               >
                 Broadcast Message
@@ -3278,14 +3285,18 @@ export function AdminWorkspace() {
         <AdminLibraryManagement onMessage={setMessage} />
       )}
 
+      {/* ================================================================================
+          SECTION 5.6: MENTORSHIP & POST-PAYMENT MEETING LINKS
+          ================================================================================ */}
+      {adminSection === 'mentorship' && (
+        <AdminMentorshipManagement onMessage={setMessage} />
+      )}
+
       {/* ================================================================
-          SECTION 6: MARKETING & COMMS (Broadcasts & Mentorship Sessions)
+          SECTION 6: MARKETING & COMMS (Broadcasts)
           ================================================================ */}
       {adminSection === 'marketing' && (
-        <>
-          <AdminBroadcastCentre />
-          <AdminMentorshipManagement onMessage={setMessage} />
-        </>
+        <AdminBroadcastCentre />
       )}
 
       {/* ================================================================
