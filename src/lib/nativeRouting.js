@@ -12,6 +12,8 @@ const ALLOWED_DEEP_LINK_PATTERNS = [
   /^\/login$/,
   /^\/terms$/,
   /^\/privacy$/,
+  /^\/roadmap$/,
+  /^\/roadmap\/(bpharm|btech)$/,
   /^\/join\/(writer|delivery-partner)$/,
   /^\/app$/,
   /^\/app\/explore$/,

@@ -54,7 +54,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!android/).*)",
+      "source": "/((?!android/|roadmaps/).*)",
       "destination": "/"
     }
   ]

@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECHO SCRIBE B.Tech Roadmap</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#101010;--c:#191919;--l:#B6F20D;--t:#F5F5F0;--m:#A0A0A0;--b:#ffffff1a}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--t);font:400 15px/1.6 Inter,system-ui,sans-serif;overflow-x:hidden}
+h1,h2,h3,.logo{font-family:'Space Grotesk',system-ui,sans-serif;line-height:1.08;letter-spacing:-.02em}
+a{color:inherit;text-decoration:none}
+nav{position:fixed;inset:0 0 auto;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:16px 20px;background:#101010e6;backdrop-filter:blur(10px);font-size:13px}
+nav div{display:flex;gap:18px;color:var(--m)}.logo{font-weight:700}.logo b,em{color:var(--l);font-style:normal}
+main,footer{position:relative;z-index:1}
+#bg{position:fixed;inset:0;overflow:hidden;perspective:900px}
+#bg div{position:absolute;inset:-4%;background:center/cover;opacity:0;will-change:transform,opacity;backface-visibility:hidden}
+#bg:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#10101055,#101010d9 78%);transform:translateZ(500px) scale(2)}
+#road{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;fill:none}
+section{position:relative;z-index:1;padding:40px 20px;scroll-margin-top:50px}
+.hero{min-height:100vh;text-align:center;padding-top:110px;padding-bottom:230px}
+h1{font-size:clamp(40px,7vw,80px)}
+.hero p{color:var(--m);max-width:52ch;margin:20px auto}
+.btn{display:inline-block;border:1px solid var(--b);background:var(--c);color:var(--t);border-radius:99px;padding:13px 22px;font:600 13px Inter,sans-serif;cursor:pointer;margin:4px;transition:.2s}
+.btn:hover,.btn:focus-visible{border-color:var(--l)}.btn.p{background:var(--l);color:#101010}
+.hint{font-size:11px;letter-spacing:.2em;margin-top:16px!important}
+.stop{display:flex;min-height:75vh;align-items:center}
+.stop:nth-of-type(odd){justify-content:flex-end}
+.card{width:min(440px,calc(50% - 80px));background:#191919e6;border:1px solid var(--b);border-radius:20px;padding:26px;box-shadow:0 30px 60px #0009}
+.js .card{opacity:0;transform:perspective(900px) translateY(50px) rotateX(22deg);transition:opacity .6s,transform .6s,border-color .4s}
+.js .card.on{opacity:1;transform:none;border-color:#b6f20d66}
+.yr{color:var(--l);font-weight:600}
+h2{font-size:clamp(25px,3vw,34px);margin:8px 0}
+.sm{color:var(--m)}h3{font-size:15px;margin:18px 0 6px}
+ul{padding-left:18px;color:#d0d0cc}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{border:1px solid var(--b);border-radius:99px;padding:3px 11px;font-size:12px}
+.card svg{width:100%;max-width:220px;stroke:var(--l);stroke-width:2;fill:none;margin-bottom:10px}
+.skills{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.skills div{border:1px solid var(--b);border-radius:12px;padding:10px;font-size:12px}
+.skills i{display:block;font-style:normal;color:var(--l);font-size:20px;width:max-content;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.pit{display:block;width:100%;text-align:left;margin:8px 0 0;border-radius:12px}
+.head{text-align:center;background:var(--bg);border:1px solid var(--b);border-radius:20px;max-width:640px;margin:0 auto 40px;padding:24px}
+.paths{display:grid;grid-template-columns:1fr 1fr;gap:24px 150px;max-width:1000px;margin:auto}
+.end{text-align:center;background:var(--bg);padding:90px 20px}
+footer{position:relative;background:var(--bg);text-align:center;color:var(--m);font-size:12px;padding:30px 20px 90px}
+#meter{position:fixed;z-index:5;right:12px;bottom:12px;background:var(--c);border:1px solid var(--b);border-radius:12px;padding:8px 14px;font-size:11px;width:190px}
+#meter div{height:3px;background:var(--l);width:0;margin-top:5px}
+dialog{margin:auto;background:var(--c);color:var(--t);border:1px solid var(--l);border-radius:18px;padding:24px;max-width:min(400px,90vw)}
+dialog::backdrop{background:#000b}
+@media(max-width:760px){
+nav div a:first-child{display:none}
+.hero{text-align:left}
+section.stop,section.careers{padding-left:62px;padding-right:14px}
+.stop{min-height:0;padding-block:36px}
+.card{width:100%;padding:20px}
+.paths{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.end,footer{background:transparent!important;text-shadow:0 2px 10px #000}
+.flow{max-width:900px;margin:auto;text-align:center}
+.node{display:block;background:#191919f2;border:1px solid var(--b);border-radius:14px;padding:14px;color:var(--t)}
+.root{display:inline-block;background:var(--l);color:#101010;font-weight:700;padding:14px 34px}
+.stem{width:2px;height:28px;background:var(--l);margin:auto}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;border-top:2px solid var(--l);padding-top:0;align-items:start}
+.cols>div>.node{margin-top:0}
+.node b{display:block;font-family:'Space Grotesk',sans-serif}
+a.node span{display:block;color:var(--l);font-size:12px;margin-top:6px}
+a.node:hover,a.node:focus-visible{border-color:var(--l)}
+#page{position:fixed;inset:0;z-index:8;background:var(--bg);overflow:auto;padding:24px 16px 70px;display:none}
+#page .in{max-width:760px;margin:auto}
+#page h2{margin:18px 0 6px}#page h3{font-size:17px;margin:26px 0 8px;color:var(--l)}
+#page table{width:100%;border-collapse:collapse;font-size:14px}#page td,#page th{border:1px solid var(--b);padding:8px;text-align:left}
+#page a{color:var(--l);text-decoration:underline}#page a.btn{color:var(--t);text-decoration:none}
+@media(max-width:760px){.cols{grid-template-columns:1fr;border:0}.cols>div>.stem{display:block}section.flowsec{padding-left:62px;padding-right:14px}}
+</style>
+</head>
+<body>
+<nav><a class="logo" href="/roadmap" target="_top">ECHO / <b>SCRIBE</b></a><div><a href="#top">Overview</a><a href="#y1">The Journey</a><a href="#careers">Career Paths</a></div></nav>
+<div id="bg" aria-hidden="true"></div>
+<main id="top">
+<svg id="road" aria-hidden="true"></svg>
+<section class="hero">
+<h1>Your B.Tech Journey<br><em>Starts Here.</em></h1>
+<p>Four years. Eight semesters. Countless systems to build. Discover where your engineering degree can take you.</p>
+<a class="btn p" href="#y1">START YOUR JOURNEY →</a>
+<p class="hint">SCROLL TO EXPLORE ↓</p>
+</section>
+<div id="stops"></div>
+<section class="careers" id="careers">
+<div class="head"><h2>YOUR DEGREE. YOUR DIRECTION.</h2><p class="sm">Campus placements, GATE, MS, or startups — every path demands consistent projects, fundamentals, and proof of work.</p></div>
+<div class="paths" id="paths"></div>
+</section>
+<section class="flowsec" id="flow"><div class="flow"><div class="head"><h2>B.TECH KE BAAD KYA?</h2><p class="sm">Exam ya path par tap karke poori detail dekho.</p></div><div class="node root">B.TECH</div><div class="stem"></div><div class="cols"><div><div class="stem"></div><div class="node"><b>Higher studies</b>M.Tech, MS Abroad, MBA</div><div class="stem"></div><a class="node" href="#exam-gate"><b>GATE (CS / DA)</b>IIT, IISc, NIT &amp; PSU<span>View subjects →</span></a><div class="stem"></div><a class="node" href="#exam-cat"><b>CAT / XAT</b>IIM &amp; top MBA<span>View subjects →</span></a><div class="stem"></div><a class="node" href="#exam-gre"><b>GRE + IELTS/TOEFL</b>MS in US, EU, Canada<span>View details →</span></a></div><div><div class="stem"></div><div class="node"><b>Job &amp; Industry</b>Product, service, core &amp; govt</div><div class="stem"></div><div class="node"><b>Software &amp; Product</b>SDE, Frontend, Backend, Full-Stack, DevOps</div><div class="stem"></div><div class="node"><b>AI, Data &amp; Cloud</b>ML Engineer, Data Scientist, Cloud Architect</div><div class="stem"></div><a class="node" href="#exam-psu"><b>PSU / ISRO / DRDO</b>Scientist &amp; Govt Engineering<span>View options →</span></a></div><div><div class="stem"></div><div class="node"><b>Apna kaam</b>Startup, SaaS or Freelancing</div><div class="stem"></div><div class="node"><b>Build in Public</b>Open source, hackathons &amp; dev portfolio</div><div class="stem"></div><div class="node"><b>Ship Products</b>Micro-SaaS, agency, or seed-stage startup</div></div></div></div></section>
+<section class="end" id="end">
+<h2>THE WORLD OF TECH IS WAITING.</h2>
+<p class="sm">Your degree gives the foundation. Your code and curiosity decide the destination.</p><br>
+<button class="btn p" data-go="opportunities">EXPLORE OPPORTUNITIES →</button>
+<button class="btn" data-go="mentorship">DISCOVER MENTORSHIP →</button>
+</section>
+</main>
+<div id="page" role="dialog" aria-modal="true"></div>
+<footer><b class="logo">ECHO SCRIBE</b><br>Learn. Connect. Grow.<br>Subjects and semester order follow typical RTMNU &amp; DBATU B.Tech (CSE/IT) curricula. Check your university’s current syllabus.</footer>
+<div id="meter"><span id="pct">YOUR JOURNEY — 0%</span><div id="fill"></div></div>
+<dialog id="dlg"><h2 id="dt"></h2><p class="sm" id="dp"></p><br><form method="dialog"><button class="btn p">Close</button></form></dialog>
+<script>
+const LINKS={opportunities:'/library/stream/engineering',mentorship:'/mentorship'};
+const $=s=>document.querySelector(s);
+const li=a=>'<ul>'+a.split('|').map(x=>`<li>${x}</li>`).join('')+'</ul>';
+const tags=a=>'<div class="tags">'+a.split('|').map(x=>`<span>${x}</span>`).join('')+'</div>';
+const art={
+chip:'<svg viewBox="0 0 220 80"><rect x="70" y="16" width="80" height="48" rx="8"/><rect x="86" y="28" width="48" height="24" rx="4"/><path d="M52 28h18M52 40h18M52 52h18M150 28h18M150 40h18M150 52h18M92 6v10M110 6v10M128 6v10M92 64v10M110 64v10M128 64v10"/></svg>',
+term:'<svg viewBox="0 0 220 74"><rect x="20" y="10" width="180" height="54" rx="8"/><path d="M20 24h180M40 40l10 7-10 7M62 54h28M104 40h54M104 52h34"/></svg>'};
+const year=(n,word,title,sub,sem,topics,todo,skills,extra,pic)=>`${art[pic]}<div class="yr">0${n} / YEAR ${word}</div><h2>${title}</h2><p class="sm">${sub} ${sem}</p><h3>Topics</h3>${tags(topics)}<h3>What to do</h3>${li(todo)}<h3>Skills</h3>${tags(skills)}${extra}`;
+const pit=(h,list)=>`<div class="yr">Opportunity pit stop</div><h2>${h}</h2><p class="sm">Illustrative examples, not live listings.</p>`+list.map(([t,d])=>`<button class="btn pit" data-t="${t}" data-d="${d}">${t} +</button>`).join('');
+const stops=[
+['y1',year(1,'ONE','BUILD YOUR FOUNDATION','Master core maths, logic, and your first language.','Semesters 1 and 2 (RTMNU & DBATU).','Engineering Mathematics I & II|Engineering Physics & Chemistry|Programming in C / Python|Basic Electrical & Electronics|Engineering Graphics|Communication Skills','Write code every single day|Master loops, arrays, pointers & functions|Build 3 mini CLI/web projects|Set up GitHub & LinkedIn early|Join coding and robotics clubs','Problem solving|Git basics|Clean code|Study discipline','<h3>Branch exploration</h3><p class="sm">Sample software dev, AI/ML, cybersecurity, cloud, and core electronics to see what clicks.</p>','term')],
+['p1',pit('Ship & explore early',[['Hackathons','Sample: Smart India Hackathon (SIH) internal round or a 24-hour college hackathon.'],['Open Source','Sample: participate in Hacktoberfest by fixing documentation or beginner issues on GitHub.']])],
+['y2',year(2,'TWO','CORE CS & ARCHITECTURE','Think like an engineer — data, systems, and design.','Semesters 3 and 4.','Data Structures & Algorithms|Object-Oriented Programming|Operating Systems|Database Management Systems|Computer Organization|Discrete Mathematics','Solve 150–250 DSA problems on LeetCode|Build one full-stack CRUD web app|Learn SQL joins, indexing & normalization|Understand processes, threads & memory|Start researching summer internships','DSA fundamentals|SQL & schema design|Web development|Debugging','<h3>Suggested actions</h3>'+li('Contribute to college tech fest apps|Document projects with clean READMEs|Host live demos on Vercel / Render|Draft your first 1-page tech resume'),'chip')],
+['garage','<div class="yr">Road-side stop</div><h2>DEVELOPER SKILL GARAGE</h2><div class="skills">'+['⌥ Git & GitHub','⌘ DSA & LeetCode','▦ SQL & DBMS','◈ Full-Stack Dev','◫ System Design','☁ Cloud & Docker','✦ AI / ML Basics','★ Interview Prep'].map(s=>`<div><i>${s[0]}</i>${s.slice(2)}</div>`).join('')+'</div>'],
+['y3',year(3,'THREE','GO DEEP & SPECIALIZE','Pick your track and build portfolio-grade software.','Semesters 5 and 6.','Design & Analysis of Algorithms|Computer Networks|Theory of Computation|Software Engineering|Compiler Design|Machine Learning / IoT|Mini Project','Choose a focus: Backend, Full-Stack, AI/ML, or Cloud|Deploy 2 production-ready projects with real users|Start GATE CS/DA preparation if aiming for M.Tech/PSU|Practice core CS subjects (OS, DBMS, CN, OOP)|Apply actively for summer internships','System architecture|REST & GraphQL APIs|CI/CD & testing|Technical writing','<h3>Specializations to explore</h3>'+tags('Backend Engineering|Full-Stack Web|AI & Data Science|Cloud & DevOps|Cybersecurity|Embedded & IoT'),'term')],
+['p2',pit('Get real exposure',[['Summer Internships','Sample: 8-week SWE, frontend, or data internship at a startup or product company.'],['GSoC / LFX / Research','Sample: open-source fellowship or faculty lab research paper in AI/Systems.'],['Competitive Programming','Sample: CodeChef, Codeforces & ICPC regional practice contests.'],['GATE Preparation','Sample: weekly subject tests and PYQ revision from 5th semester onwards.'],['System Design Study','Sample: read architecture blogs of scalable apps like Netflix, UPI, and Discord.']])],
+['y4',year(4,'FOUR','SHIP & STEP INTO INDUSTRY','Turn four years of learning into offers or research.','Semesters 7 and 8.','Cloud Computing & DevOps|Information Security|Deep Learning / Big Data|Major Capstone Project|Campus Placements|Higher Studies Prep','Deliver a strong, live-deployed Major Project|Run mock DSA + HR + system design interviews|Finalize placement applications or GATE/CAT/GRE|Review offer letters, roles & growth paths|Keep building a public engineering portfolio','Project ownership|Interview fluency|Production ops|Professional communication','','chip')]];
+$('#stops').innerHTML=stops.map(([id,h])=>`<section class="stop" id="${id}"><article class="card">${h}</article></section>`).join('');
+$('#paths').innerHTML=[['A','HIGHER STUDIES','M.Tech (IIT / IISc / NIT)|MS in CS / AI Abroad|MBA in Product or Finance|Dual-degree research tracks'],['B','COMPETITIVE EXAMS','GATE (CS / DA / EC / ME)|CAT / XAT / SNAP for MBA|GRE + IELTS / TOEFL for MS'],['C','SOFTWARE & PRODUCT','Software Development Engineer|Frontend / Backend / Full-Stack|Mobile (Android / iOS / Flutter)|QA Automation & SRE'],['D','AI, DATA & CLOUD','Machine Learning Engineer|Data Scientist / Analytics|Cloud & DevOps Architect|Cybersecurity Analyst'],['E','RESEARCH & ACADEMIA','Research Intern / Fellow|Publications & patents|Teaching & PhD tracks|National labs (DRDO / ISRO)'],['F','STARTUPS & FREELANCE','Build a Micro-SaaS product|Join an early-stage startup|Tech consulting & agency|Developer content & tooling']].map(([k,t,l])=>`<article class="card path"><div class="yr">PATH ${k}</div><h3>${t}</h3>${li(l)}</article>`).join('');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-t],[data-go]');if(!b)return;const g=b.dataset.go;if(g&&LINKS[g])return (window.top||window).location.assign(LINKS[g]);$('#dt').textContent=g?'Link coming soon':b.dataset.t;$('#dp').textContent=g?'Add the '+g+' page URL in LINKS to connect this button.':b.dataset.d+' (Illustrative)';$('#dlg').showModal()});
+document.documentElement.classList.add('js');
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{threshold:.08});
+document.querySelectorAll('.card').forEach(c=>io.observe(c));
+
+const svg=$('#road'),main=$('main'),calm=matchMedia('(prefers-reduced-motion: reduce)');
+let path,car,total=0,now=0,goal=0,raf=0,mob;
+const box=el=>{const r=el.getBoundingClientRect(),m=main.getBoundingClientRect();return{x:r.left-m.left,y:r.top-m.top,w:r.width,h:r.height}};
+function build(){
+const W=main.clientWidth,H=main.offsetHeight;mob=W<=760;
+const cx=mob?30:W/2,a=mob?12:55,hero=box($('.hero'));
+const pts=[[cx,hero.h-150]];
+document.querySelectorAll('.stop').forEach((s,i)=>{const b=box(s);pts.push([cx+(i%2?-a:a),b.y+b.h/2])});
+const c=box($('#careers')),end=box($('#end'));
+pts.push([cx,c.y],[cx,end.y+10]);
+let d=`M${pts[0]}`;
+for(let i=1;i<pts.length;i++){const[x0,y0]=pts[i-1],[x,y]=pts[i],my=(y0+y)/2;d+=`C${x0},${my} ${x},${my} ${x},${y}`}
+let br='';
+document.querySelectorAll('.path').forEach(p=>{const b=box(p),top=b.y+(p.classList.contains('on')?0:-50),y=top+40,x=b.x>cx?b.x:b.x+b.w;br+=`M${cx},${y-70}C${cx},${y} ${cx},${y} ${x},${y}`});
+const w=mob?30:54,line=(p,col,sw,x='')=>`<path d="${p}" stroke="${col}" stroke-width="${sw}" ${x}/>`;
+svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+svg.innerHTML=line(br,'#777',mob?10:18)+line(br,'#343434',mob?7:14)+line(d,'#0009',w+14)+line(d,'#777',w+4)+line(d,'#343434',w)+line(d,'#F5F5F0',2,'stroke-dasharray="14 14" id="mid"')+
+`<g id="car"><g transform="scale(${mob?.65:1})"><ellipse cy="5" rx="30" ry="18" fill="#0008"/><path d="M24-8L70-22V22L24 8z" fill="#fff" opacity=".12"/><rect x="-25" y="-18" width="12" height="36" rx="3" fill="#000"/><rect x="11" y="-18" width="12" height="36" rx="3" fill="#000"/><rect x="-28" y="-15" width="56" height="30" rx="12" fill="#B6F20D"/><rect x="-13" y="-11" width="27" height="22" rx="7" fill="#101010"/><circle cx="26" cy="-8" r="3" fill="#fff"/><circle cx="26" cy="8" r="3" fill="#fff"/></g></g>`;
+path=$('#mid');car=$('#car');total=path.getTotalLength();
+aim();now=goal;place();
+}
+function aim(){
+const start=path.getPointAtLength(0).y,max=document.documentElement.scrollHeight-innerHeight;
+const top=main.getBoundingClientRect().top;
+const last=path.getPointAtLength(total).y;
+const p=Math.min(1,Math.max(0,scrollY/max));
+let y=Math.max(start,Math.min(last,-top+innerHeight*.55));
+if(scrollY<innerHeight*.5)y=start+(y-start)*Math.max(0,scrollY/(innerHeight*.5));
+if(p>.995)y=last;
+let lo=0,hi=total;for(let i=0;i<22;i++){const m=(lo+hi)/2;path.getPointAtLength(m).y<y?lo=m:hi=m}
+goal=lo;
+}
+function place(){
+const p=path.getPointAtLength(now),q=path.getPointAtLength(Math.min(total,now+4)),o=path.getPointAtLength(Math.max(0,now-4));
+car.setAttribute('transform',`translate(${p.x},${p.y}) rotate(${Math.atan2(q.y-o.y,q.x-o.x)*180/Math.PI})`);
+const pc=Math.round(now/total*100);$('#pct').textContent=`YOUR JOURNEY — ${pc}%`;$('#fill').style.width=pc+'%';
+}
+function tick(){
+now=calm.matches?goal:now+(goal-now)*.16;
+if(Math.abs(goal-now)<.6)now=goal;
+place();raf=now===goal?0:requestAnimationFrame(tick);
+}
+addEventListener('scroll',()=>{aim();raf||=requestAnimationFrame(tick)},{passive:true});
+let t;new ResizeObserver(()=>{clearTimeout(t);t=setTimeout(build,100)}).observe(main);
+build();
+
+// Ambient scene backgrounds (add custom image URLs into PHOTOS to replace gradients)
+const PHOTOS=[];
+const GRADS=[
+'radial-gradient(circle at 20% 25%, #b6f20d26, transparent 42%), radial-gradient(circle at 80% 75%, #2a331066, transparent 48%), linear-gradient(135deg,#101010,#171a12 55%,#101010)',
+'radial-gradient(circle at 80% 20%, #b6f20d22, transparent 42%), radial-gradient(circle at 22% 78%, #1d2836aa, transparent 48%), linear-gradient(155deg,#101010,#12171b 55%,#101010)',
+'radial-gradient(circle at 50% 18%, #b6f20d2b, transparent 40%), radial-gradient(circle at 18% 72%, #242424aa, transparent 48%), linear-gradient(180deg,#111,#171717 50%,#101010)'
+];
+const SCENES=[['.hero',0],['#y1',1],['#y2',2],['#y3',0],['#y4',1],['#careers',2],['#flow',0],['#end',1]];
+const layers=SCENES.map(([,n])=>{const d=document.createElement('div');if(PHOTOS.length){d.style.backgroundImage=`url("${PHOTOS[n%PHOTOS.length]}")`}else{d.style.backgroundImage=GRADS[n%GRADS.length]}document.getElementById('bg').appendChild(d);return d});
+let queued=0;
+function scene(){
+queued=0;
+const mid=innerHeight/2,c=SCENES.map(([q])=>{const r=document.querySelector(q).getBoundingClientRect();return q==='#careers'?r.top+mid:r.top+r.height/2});
+let f=0;
+for(let i=0;i<c.length-1;i++)if(mid>c[i])f=i+Math.min(1,(mid-c[i])/(c[i+1]-c[i]));
+const k=Math.floor(f),x=Math.min(1,Math.max(0,(f-k-.3)/.4));f=k+x*x*(3-2*x);
+const flat=matchMedia('(prefers-reduced-motion: reduce)').matches;
+layers.forEach((l,i)=>{const d=i-f,a=Math.abs(d);l.style.opacity=Math.max(0,1-a);
+l.style.transform=flat||a>=1?'none':`translate3d(0,${d*12}%,${-a*260}px) rotateX(${-d*35}deg) scale(${1.12+a*.1})`});
+}
+const later=()=>{queued||=requestAnimationFrame(scene)};
+addEventListener('scroll',later,{passive:true});addEventListener('resize',later);scene();
+
+// Exam detail pages
+const link=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+const tbl=r=>'<table>'+r.map((x,i)=>'<tr>'+x.map(c=>i?`<td>${c}</td>`:`<th>${c}</th>`).join('')+'</tr>').join('')+'</table>';
+const colleges='<h3>Top engineering colleges (NIRF reference)</h3>'+tbl([['Tier','Institutes'],['IITs','IIT Madras, Delhi, Bombay, Kanpur, Kharagpur, Roorkee, Guwahati'],['IISc & IIITs','IISc Bengaluru, IIIT Hyderabad, IIIT Allahabad, IIIT Bengaluru'],['NITs & State','NIT Trichy, Surathkal, Warangal, VNIT Nagpur, COEP Pune, VJTI Mumbai']])+'<p class="sm">Latest ranking '+link('https://www.nirfindia.org','nirfindia.org')+' par check karein. Branch cutoff har saal vary karta hai.</p>';
+const EXAMS={
+gate:['GATE (CS / DA)','Graduate Aptitude Test in Engineering — IITs, IISc, NITs mein M.Tech, MS aur PSU recruitments ke liye.',
+'<h3>Papers and subjects</h3>'+tbl([['Paper','Core Subjects','Format'],['CS (Computer Science)','Discrete Math, DSA, OS, DBMS, CN, COA, TOC, Compiler, Digital Logic','100 marks (15 GA + 85 CS)'],['DA (Data Science & AI)','Probability, Linear Algebra, Calculus, Python/DSA, ML, AI, Warehousing','100 marks (15 GA + 85 DA)']])+
+'<p class="sm">3 hours, MCQ + MSQ + NAT. Qualifying cut-off paper difficulty ke hisaab se har saal badalta hai — IIT/IISc CS admission ke liye generally top 1–2% rank target karein.</p><p>'+link('https://gate2027.iitm.ac.in','Official GATE portal')+'</p>'+
+'<h3>Where GATE scores are used</h3>'+li('M.Tech / MS / PhD admissions across IITs, IISc, NITs & IIITs|Monthly stipend for eligible M.Tech scholars|PSU recruitment (ONGC, IOCL, NTPC, BHEL, PGCIL, etc.) — check latest PSU notices')],
+cat:['CAT / XAT / MBA','Management, Product Management, Consulting aur Finance careers ke liye.',
+'<h3>Sections</h3>'+li('VARC: Verbal Ability & Reading Comprehension|DILR: Data Interpretation & Logical Reasoning|QA: Quantitative Aptitude')+
+'<h3>Top targets</h3>'+li('IIM A / B / C / L / K / I|FMS Delhi, XLRI Jamshedpur, SPJIMR Mumbai, MDI Gurgaon|IIT Bombay SJMSOM, IIT Delhi DMS (great tech-MBA ROI)')+
+'<p class="sm">Engineering applicants ke liye 98–99.5+ percentile + strong profile & work experience helpful hota hai.</p><p>'+link('https://iimcat.ac.in','Official: iimcat.ac.in')+'</p>'],
+gre:['GRE + IELTS / TOEFL','MS in CS, AI, Data Science or Systems abroad (US, Germany, Europe, Canada, Australia).',
+'<h3>Checklist</h3>'+li('GRE General Test (Quant, Verbal, Analytical Writing) — check if waived|IELTS (6.5–7.5+) or TOEFL iBT (90–105+)|Strong SOP (Statement of Purpose) + 3 LORs from professors/managers|Research papers, open-source contributions, or relevant work experience')+
+'<h3>Popular destinations</h3>'+li('USA: MS CS/AI (STEM OPT), top assistantships|Germany: low/no tuition public universities (DAAD info)|Canada & Europe: MS + co-op pathways')],
+psu:['Placements, PSU, ISRO & DRDO','Campus/off-campus tech roles aur government scientific positions.',
+'<h3>Private tech prep checklist</h3>'+li('DSA: 300+ medium/hard patterns (arrays, trees, graphs, DP)|Core CS: OS, DBMS, CN, OOP & SQL|2–3 live-deployed projects with clean GitHub READMEs|System Design basics + behavioural STAR stories')+
+'<h3>Government & defence engineering</h3>'+li('ISRO ICRB Scientist/Engineer (SC) separate exam|DRDO Scientist B (GATE + interview)|BARC OCES/DGFS engineering tracks|NIC, CDAC, Banking IT Officer (IBPS SO IT)')]};
+const pg=document.getElementById('page');
+function route(){
+const e=EXAMS[location.hash.replace('#exam-','')];
+pg.style.display=e&&location.hash.startsWith('#exam-')?'block':'none';
+document.body.style.overflow=e?'hidden':'';
+if(!e)return;
+pg.innerHTML=`<div class="in"><a class="btn" href="#flow">← Back to roadmap</a><h2>${e[0]}</h2><p class="sm">${e[1]}</p>${e[2]}${location.hash==='#exam-psu'?'':colleges}<p class="sm">Always verify dates, eligibility, and cut-offs on the official exam portals.</p></div>`;
+pg.scrollTop=0;
+}
+addEventListener('hashchange',route);route();
+</script>
+</body>
+</html>

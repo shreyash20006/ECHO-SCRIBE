@@ -29,6 +29,8 @@ const LibraryBrowsePage = lazy(() => import('./pages/DigitalLibraryPages').then(
 const LibraryStreamPage = lazy(() => import('./pages/DigitalLibraryPages').then(m => ({ default: m.LibraryStreamPage })));
 const LibraryResourceDetailPage = lazy(() => import('./pages/DigitalLibraryPages').then(m => ({ default: m.LibraryResourceDetailPage })));
 const MyLibraryPage = lazy(() => import('./pages/DigitalLibraryPages').then(m => ({ default: m.MyLibraryPage })));
+const RoadmapHubPage = lazy(() => import('./pages/RoadmapPage').then(m => ({ default: m.RoadmapHubPage })));
+const RoadmapDetailPage = lazy(() => import('./pages/RoadmapPage').then(m => ({ default: m.RoadmapDetailPage })));
 
 const ApplicationPage = lazy(() => import('./pages/Workflows').then(m => ({ default: m.ApplicationPage })));
 const ApplicationConfirmationPage = lazy(() =>
@@ -83,6 +85,9 @@ export default function App() {
           <Route path="library/course/:courseSlug" element={<LibraryStreamPage />} />
           <Route path="library/resource/:resourceId" element={<LibraryResourceDetailPage />} />
           <Route path="library/my-library" element={<Protected><MyLibraryPage /></Protected>} />
+          <Route path="roadmap" element={<RoadmapHubPage />} />
+          <Route path="roadmap/bpharm" element={<RoadmapDetailPage track="bpharm" />} />
+          <Route path="roadmap/btech" element={<RoadmapDetailPage track="btech" />} />
           <Route path="join/:kind" element={<ApplicationPage />} />
           <Route path="terms" element={<LegalPage kind="terms" />} />
           <Route path="privacy" element={<LegalPage kind="privacy" />} />

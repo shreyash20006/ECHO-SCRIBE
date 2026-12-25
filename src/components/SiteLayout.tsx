@@ -30,7 +30,7 @@ import { BrandedSplashScreen } from './BrandedSplashScreen';
 import { PaymentLogoStrip } from './PaymentLogoStrip';
 import { useTheme } from '../theme/ThemeProvider';
 
-const publicLinks = [['Digital Library', '/library'], ['How it works', '/how-it-works'], ['Mentorship', '/mentorship'], ['About us', '/about'], ['Pricing', '/pricing'], ['Become a writer', '/join/writer']];
+const publicLinks = [['Digital Library', '/library'], ['Roadmap', '/roadmap'], ['How it works', '/how-it-works'], ['Mentorship', '/mentorship'], ['About us', '/about'], ['Pricing', '/pricing'], ['Become a writer', '/join/writer']];
 
 const prefetchedRouteGroups = new Set<string>();
 function prefetchRoute(to: string) {
@@ -129,6 +129,7 @@ export function SiteLayout() {
   const isWorkspaceRoute = pathname.startsWith('/app') || pathname.startsWith('/admin');
   const isStandaloneMentorship = pathname === '/mentorship';
   const isStandaloneLibrary = pathname === '/library' || pathname.startsWith('/library/');
+  const isStandaloneRoadmap = pathname === '/roadmap' || pathname.startsWith('/roadmap/');
   const isWebAdminConsole = !nativeApp && pathname.startsWith('/admin');
   const isWebRunnerConsole = !nativeApp && pathname === '/app/runner';
   const isWebWriterConsole = !nativeApp && pathname === '/app/writer';
@@ -139,8 +140,8 @@ export function SiteLayout() {
     || pathname === '/app/profile'
     || pathname === '/app/mentorship'
   );
-  const hideWebChrome = isWebAdminConsole || isWebRunnerConsole || isWebWriterConsole || isWebStudentConsole || isStandaloneMentorship || isStandaloneLibrary;
-  const showInstagramSection = !nativeApp && !isWorkspaceRoute && !isStandaloneMentorship && !isStandaloneLibrary;
+  const hideWebChrome = isWebAdminConsole || isWebRunnerConsole || isWebWriterConsole || isWebStudentConsole || isStandaloneMentorship || isStandaloneLibrary || isStandaloneRoadmap;
+  const showInstagramSection = !nativeApp && !isWorkspaceRoute && !isStandaloneMentorship && !isStandaloneLibrary && !isStandaloneRoadmap;
   const showFooter = !nativeApp && !hideWebChrome;
   const mobileNavItems = nativeApp && user && (isWorkspaceRoute || pathname === '/') ? getAuthorizedMobileNavItems(roles) : [];
   const nativeHeader = getNativeHeaderMeta(pathname, roles);
