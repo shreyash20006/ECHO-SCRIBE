@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Calendar, Clock, ShieldCheck, Sparkles, Video } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Calendar, Clock, ShieldCheck, Video } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { formatMentorshipPrice, type GuestSpeaker, type MentorshipSession } from '../lib/mentorshipCore';
 import type { MentorshipMetrics } from '../lib/mentorshipPresence';
@@ -89,7 +89,7 @@ export function MentorshipComingSoonPage() {
       }));
       setLiveSessions(hydrated);
     }).catch(() => {
-      // Keep Coming Soon state cleanly if sessions cannot be fetched.
+      // Keep Coming Soon view cleanly if sessions cannot be fetched.
     });
     return () => {
       active = false;
@@ -160,64 +160,84 @@ export function MentorshipComingSoonPage() {
             <span className="echo-connect-brand">ECHO <span>SCRIBE</span></span>
           </Link>
           <nav className="echo-connect-header-nav" aria-label="Mentorship navigation">
-            <Link to="/" className="echo-connect-nav-link">
-              <ArrowLeft size={14} /> Home
-            </Link>
-            <Link to="/app/mentorship" className="echo-connect-nav-cta">
-              My Bookings <ArrowRight size={14} />
-            </Link>
+            <Link to="/" className="echo-connect-nav-link"><ArrowLeft size={14} /> Home</Link>
+            <Link to="/library" className="echo-connect-nav-link">Digital Library</Link>
+            <Link to="/app/mentorship" className="echo-connect-nav-cta">My Bookings <ArrowRight size={14} /></Link>
           </nav>
         </div>
       </header>
 
-      <div className="echo-connect-inner">
-        <span className="echo-connect-tag">
-          <Sparkles size={13} /> ECHO CONNECT · MENTORSHIP
-        </span>
-
-        <h1 id="echo-connect-title" className="echo-connect-title">
-          {liveSessions.length > 0 ? <>Live <span>Mentorship</span> Sessions.</> : <>Mentorship, <span>Coming Soon.</span></>}
-        </h1>
-        <p className="echo-connect-subtitle">
-          {liveSessions.length > 0
-            ? 'Book a verified seat with industry mentors & alumni. Complete secure Cashfree checkout to unlock your private session link instantly.'
-            : 'Expert-led sessions, ranker talks and career guidance. Learn from those who have been there.'}
-        </p>
-
-        {hasMetrics && (
-          <div ref={badgeRef} className={`echo-connect-live${badgeVisible ? ' is-visible' : ''}`} role="status" aria-live="polite" aria-atomic="true">
-            <span className="sr-only">
-              {metrics.liveNow !== null ? `${metrics.liveNow} live now` : ''}
-              {metrics.liveNow !== null && metrics.totalVisits !== null ? '. ' : ''}
-              {metrics.totalVisits !== null ? `${metrics.totalVisits} total visits` : ''}
-            </span>
-            {metrics.liveNow !== null && (
-              <span className="echo-connect-metric echo-connect-metric-live">
-                <span className={`echo-connect-live-dot${joinedPulse ? ' is-joining' : ''}`} aria-hidden="true" />
-                <CounterNumber value={metrics.liveNow} />
-                <span className="echo-connect-metric-label">LIVE NOW</span>
+      <div className="echo-connect-hero-band">
+        <div className="echo-connect-wrap echo-connect-hero">
+          <div>
+            <p className="echo-connect-tag mc-in">ECHO SCRIBE / MENTORSHIP</p>
+            <h1 id="echo-connect-title" className="echo-connect-title">
+              <span className="mc-in" style={{ animationDelay: '0.08s' }}>
+                {liveSessions.length > 0 ? 'Learn From' : 'Your Next'}
               </span>
-            )}
-            {metrics.liveNow !== null && metrics.totalVisits !== null && <span className="echo-connect-counter-divider" aria-hidden="true">·</span>}
-            {metrics.totalVisits !== null && (
-              <span className="echo-connect-metric echo-connect-metric-total">
-                <CounterNumber value={metrics.totalVisits} highlightOnIncrease />
-                <span className="echo-connect-metric-label">TOTAL VISITS</span>
+              <span className="mc-in" style={{ animationDelay: '0.2s' }}>
+                <em>{liveSessions.length > 0 ? 'The Best.' : 'Chapter.'}</em>
               </span>
+            </h1>
+            <p className="echo-connect-subtitle mc-in" style={{ animationDelay: '0.32s' }}>
+              {liveSessions.length > 0
+                ? 'Expert-led live sessions, resume reviews, and career guidance. Book securely with Cashfree and unlock your meeting link instantly.'
+                : 'Expert-led sessions, ranker talks and career guidance. Learn from those who have been there.'}
+            </p>
+            <div className="echo-connect-btn-row mc-in" style={{ animationDelay: '0.44s' }}>
+              <a className="echo-connect-btn p" href="#sessions">
+                {liveSessions.length > 0 ? 'Explore Sessions →' : 'See Topics →'}
+              </a>
+              <Link className="echo-connect-btn" to="/app/mentorship">My Bookings</Link>
+            </div>
+
+            {hasMetrics && (
+              <div ref={badgeRef} className={`echo-connect-live${badgeVisible ? ' is-visible' : ''}`} role="status" aria-live="polite" aria-atomic="true">
+                <span className="sr-only">
+                  {metrics.liveNow !== null ? `${metrics.liveNow} live now` : ''}
+                  {metrics.liveNow !== null && metrics.totalVisits !== null ? '. ' : ''}
+                  {metrics.totalVisits !== null ? `${metrics.totalVisits} total visits` : ''}
+                </span>
+                {metrics.liveNow !== null && (
+                  <span className="echo-connect-metric echo-connect-metric-live">
+                    <span className={`echo-connect-live-dot${joinedPulse ? ' is-joining' : ''}`} aria-hidden="true" />
+                    <CounterNumber value={metrics.liveNow} />
+                    <span className="echo-connect-metric-label">LIVE NOW</span>
+                  </span>
+                )}
+                {metrics.liveNow !== null && metrics.totalVisits !== null && <span className="echo-connect-counter-divider" aria-hidden="true">·</span>}
+                {metrics.totalVisits !== null && (
+                  <span className="echo-connect-metric echo-connect-metric-total">
+                    <CounterNumber value={metrics.totalVisits} highlightOnIncrease />
+                    <span className="echo-connect-metric-label">TOTAL VISITS</span>
+                  </span>
+                )}
+              </div>
             )}
           </div>
-        )}
 
+          <div className="echo-connect-art mc-in" style={{ animationDelay: '0.48s' }} aria-hidden="true">
+            <div className="echo-connect-sheet d1"><small>Resume Review</small><i className="h" /><i /><i /><i /></div>
+            <div className="echo-connect-sheet d2"><small>Ranker Talk</small><i className="h" /><i /><i /><i /></div>
+            <div className="echo-connect-sheet d3"><small>Live Session</small><i className="h" /><i /><i /><i /><i /><i /></div>
+          </div>
+        </div>
+      </div>
+
+      <div className="echo-connect-wrap">
         <ul className="echo-connect-topics" aria-label="Mentorship topics">
           {topics.map(topic => <li key={topic}>{topic}</li>)}
         </ul>
 
-        {liveSessions.length > 0 && (
-          <div className="echo-connect-sessions-section">
-            <div className="echo-connect-section-head">
-              <h2>Open for Registration</h2>
-              <span>{liveSessions.length} live {liveSessions.length === 1 ? 'program' : 'programs'}</span>
-            </div>
+        <section className="echo-connect-section" id="sessions">
+          <h2>{liveSessions.length > 0 ? 'Live Sessions' : 'Coming Soon'}</h2>
+          <p className="echo-connect-lead">
+            {liveSessions.length > 0
+              ? 'Registrations are open. Pick a session and unlock your Google Meet link after payment.'
+              : 'New expert mentorship sessions will be announced here shortly.'}
+          </p>
+
+          {liveSessions.length > 0 && (
             <div className={`echo-connect-grid${liveSessions.length === 1 ? ' echo-connect-grid--single' : ''}`}>
               {liveSessions.map(s => (
                 <article key={s.id} className="echo-connect-card">
@@ -232,7 +252,7 @@ export function MentorshipComingSoonPage() {
 
                   <div className="echo-connect-card-body">
                     {s.cover_image_url && (
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
                         <span className="echo-connect-cat-pill">{String(s.category || 'career')}</span>
                         <span className="echo-connect-price-tag">{formatMentorshipPrice(s.price_paise, s.is_free)}</span>
                       </div>
@@ -284,26 +304,36 @@ export function MentorshipComingSoonPage() {
                 </article>
               ))}
             </div>
-          </div>
-        )}
+          )}
+        </section>
 
-        <div className="echo-connect-steps">
-          <div className="echo-connect-step">
-            <span className="echo-connect-step-num">01 · CHOOSE</span>
-            <b>Pick a live session</b>
-            <p>Explore verified mentor programs tailored for college students.</p>
+        <section className="echo-connect-section">
+          <h2>How It Works</h2>
+          <p className="echo-connect-lead">From choosing a mentor to joining the live room in three steps.</p>
+          <div className="echo-connect-steps">
+            <article className="echo-connect-step">
+              <span className="echo-connect-step-num">01</span>
+              <div>
+                <h3>Pick a Session</h3>
+                <p>Explore verified mentors &amp; pick the topic that moves your career forward.</p>
+              </div>
+            </article>
+            <article className="echo-connect-step">
+              <span className="echo-connect-step-num">02</span>
+              <div>
+                <h3>Pay Securely</h3>
+                <p>Instant UPI, Card, or NetBanking checkout powered by Cashfree.</p>
+              </div>
+            </article>
+            <article className="echo-connect-step">
+              <span className="echo-connect-step-num">03</span>
+              <div>
+                <h3>Join Live</h3>
+                <p>Your private Google Meet or Zoom link unlocks immediately in My Bookings.</p>
+              </div>
+            </article>
           </div>
-          <div className="echo-connect-step">
-            <span className="echo-connect-step-num">02 · PAY SECURELY</span>
-            <b>Cashfree checkout</b>
-            <p>Pay via UPI, Card, or NetBanking with server-side verification.</p>
-          </div>
-          <div className="echo-connect-step">
-            <span className="echo-connect-step-num">03 · JOIN LIVE</span>
-            <b>Instant link unlock</b>
-            <p>Your private Google Meet or Zoom link unlocks right in My Bookings.</p>
-          </div>
-        </div>
+        </section>
       </div>
     </section>
   );
