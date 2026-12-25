@@ -43,11 +43,14 @@ function LibrarySubNav({ activeTab }: { activeTab: 'home' | 'browse' | 'streams'
   return (
     <div className="echo-lib-subnav">
       <div className="echo-lib-subnav-inner">
-        <Link to="/library" className="echo-lib-brand" aria-label="ECHO SCRIBE Digital Library">
+        <Link to="/" className="echo-lib-brand" aria-label="ECHO SCRIBE Home">
           <img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" className="echo-lib-logo-mark" />
           <span className="echo-lib-logo-text">ECHO <b>SCRIBE</b></span>
         </Link>
         <nav className="echo-lib-links" aria-label="Digital Library Sections">
+          <Link to="/">
+            Home
+          </Link>
           <Link to="/library" className={activeTab === 'home' ? 'active' : ''}>
             Digital Library
           </Link>

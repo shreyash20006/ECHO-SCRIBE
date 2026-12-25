@@ -128,6 +128,7 @@ export function SiteLayout() {
   const nativeApp = isNativeApp();
   const isWorkspaceRoute = pathname.startsWith('/app') || pathname.startsWith('/admin');
   const isStandaloneMentorship = pathname === '/mentorship';
+  const isStandaloneLibrary = pathname === '/library' || pathname.startsWith('/library/');
   const isWebAdminConsole = !nativeApp && pathname.startsWith('/admin');
   const isWebRunnerConsole = !nativeApp && pathname === '/app/runner';
   const isWebWriterConsole = !nativeApp && pathname === '/app/writer';
@@ -138,8 +139,8 @@ export function SiteLayout() {
     || pathname === '/app/profile'
     || pathname === '/app/mentorship'
   );
-  const hideWebChrome = isWebAdminConsole || isWebRunnerConsole || isWebWriterConsole || isWebStudentConsole || isStandaloneMentorship;
-  const showInstagramSection = !nativeApp && !isWorkspaceRoute && !isStandaloneMentorship;
+  const hideWebChrome = isWebAdminConsole || isWebRunnerConsole || isWebWriterConsole || isWebStudentConsole || isStandaloneMentorship || isStandaloneLibrary;
+  const showInstagramSection = !nativeApp && !isWorkspaceRoute && !isStandaloneMentorship && !isStandaloneLibrary;
   const showFooter = !nativeApp && !hideWebChrome;
   const mobileNavItems = nativeApp && user && (isWorkspaceRoute || pathname === '/') ? getAuthorizedMobileNavItems(roles) : [];
   const nativeHeader = getNativeHeaderMeta(pathname, roles);
