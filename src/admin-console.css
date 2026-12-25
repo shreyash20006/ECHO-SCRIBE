@@ -1241,3 +1241,59 @@
   color: #c8cdc4;
 }
 
+.echo-admin-console .modal-upload-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1.5px dashed #3c433b;
+  background: #141614;
+  transition: border-color 140ms ease;
+}
+
+.echo-admin-console .modal-upload-box:hover {
+  border-color: rgba(182, 242, 13, 0.55);
+}
+
+.echo-admin-console .modal-upload-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.echo-admin-console .modal-upload-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.echo-admin-console .modal-upload-copy b {
+  font-size: 13px;
+  color: #f5f5f0;
+}
+
+.echo-admin-console .modal-upload-copy small {
+  font-size: 11.5px;
+  color: #92978f;
+}
+
+.echo-admin-console .modal-upload-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.echo-admin-console .modal-speaker-avatar-preview {
+  width: 68px;
+  height: 68px;
+  border-radius: 14px;
+  object-fit: cover;
+  border: 1px solid #343834;
+  background: #111311;
+  flex-shrink: 0;
+}
+

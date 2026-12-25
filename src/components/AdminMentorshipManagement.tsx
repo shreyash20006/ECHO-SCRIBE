@@ -4,6 +4,7 @@ import {
   CheckCircle,
   Download,
   ExternalLink,
+  ImagePlus,
   IndianRupee,
   Linkedin,
   Lock,
@@ -11,6 +12,8 @@ import {
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  Trash2,
+  Upload,
   UserCheck,
   UserPlus,
   Users,
@@ -41,6 +44,8 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
   const [loadError, setLoadError] = useState('');
   const [speakerFormError, setSpeakerFormError] = useState('');
   const [sessionFormError, setSessionFormError] = useState('');
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [uploadingSpeakerPhoto, setUploadingSpeakerPhoto] = useState(false);
   const [schemaUnprovisioned, setSchemaUnprovisioned] = useState(false);
 
   // Speaker Modal / Form State
@@ -149,6 +154,56 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showSessionForm, showSpeakerForm]);
+
+  const uploadMentorshipMedia = async (file: File, folder: 'covers' | 'speakers'): Promise<string | null> => {
+    if (!supabase) return null;
+    const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+    if (!allowedTypes.has(file.type)) {
+      const msg = 'Upload a valid image file (JPG, PNG, WebP, or GIF).';
+      if (folder === 'covers') setSessionFormError(msg);
+      else setSpeakerFormError(msg);
+      return null;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      const msg = 'Image must be 5 MB or smaller.';
+      if (folder === 'covers') setSessionFormError(msg);
+      else setSpeakerFormError(msg);
+      return null;
+    }
+
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'jpg';
+    const safeName = file.name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 40) || 'image';
+    const objectPath = `${folder}/${Date.now()}-${safeName}.${ext}`;
+
+    if (folder === 'covers') {
+      setUploadingCover(true);
+      setSessionFormError('');
+    } else {
+      setUploadingSpeakerPhoto(true);
+      setSpeakerFormError('');
+    }
+
+    try {
+      const { error: uploadErr } = await supabase.storage
+        .from('mentorship-media')
+        .upload(objectPath, file, { contentType: file.type, upsert: false });
+      if (uploadErr) throw uploadErr;
+
+      const { data: pub } = supabase.storage.from('mentorship-media').getPublicUrl(objectPath);
+      if (!pub?.publicUrl) throw new Error('Could not resolve uploaded image URL.');
+      onMessage(folder === 'covers' ? 'Cover photo uploaded!' : 'Speaker photo uploaded!');
+      return pub.publicUrl;
+    } catch (err: any) {
+      const msg = `Upload failed: ${err?.message || 'Storage error'}`;
+      if (folder === 'covers') setSessionFormError(msg);
+      else setSpeakerFormError(msg);
+      onMessage(msg);
+      return null;
+    } finally {
+      if (folder === 'covers') setUploadingCover(false);
+      else setUploadingSpeakerPhoto(false);
+    }
+  };
 
   // Handle Speaker Save
   const handleSaveSpeaker = async (e: React.FormEvent) => {
@@ -833,6 +888,64 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
                 )}
                 <div className="modal-section">
                   <div className="modal-section-title"><Users size={13} /> 01 · Identity &amp; Role</div>
+                  <div className="modal-upload-box">
+                    <div className="modal-upload-row">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        {speakerForm.photo_url?.trim() ? (
+                          <img
+                            src={speakerForm.photo_url.trim()}
+                            alt="Speaker preview"
+                            className="modal-speaker-avatar-preview"
+                          />
+                        ) : (
+                          <span
+                            className="modal-speaker-avatar-preview"
+                            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#92978F' }}
+                          >
+                            <ImagePlus size={22} />
+                          </span>
+                        )}
+                        <div className="modal-upload-copy">
+                          <b>Speaker Photo (Optional)</b>
+                          <small>Square photo recommended · JPG, PNG, WebP · Max 5 MB</small>
+                        </div>
+                      </div>
+                      <div className="modal-upload-actions">
+                        <label className="button button-small" style={{ cursor: uploadingSpeakerPhoto ? 'wait' : 'pointer', flexDirection: 'row', gap: 6, margin: 0 }}>
+                          <Upload size={14} /> {uploadingSpeakerPhoto ? 'Uploading…' : speakerForm.photo_url ? 'Replace' : 'Upload Photo'}
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/gif"
+                            disabled={uploadingSpeakerPhoto}
+                            hidden
+                            onChange={e => {
+                              const file = e.target.files?.[0];
+                              e.target.value = '';
+                              if (!file) return;
+                              void uploadMentorshipMedia(file, 'speakers').then(url => {
+                                if (url) setSpeakerForm(f => ({ ...f, photo_url: url }));
+                              });
+                            }}
+                          />
+                        </label>
+                        {speakerForm.photo_url && (
+                          <button
+                            type="button"
+                            className="subtle-button"
+                            onClick={() => setSpeakerForm(f => ({ ...f, photo_url: '' }))}
+                          >
+                            <Trash2 size={14} /> Remove
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <input
+                      type="url"
+                      placeholder="Or paste speaker photo URL (https://...)"
+                      value={speakerForm.photo_url || ''}
+                      onChange={e => setSpeakerForm(f => ({ ...f, photo_url: e.target.value }))}
+                    />
+                  </div>
                   <div className="modal-grid-2">
                     <label>Full Name *
                       <input
@@ -1130,23 +1243,57 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
                         <span>Join details are shared according to your selected platform.</span>
                       </div>
                     )}
-                    <label className="modal-span-full">Cover Image URL (Recommended 1280×720)
-                      <input
-                        type="url"
-                        value={sessionForm.cover_image_url || ''}
-                        onChange={e => setSessionForm(f => ({ ...f, cover_image_url: e.target.value }))}
-                        placeholder="https://.../cover-1280x720.jpg"
-                      />
-                    </label>
-                    {sessionForm.cover_image_url?.trim().startsWith('https://') && (
-                      <div className="modal-span-full">
+                    <div className="modal-upload-box modal-span-full">
+                      <div className="modal-upload-row">
+                        <div className="modal-upload-copy">
+                          <b>Cover Photo (Recommended 1280×720)</b>
+                          <small>Upload directly from your device · JPG, PNG, WebP, GIF · Max 5 MB</small>
+                        </div>
+                        <div className="modal-upload-actions">
+                          <label className="button button-small" style={{ cursor: uploadingCover ? 'wait' : 'pointer', flexDirection: 'row', gap: 6, margin: 0 }}>
+                            <Upload size={14} /> {uploadingCover ? 'Uploading…' : sessionForm.cover_image_url ? 'Replace Cover' : 'Upload Cover'}
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp,image/gif"
+                              disabled={uploadingCover}
+                              hidden
+                              onChange={e => {
+                                const file = e.target.files?.[0];
+                                e.target.value = '';
+                                if (!file) return;
+                                void uploadMentorshipMedia(file, 'covers').then(url => {
+                                  if (url) setSessionForm(f => ({ ...f, cover_image_url: url }));
+                                });
+                              }}
+                            />
+                          </label>
+                          {sessionForm.cover_image_url && (
+                            <button
+                              type="button"
+                              className="subtle-button"
+                              onClick={() => setSessionForm(f => ({ ...f, cover_image_url: '' }))}
+                            >
+                              <Trash2 size={14} /> Remove
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      {sessionForm.cover_image_url?.trim().startsWith('https://') && (
                         <img
                           src={sessionForm.cover_image_url.trim()}
                           alt="Session cover preview"
                           className="modal-cover-preview"
                         />
-                      </div>
-                    )}
+                      )}
+                      <label style={{ marginTop: 2 }}>Cover Image URL (Recommended 1280×720)
+                        <input
+                          type="url"
+                          value={sessionForm.cover_image_url || ''}
+                          onChange={e => setSessionForm(f => ({ ...f, cover_image_url: e.target.value }))}
+                          placeholder="Or paste cover image URL (https://.../cover-1280x720.jpg)"
+                        />
+                      </label>
+                    </div>
                     <label className="modal-span-full">Optional SuperProfile Booking URL (Disabled until approved)
                       <input
                         type="url"

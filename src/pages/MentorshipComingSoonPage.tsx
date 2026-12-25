@@ -243,7 +243,16 @@ export function MentorshipComingSoonPage() {
 
                     {s.guest_speaker && (
                       <div className="echo-connect-speaker">
-                        <span className="echo-connect-speaker-avatar">{getInitials(s.guest_speaker.full_name)}</span>
+                        {s.guest_speaker.photo_url ? (
+                          <img
+                            src={s.guest_speaker.photo_url}
+                            alt={s.guest_speaker.full_name}
+                            className="echo-connect-speaker-avatar"
+                            style={{ objectFit: 'cover' }}
+                          />
+                        ) : (
+                          <span className="echo-connect-speaker-avatar">{getInitials(s.guest_speaker.full_name)}</span>
+                        )}
                         <div>
                           <b>{s.guest_speaker.full_name}</b>
                           <small>{s.guest_speaker.designation} · {s.guest_speaker.organization}</small>
