@@ -194,14 +194,47 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
     }
   };
 
-  // Handle Session Save
-  const handleSaveSession = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Format rupee totals cleanly (shows ₹0 instead of FREE for revenue KPIs)
+  const formatInrTotal = (paise: number) =>
+    new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: paise % 100 === 0 ? 0 : 2,
+    }).format((paise || 0) / 100);
+
+  const isValidMeetingUrl = (platform: string | null | undefined, url: string | null | undefined) => {
+    const cleanPlatform = platform || 'Google Meet';
+    if (!['Google Meet', 'Zoom'].includes(cleanPlatform)) return true;
+    try {
+      const parsed = new URL((url || '').trim());
+      if (parsed.protocol !== 'https:') return false;
+      if (cleanPlatform === 'Zoom') {
+        return parsed.hostname === 'zoom.us' || parsed.hostname.endsWith('.zoom.us');
+      }
+      return parsed.hostname === 'meet.google.com';
+    } catch {
+      return false;
+    }
+  };
+
+  // Handle Session Save (supports explicit Draft vs Live save mode)
+  const saveSessionWithMode = async (targetStatus: 'draft' | 'published') => {
     if (!supabase) return;
     setSessionFormError('');
     const validation = validateSessionInput(sessionForm);
     if (!validation.valid) {
       const msg = validation.error || 'Check session fields.';
+      setSessionFormError(msg);
+      onMessage(msg);
+      return;
+    }
+
+    const platform = sessionForm.meeting_platform || 'Google Meet';
+    const cleanMeetUrl = (sessionForm.google_meet_url || '').trim();
+    if (targetStatus === 'published' && !isValidMeetingUrl(platform, cleanMeetUrl)) {
+      const msg = platform === 'Zoom'
+        ? 'Add a valid HTTPS Zoom URL (https://zoom.us/...) before going live, or choose Save as Draft.'
+        : 'Add a valid HTTPS Google Meet URL (https://meet.google.com/...) before going live, or choose Save as Draft.';
       setSessionFormError(msg);
       onMessage(msg);
       return;
@@ -216,20 +249,27 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
         ...cleanSessionFields
       } = sessionForm;
       const slug = cleanSessionFields.slug || cleanSessionFields.title!.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      const meetStatus = targetStatus === 'published' && ['Google Meet', 'Zoom'].includes(platform)
+        ? 'active'
+        : cleanSessionFields.google_meet_status || (cleanMeetUrl ? 'ready' : 'unconfigured');
+
       const payload = {
         ...cleanSessionFields,
         slug,
+        status: targetStatus,
+        google_meet_url: cleanMeetUrl,
+        google_meet_status: meetStatus,
         updated_at: new Date().toISOString(),
       };
 
       if (editingSession?.id) {
         const { error } = await supabase.from('mentorship_sessions').update(payload).eq('id', editingSession.id);
         if (error) throw error;
-        onMessage('Mentorship session updated.');
+        onMessage(targetStatus === 'published' ? 'Mentorship session saved & LIVE!' : 'Mentorship session saved as Draft.');
       } else {
         const { error } = await supabase.from('mentorship_sessions').insert(payload);
         if (error) throw error;
-        onMessage('Mentorship session created as draft.');
+        onMessage(targetStatus === 'published' ? 'Mentorship session created & LIVE!' : 'Mentorship session created as Draft.');
       }
       setSessionFormError('');
       setShowSessionForm(false);
@@ -242,6 +282,11 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSaveSession = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await saveSessionWithMode(editingSession?.status === 'published' ? 'published' : 'draft');
   };
 
   // Toggle Session Status (Publish, Cancel, Complete)
@@ -330,6 +375,21 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
     ? bookings.filter(b => b.session_id === selectedSessionId)
     : bookings;
 
+  // Live overview stats computed from actual bookings & sessions
+  const liveTotalRegistered = bookings.filter(b => b.booking_status !== 'cancelled').length;
+  const liveConfirmedBookings = bookings.filter(b => b.booking_status === 'confirmed').length;
+  const livePendingVerification = bookings.filter(b =>
+    b.booking_status === 'pending_payment' || b.booking_status === 'payment_verification_pending',
+  ).length;
+  const liveRevenuePaise = bookings
+    .filter(b => b.booking_status === 'confirmed' && b.payment_status === 'success')
+    .reduce((sum, b) => sum + Number(b.amount_paise || 0), 0);
+  const liveSessionsCount = sessions.filter(s => s.status === 'published').length;
+  const draftSessionsCount = sessions.filter(s => s.status === 'draft').length;
+  const filteredRevenuePaise = filteredBookings
+    .filter(b => b.booking_status === 'confirmed' && b.payment_status === 'success')
+    .reduce((sum, b) => sum + Number(b.amount_paise || 0), 0);
+
   return (
     <div className="admin-mentorship-wrap dashboard-list">
       <div className="list-heading">
@@ -349,27 +409,29 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
       )}
       {loadError && <div className="inline-message inline-message-error" role="alert">{loadError}</div>}
 
-      {/* Analytics Counter Grid */}
-      {analytics && (
-        <div className="metric-grid admin-overview">
-          <div className="metric">
-            <small>Total Guest Speakers</small>
-            <b>{analytics.total_guests}</b>
-          </div>
-          <div className="metric">
-            <small>Published Sessions</small>
-            <b>{analytics.published_sessions} / {analytics.total_sessions}</b>
-          </div>
-          <div className="metric">
-            <small>Confirmed Paid Bookings</small>
-            <b>{analytics.confirmed_bookings}</b>
-          </div>
-          <div className="metric">
-            <small>Verified Revenue</small>
-            <b>{formatMentorshipPrice(analytics.total_revenue_paise, false)}</b>
-          </div>
+      {/* Live Analytics KPI Grid */}
+      <div className="mentorship-kpi-grid">
+        <div className="mentorship-kpi">
+          <small>Total Registered</small>
+          <b>{liveTotalRegistered}</b>
+          <span>{liveConfirmedBookings} confirmed · {livePendingVerification} pending</span>
         </div>
-      )}
+        <div className="mentorship-kpi mentorship-kpi--accent">
+          <small>Verified Revenue</small>
+          <b>{formatInrTotal(Math.max(liveRevenuePaise, analytics?.total_revenue_paise || 0))}</b>
+          <span>From confirmed paid seats</span>
+        </div>
+        <div className="mentorship-kpi">
+          <small>Live / Draft Sessions</small>
+          <b>{liveSessionsCount} / {sessions.length}</b>
+          <span>{draftSessionsCount} draft saved</span>
+        </div>
+        <div className="mentorship-kpi">
+          <small>Guest Speakers</small>
+          <b>{speakers.length}</b>
+          <span>Verified mentor profiles</span>
+        </div>
+      </div>
 
       {/* Navigation Tabs */}
       <div className="tab-row" role="tablist">
@@ -392,6 +454,7 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
             <button
               className="button button-small"
               onClick={() => {
+                setSessionFormError('');
                 setEditingSession(null);
                 setSessionForm({
                   title: '',
@@ -415,6 +478,11 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
                   is_free: true,
                   price_paise: 0,
                   status: 'draft',
+                  meeting_platform: 'Google Meet',
+                  google_meet_url: '',
+                  external_provider: '',
+                  external_booking_url: '',
+                  external_booking_approved: false,
                 });
                 setShowSessionForm(true);
               }}
@@ -423,69 +491,150 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
             </button>
           </div>
 
-          {/* Sessions List */}
-          <div className="activity-list">
-            {sessions.map(s => (
-              <article key={s.id} className="activity-row session-admin-card">
-                <div className="row-head">
-                  <div>
-                    <b>{s.title}</b>
-                    <small>
-                      {s.session_date} at {s.start_time} ({s.duration_minutes} mins) · {s.category.toUpperCase()} · {formatMentorshipPrice(s.price_paise, s.is_free)}
-                    </small>
-                  </div>
-                  <span className={`pill ${s.status === 'published' ? 'pill-success' : ''}`}>
-                    {s.status.toUpperCase()}
-                  </span>
-                </div>
+          <div className="mentorship-list">
+            {sessions.map(s => {
+              const sessionBookings = bookings.filter(b => b.session_id === s.id);
+              const registeredCount = sessionBookings.filter(b => b.booking_status !== 'cancelled').length;
+              const confirmedCount = sessionBookings.filter(b => b.booking_status === 'confirmed').length;
+              const pendingCount = sessionBookings.filter(b =>
+                b.booking_status === 'pending_payment' || b.booking_status === 'payment_verification_pending',
+              ).length;
+              const attendedCount = sessionBookings.filter(b => b.attended).length;
+              const sessionRevenuePaise = sessionBookings
+                .filter(b => b.booking_status === 'confirmed' && b.payment_status === 'success')
+                .reduce((sum, b) => sum + Number(b.amount_paise || 0), 0);
+              const maxSeats = Math.max(1, Number(s.max_seats || 50));
+              const fillPct = Math.min(100, Math.round((registeredCount / maxSeats) * 100));
+              const statusClass =
+                s.status === 'published'
+                  ? 'mentorship-status-pill mentorship-status-pill--live'
+                  : s.status === 'cancelled'
+                    ? 'mentorship-status-pill mentorship-status-pill--cancelled'
+                    : 'mentorship-status-pill mentorship-status-pill--draft';
 
-                <p>{s.short_description}</p>
-                {s.guest_speaker && (
-                  <div className="speaker-mini-tag">
-                    <UserCheck size={14} /> <span>{s.guest_speaker.full_name} ({s.guest_speaker.designation}, {s.guest_speaker.organization})</span>
+              return (
+                <article key={s.id} className="mentorship-card">
+                  <div className="mentorship-card-head">
+                    <div className="mentorship-card-title">
+                      <b>{s.title}</b>
+                      <small>
+                        {s.session_date} · {String(s.start_time || '').slice(0, 5)} IST ({s.duration_minutes} mins) · {String(s.category || '').toUpperCase()} · {formatMentorshipPrice(s.price_paise, s.is_free)}
+                      </small>
+                    </div>
+                    <span className={statusClass}>
+                      {s.status === 'published' ? 'LIVE' : s.status.toUpperCase()}
+                    </span>
                   </div>
-                )}
 
-                {s.google_meet_url && (
-                  <div className="google-meet-info">
-                    <Video size={14} /> <code>{s.google_meet_url}</code> <span className="pill">{s.google_meet_status}</span>
+                  <p className="mentorship-card-desc">{s.short_description}</p>
+
+                  <div className="mentorship-meta-row">
+                    {s.guest_speaker && (
+                      <span className="mentorship-meta-chip">
+                        <UserCheck size={14} />
+                        <span>{s.guest_speaker.full_name} · {s.guest_speaker.designation}, {s.guest_speaker.organization}</span>
+                      </span>
+                    )}
+                    {s.google_meet_url ? (
+                      <span className="mentorship-meta-chip">
+                        <Video size={14} />
+                        <a href={s.google_meet_url} target="_blank" rel="noopener noreferrer">{s.google_meet_url}</a>
+                      </span>
+                    ) : (
+                      <span className="mentorship-meta-chip">
+                        <Lock size={13} />
+                        <span>No meeting link added yet</span>
+                      </span>
+                    )}
                   </div>
-                )}
 
-                <div className="admin-actions-row">
-                  {s.status === 'draft' && (
-                    <button className="button button-small" onClick={() => void handleUpdateSessionStatus(s, 'published')}>
-                      Publish &amp; Generate Meet
+                  {/* Per-Session Registrations & Revenue Strip */}
+                  <div className="mentorship-stats-strip">
+                    <div className="mentorship-stat">
+                      <small>Registered</small>
+                      <b>{registeredCount} / {maxSeats}</b>
+                    </div>
+                    <div className="mentorship-stat">
+                      <small>Confirmed</small>
+                      <b>{confirmedCount}</b>
+                    </div>
+                    <div className={`mentorship-stat${pendingCount > 0 ? ' mentorship-stat--warn' : ''}`}>
+                      <small>Pending Pay</small>
+                      <b>{pendingCount}</b>
+                    </div>
+                    <div className="mentorship-stat mentorship-stat--revenue">
+                      <small>Revenue</small>
+                      <b>{formatInrTotal(sessionRevenuePaise)}</b>
+                    </div>
+                    <div className="mentorship-stat">
+                      <small>Attended</small>
+                      <b>{attendedCount}</b>
+                    </div>
+                  </div>
+                  <div className="mentorship-progress-track" aria-label={`Seat fill ${fillPct}%`}>
+                    <div className="mentorship-progress-fill" style={{ width: `${fillPct}%` }} />
+                  </div>
+
+                  <div className="mentorship-card-actions">
+                    {s.status !== 'published' && (
+                      <button
+                        type="button"
+                        className="button button-small"
+                        disabled={loading}
+                        onClick={() => void handleUpdateSessionStatus(s, 'published')}
+                      >
+                        Go Live (Publish)
+                      </button>
+                    )}
+                    {s.status === 'published' && (
+                      <>
+                        <button
+                          type="button"
+                          className="subtle-button"
+                          disabled={loading}
+                          onClick={() => void handleUpdateSessionStatus(s, 'draft')}
+                        >
+                          Move to Draft
+                        </button>
+                        <button
+                          type="button"
+                          className="subtle-button"
+                          disabled={loading}
+                          onClick={() => void handleUpdateSessionStatus(s, 'cancelled')}
+                        >
+                          Cancel Session
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      className="subtle-button"
+                      onClick={() => {
+                        setSessionFormError('');
+                        setEditingSession(s);
+                        setSessionForm(s);
+                        setShowSessionForm(true);
+                      }}
+                    >
+                      Edit Details
                     </button>
-                  )}
-                  {s.status === 'published' && (
-                    <button className="subtle-button" onClick={() => void handleUpdateSessionStatus(s, 'cancelled')}>
-                      Cancel Session
+                    <button
+                      type="button"
+                      className="subtle-button"
+                      onClick={() => {
+                        setSelectedSessionId(s.id);
+                        setTab('bookings');
+                      }}
+                    >
+                      View Attendees ({registeredCount})
                     </button>
-                  )}
-                  <button
-                    className="subtle-button"
-                    onClick={() => {
-                      setEditingSession(s);
-                      setSessionForm(s);
-                      setShowSessionForm(true);
-                    }}
-                  >
-                    Edit Details
-                  </button>
-                  <button
-                    className="subtle-button"
-                    onClick={() => {
-                      setSelectedSessionId(s.id);
-                      setTab('bookings');
-                    }}
-                  >
-                    View Bookings
-                  </button>
-                </div>
-              </article>
-            ))}
-            {sessions.length === 0 && <p className="empty-text">No mentorship sessions created yet.</p>}
+                  </div>
+                </article>
+              );
+            })}
+            {sessions.length === 0 && (
+              <div className="mentorship-empty-card">No mentorship sessions created yet. Click <strong>Add Session</strong> to start.</div>
+            )}
           </div>
         </div>
       )}
@@ -498,6 +647,7 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
             <button
               className="button button-small"
               onClick={() => {
+                setSpeakerFormError('');
                 setEditingSpeaker(null);
                 setSpeakerForm({
                   full_name: '',
@@ -523,41 +673,45 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
             </button>
           </div>
 
-          <div className="activity-list">
+          <div className="mentorship-list">
             {speakers.map(sp => (
-              <article key={sp.id} className="activity-row speaker-admin-card">
-                <div className="row-head">
-                  <div>
+              <article key={sp.id} className="mentorship-card">
+                <div className="mentorship-card-head">
+                  <div className="mentorship-card-title">
                     <b>{sp.full_name}</b>
                     <small>{sp.designation} at {sp.organization} · {sp.years_of_experience} yrs exp</small>
                   </div>
-                  <span className="pill">{sp.verification_status.toUpperCase()}</span>
+                  <span className="mentorship-status-pill mentorship-status-pill--live">
+                    {sp.verification_status.toUpperCase()}
+                  </span>
                 </div>
-                <p>{sp.biography}</p>
-                <div className="speaker-links-row">
+                <p className="mentorship-card-desc">{sp.biography}</p>
+                <div className="mentorship-meta-row">
                   {sp.linkedin_url && (
-                    <a href={sp.linkedin_url} target="_blank" rel="noopener noreferrer" className="link-tag">
+                    <a href={sp.linkedin_url} target="_blank" rel="noopener noreferrer" className="mentorship-meta-chip" style={{ textDecoration: 'none' }}>
                       <Linkedin size={13} /> LinkedIn
                     </a>
                   )}
                   {sp.website_url && (
-                    <a href={sp.website_url} target="_blank" rel="noopener noreferrer" className="link-tag">
+                    <a href={sp.website_url} target="_blank" rel="noopener noreferrer" className="mentorship-meta-chip" style={{ textDecoration: 'none' }}>
                       <ExternalLink size={13} /> Website
                     </a>
                   )}
-                  <span className="consent-badge">
+                  <span className="mentorship-meta-chip">
                     <CheckCircle size={13} /> Consent Recorded
                   </span>
                 </div>
                 {sp.admin_notes && (
-                  <div className="admin-notes-box">
-                    <Lock size={12} /> <b>Admin Note:</b> {sp.admin_notes}
+                  <div className="mentorship-admin-note">
+                    <Lock size={13} /> <span><b>Admin Note:</b> {sp.admin_notes}</span>
                   </div>
                 )}
-                <div className="admin-actions-row">
+                <div className="mentorship-card-actions">
                   <button
+                    type="button"
                     className="subtle-button"
                     onClick={() => {
+                      setSpeakerFormError('');
                       setEditingSpeaker(sp);
                       setSpeakerForm(sp);
                       setShowSpeakerForm(true);
@@ -568,7 +722,9 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
                 </div>
               </article>
             ))}
-            {speakers.length === 0 && <p className="empty-text">No guest speakers added yet.</p>}
+            {speakers.length === 0 && (
+              <div className="mentorship-empty-card">No guest speakers added yet. Add a speaker before publishing sessions.</div>
+            )}
           </div>
         </div>
       )}
@@ -578,7 +734,7 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
         <div className="tab-pane">
           <div className="pane-header">
             <h3>Session Registrations &amp; Attendees</h3>
-            {selectedSessionId && (
+            {selectedSessionId && filteredBookings.length > 0 && (
               <button
                 className="button button-small"
                 onClick={() => {
@@ -591,45 +747,55 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
             )}
           </div>
 
-          <div className="filter-row">
+          <div className="mentorship-bookings-toolbar">
             <select value={selectedSessionId} onChange={e => setSelectedSessionId(e.target.value)}>
               <option value="">All Sessions ({bookings.length} total bookings)</option>
               {sessions.map(s => (
                 <option key={s.id} value={s.id}>
-                  {s.title} ({bookings.filter(b => b.session_id === s.id).length} bookings)
+                  {s.title} ({bookings.filter(b => b.session_id === s.id).length} registered)
                 </option>
               ))}
             </select>
+            <div className="mentorship-meta-row">
+              <span className="mentorship-meta-chip">Registered: <strong>{filteredBookings.length}</strong></span>
+              <span className="mentorship-meta-chip">Confirmed Revenue: <strong style={{ color: '#B6F20D' }}>{formatInrTotal(filteredRevenuePaise)}</strong></span>
+            </div>
           </div>
 
-          <div className="activity-list">
+          <div className="mentorship-list">
             {filteredBookings.map(b => (
-              <article key={b.id} className="activity-row booking-admin-card">
-                <div className="row-head">
-                  <div>
-                    <b>{b.student_name}</b> ({b.student_email})
+              <article key={b.id} className="mentorship-card">
+                <div className="mentorship-card-head">
+                  <div className="mentorship-card-title">
+                    <b>{b.student_name}</b>
                     <small>
-                      {b.session?.title || 'Session'} · {formatMentorshipPrice(b.amount_paise, b.payment_status === 'free')}
+                      {b.student_email}{b.student_phone ? ` · ${b.student_phone}` : ''} · {b.session?.title || 'Session'} · {formatMentorshipPrice(b.amount_paise, b.payment_status === 'free')}
                     </small>
                   </div>
-                  <span className={`pill ${b.booking_status === 'confirmed' ? 'pill-success' : ''}`}>
-                    {b.booking_status.toUpperCase()}
+                  <span className={`mentorship-status-pill ${b.booking_status === 'confirmed' ? 'mentorship-status-pill--live' : 'mentorship-status-pill--draft'}`}>
+                    {b.booking_status.replace(/_/g, ' ').toUpperCase()}
                   </span>
                 </div>
-                {b.payment_reference && <small>Payment Ref: {b.payment_reference}</small>}
-                <div className="admin-actions-row">
+                <div className="mentorship-meta-row">
+                  <span className="mentorship-meta-chip">Payment: <strong>{String(b.payment_status || 'pending').toUpperCase()}</strong></span>
+                  {b.payment_reference && <span className="mentorship-meta-chip">Ref: <code>{b.payment_reference}</code></span>}
+                  {b.attended && <span className="mentorship-status-pill mentorship-status-pill--live">Attended</span>}
+                </div>
+                <div className="mentorship-card-actions">
                   {b.booking_status !== 'confirmed' && (
-                    <button className="button button-small" onClick={() => void handleVerifyBookingPayment(b)}>
-                      Verify Payment &amp; Confirm Seat
+                    <button type="button" className="button button-small" onClick={() => void handleVerifyBookingPayment(b)}>
+                      Verify Payment &amp; Unlock Link
                     </button>
                   )}
-                  <button className="subtle-button" onClick={() => void handleToggleAttendance(b)}>
+                  <button type="button" className="subtle-button" onClick={() => void handleToggleAttendance(b)}>
                     {b.attended ? 'Mark Unattended' : 'Mark Attended'}
                   </button>
                 </div>
               </article>
             ))}
-            {filteredBookings.length === 0 && <p className="empty-text">No bookings found for the selected session.</p>}
+            {filteredBookings.length === 0 && (
+              <div className="mentorship-empty-card">No registrations yet for this session.</div>
+            )}
           </div>
         </div>
       )}
@@ -1057,12 +1223,25 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
 
               <div className="modal-footer">
                 <span className="modal-field-hint">
-                  {editingSession ? 'Updates apply immediately after saving.' : 'New sessions are saved as Draft until you click Publish.'}
+                  Draft saves privately. Going Live publishes immediately to students.
                 </span>
                 <div className="modal-actions">
                   <button type="button" className="subtle-button" onClick={() => setShowSessionForm(false)}>Cancel</button>
-                  <button type="submit" className="button" disabled={loading}>
-                    {loading ? 'Saving…' : editingSession ? 'Save Session Changes' : 'Save Draft Session'}
+                  <button
+                    type="button"
+                    className="subtle-button"
+                    disabled={loading}
+                    onClick={() => void saveSessionWithMode('draft')}
+                  >
+                    {loading ? 'Saving…' : 'Save as Draft'}
+                  </button>
+                  <button
+                    type="button"
+                    className="button button-small"
+                    disabled={loading}
+                    onClick={() => void saveSessionWithMode('published')}
+                  >
+                    {loading ? 'Publishing…' : 'Save & Go Live'}
                   </button>
                 </div>
               </div>
