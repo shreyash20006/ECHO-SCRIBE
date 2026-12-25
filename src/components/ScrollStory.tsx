@@ -10,7 +10,12 @@ html.native-android-shell .es{--es-nav:72px}
 .es-D{font-family:Anton,Impact,"Arial Narrow",sans-serif;text-transform:uppercase;line-height:.97;letter-spacing:.005em;margin:0;font-weight:400}
 .es-scene{position:relative;height:var(--es-h,240vh)}
 .es-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:calc(var(--es-nav,28px) + env(safe-area-inset-top,0px)) 6vw 28px;background:var(--bg)}
-.es-hero-stage{padding-bottom:calc(52px + env(safe-area-inset-top,0px))}
+.es-hero-scene{position:relative}
+.es-hero-scene .es-stage{padding-bottom:calc(52px + env(safe-area-inset-top,0px));isolation:isolate}
+html:not(.native-android-shell) .es-hero-scene{margin-top:-90px}
+html:not(.native-android-shell) .es-hero-scene .es-stage{padding-top:calc(var(--es-nav,28px) + 104px + env(safe-area-inset-top,0px))}
+.es-hero-bg{position:absolute;inset:-3%;z-index:0;background:url('/brand/hero-lab-bg.jpg') center/cover no-repeat;filter:brightness(0.85) saturate(0.72) contrast(1.08);transform:translate3d(var(--px,0px),var(--py,0px),0) scale(1.05);transition:transform .28s ease-out;will-change:transform;pointer-events:none}
+.es-hero-scrim{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(10,10,10,.92) 0%,rgba(10,10,10,.74) 36%,rgba(10,10,10,.22) 70%,rgba(10,10,10,.38) 100%),linear-gradient(180deg,rgba(10,10,10,.52) 0%,rgba(10,10,10,.06) 24%,rgba(10,10,10,.08) 74%,rgba(10,10,10,.9) 100%)}
 .es-stage.es-static{position:relative;height:auto;min-height:0;padding-top:56px;padding-bottom:56px}
 .es-lime{background:var(--lime);color:#0a0a0a;gap:12px;padding-top:clamp(18px,3svh,30px);padding-bottom:clamp(18px,3svh,30px)}
 .es-wipe{position:absolute;inset:0;z-index:20;pointer-events:none;clip-path:circle(calc(var(--es-w,0) * 75vmax) at 50% 50%)}
@@ -28,19 +33,9 @@ html.native-android-shell .es{--es-nav:72px}
 .es-top{position:fixed;left:0;right:0;top:0;z-index:50;display:flex;justify-content:flex-end;align-items:center;padding:calc(14px + env(safe-area-inset-top,0px)) 6vw 14px;mix-blend-mode:difference;color:#fff;font-size:12px;letter-spacing:.2em;font-weight:800;pointer-events:none}
 .es-eyebrow{font-size:12px;letter-spacing:.22em;font-weight:800;color:var(--mut);margin:0 0 18px}
 .es-lime .es-eyebrow{color:#2b3a00}
-.es-hero-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:clamp(24px,4vw,56px);align-items:center;width:100%}
-.es-hero-visual{position:relative;display:grid;place-items:center;min-height:372px;padding:24px 0}
-.es-hero-card{width:min(350px,90%);height:304px;background:#141613;color:#f5f5f0;border:2px solid #2e322c;border-radius:18px;box-shadow:12px 12px 0 var(--lime);padding:20px;position:relative;z-index:2;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) rotate(2deg);transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s ease;overflow:hidden;background-image:radial-gradient(#2c302b .9px,transparent .9px);background-size:12px 12px}
-.es-hc-top,.es-hc-bot{display:flex;align-items:center;justify-content:space-between;font-size:10px;font-weight:800;letter-spacing:.14em;color:#bdbdb6}
-.es-hc-dot{width:10px;height:10px;border-radius:50%;background:var(--lime)}
-.es-hc-line{height:2px;background:#2f342d;position:absolute;left:28px;right:32px;transform:rotate(-6deg)}
-.es-hc-l1{top:94px}.es-hc-l2{top:128px;right:72px}.es-hc-l3{top:162px;right:48px}.es-hc-l4{top:196px;right:96px}
-.es-hc-stamp{position:absolute;top:92px;left:50%;transform:translateX(-50%) rotate(-6deg);width:146px;height:116px;border:2px solid #0a0a0a;border-radius:12px;background:var(--lime);color:#0a0a0a;display:grid;place-content:center;text-align:center;font:32px/.92 Anton,Impact,sans-serif;box-shadow:6px 6px 0 #0a0a0a}
-.es-hc-stamp span{font:700 18px Inter,sans-serif;position:absolute;right:-14px;top:-14px;color:var(--lime)}
-.es-hc-bot{position:absolute;left:20px;right:20px;bottom:16px}
-.es-hc-tag{position:absolute;z-index:5;font-size:10px;font-weight:800;letter-spacing:.14em;color:#d6dad0;background:#171817;border:1px solid #343834;border-radius:999px;padding:7px 12px;box-shadow:0 6px 16px rgba(0,0,0,.45)}
-.es-hc-tag-top{top:0;right:2%}
-.es-hc-tag-bot{left:2%;bottom:0}
+.es-hero-grid{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,660px);align-items:center;width:100%}
+.es-hero-grid .es-h1{text-shadow:0 8px 32px rgba(0,0,0,.48)}
+.es-hero-grid .es-sub{color:#e2e5dc;text-shadow:0 2px 16px rgba(0,0,0,.62)}
 .es-h1{font-size:clamp(46px,min(9.5vw,12.2svh),128px);line-height:.94}
 .es-h2{font-size:clamp(40px,min(8.4vw,11.5svh),116px);line-height:.98}
 .es-ln{display:block}
@@ -112,15 +107,12 @@ html.native-android-shell .es{--es-nav:72px}
 .es-static .es-done{color:#B8F20F}
 
 @media(max-width:960px){
-  .es-hero-grid,.es-lime-grid{grid-template-columns:minmax(0,1.1fr) minmax(220px,.9fr);gap:20px}
-  .es-hero-visual{min-height:328px}
-  .es-hero-card{width:min(280px,94%);height:268px}
-  .es-hc-stamp{top:78px;width:128px;height:102px;font-size:28px}
+  .es-lime-grid{grid-template-columns:minmax(0,1.1fr) minmax(220px,.9fr);gap:20px}
   .es-lime-spec{padding:11px 13px}
 }
 @media(max-width:640px){
-  .es-hero-grid,.es-lime-grid{grid-template-columns:1fr}
-  .es-hero-visual,.es-lime-specs{display:none}
+  .es-lime-grid{grid-template-columns:1fr}
+  .es-lime-specs{display:none}
 }
 @media(max-width:760px){
   .es-scene{height:max(145svh,calc(var(--es-h,240vh) * 0.52))}
@@ -128,6 +120,9 @@ html.native-android-shell .es{--es-nav:72px}
   .es-why .es-h2{font-size:clamp(40px,11vw,60px)}
   .es-stage{padding:calc(var(--es-nav,32px) + env(safe-area-inset-top,0px)) 5vw 20px}
   .es-hero-stage{justify-content:flex-start;padding-top:clamp(36px,7svh,64px)}
+  html:not(.native-android-shell) .es-hero-scene{margin-top:-74px}
+  html:not(.native-android-shell) .es-hero-scene .es-stage{padding-top:calc(38px + 86px + env(safe-area-inset-top,0px));padding-bottom:44px}
+  .es-hero-scrim{background:linear-gradient(180deg,rgba(10,10,10,.78) 0%,rgba(10,10,10,.64) 55%,rgba(10,10,10,.92) 100%)}
   .es-mq{font-size:clamp(24px,7vw,34px)}
   .es-cards{grid-template-columns:1fr;gap:10px;margin-top:16px}
   .es-card{min-height:0;display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px 12px;align-items:center;padding:14px 16px;border-radius:16px}
@@ -149,7 +144,7 @@ html.native-android-shell .es{--es-nav:72px}
   .es-stage.es-static{padding-top:38px;padding-bottom:38px}
   .es-stage.es-static.es-lime{padding-top:32px;padding-bottom:32px;gap:10px}
   .es-static .es-mq{display:none}
-  .es-btn,.es-lnk,.es-card,.es-lime-spec,.es-hero-card{transition:none!important}
+  .es-btn,.es-lnk,.es-card,.es-lime-spec,.es-hero-bg{transition:none!important}
 }
 `;
 
@@ -302,7 +297,7 @@ export default function ScrollStory({
   showCounter?: boolean;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const heroCardRef = useRef<HTMLDivElement>(null);
+  const heroBgRef = useRef<HTMLDivElement>(null);
   const stepsRef = useRef<HTMLElement>(null);
   const relaySceneRef = useRef<HTMLElement>(null);
   const relayProgressRef = useRef(0);
@@ -626,8 +621,25 @@ export default function ScrollStory({
         )}
 
         {/* 1. HERO */}
-        <section className="es-scene" style={{ '--es-h': reducedMotion ? 'auto' : '155vh' } as CSSProperties}>
-          <div className={`${stageClass()}${reducedMotion ? '' : ' es-hero-stage'}`}>
+        <section className="es-scene es-hero-scene" style={{ '--es-h': reducedMotion ? 'auto' : '155vh' } as CSSProperties}>
+          <div
+            className={`${stageClass()}${reducedMotion ? '' : ' es-hero-stage'}`}
+            onPointerMove={e => {
+              if (reducedMotion || e.pointerType === 'touch' || !heroBgRef.current) return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              const nx = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+              const ny = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+              heroBgRef.current.style.setProperty('--px', `${(-nx * 18).toFixed(1)}px`);
+              heroBgRef.current.style.setProperty('--py', `${(-ny * 12).toFixed(1)}px`);
+            }}
+            onPointerLeave={() => {
+              if (!heroBgRef.current) return;
+              heroBgRef.current.style.setProperty('--px', '0px');
+              heroBgRef.current.style.setProperty('--py', '0px');
+            }}
+          >
+            <div ref={heroBgRef} className="es-hero-bg" aria-hidden="true" />
+            <div className="es-hero-scrim" aria-hidden="true" />
             <R x={[0.38, 0.78]} xs={0.25} ey={-40} className="es-hero-grid">
               <div>
                 <p className="es-eyebrow">● CAMPUS SERVICE, REIMAGINED</p>
@@ -643,41 +655,6 @@ export default function ScrollStory({
                 <div className="es-btns">
                   <Btns main={['Order a manual ↗', 'order']} alt={['How it works →', 'how']} />
                 </div>
-              </div>
-              <div
-                className="es-hero-visual"
-                aria-hidden="true"
-                onPointerMove={e => {
-                  if (reducedMotion || e.pointerType === 'touch' || !heroCardRef.current) return;
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  const nx = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
-                  const ny = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
-                  heroCardRef.current.style.setProperty('--rx', `${(-ny * 8).toFixed(2)}deg`);
-                  heroCardRef.current.style.setProperty('--ry', `${(nx * 10).toFixed(2)}deg`);
-                }}
-                onPointerLeave={() => {
-                  if (!heroCardRef.current) return;
-                  heroCardRef.current.style.setProperty('--rx', '0deg');
-                  heroCardRef.current.style.setProperty('--ry', '0deg');
-                }}
-              >
-                <div className="es-hc-tag es-hc-tag-top">MADE FOR CAMPUS LIFE</div>
-                <div ref={heroCardRef} className="es-hero-card">
-                  <div className="es-hc-top">
-                    <span>FIELD NOTE / 001</span>
-                    <span className="es-hc-dot" />
-                  </div>
-                  <div className="es-hc-line es-hc-l1" />
-                  <div className="es-hc-line es-hc-l2" />
-                  <div className="es-hc-line es-hc-l3" />
-                  <div className="es-hc-line es-hc-l4" />
-                  <div className="es-hc-stamp">ECHO<br />SCRIBE<span>✳</span></div>
-                  <div className="es-hc-bot">
-                    <span>YOUR SEMESTER, UNSTUCK.</span>
-                    <span>↘</span>
-                  </div>
-                </div>
-                <div className="es-hc-tag es-hc-tag-bot">STUDENT POWERED · VERIFIED HANDOVERS</div>
               </div>
             </R>
             {!reducedMotion && <Wipe r={[0.68, 1]} color="#B8F20F" />}
