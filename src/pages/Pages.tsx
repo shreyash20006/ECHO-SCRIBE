@@ -102,6 +102,12 @@ function useAndroidReleaseManifest() {
 export function LandingPage() {
   const { user, roles, loading: authLoading } = useAuth();
   const [animateFirstVisit, setAnimateFirstVisit] = useState(false);
+  const [isAuthCallback] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    const hash = window.location.hash || '';
+    return params.has('code') || /(?:^|[#&])(access_token|refresh_token)=/.test(hash);
+  });
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
@@ -112,6 +118,14 @@ export function LandingPage() {
       // Keep the home page immediately available when session storage is blocked.
     }
   }, []);
+  if (!isNativeApp() && isAuthCallback) {
+    if (authLoading) {
+      return <BrandedSplashScreen message="Signing you in…" />;
+    }
+    if (user) {
+      return <Navigate to={getRoleLandingPath(roles)} replace />;
+    }
+  }
   if (isNativeApp()) {
     if (authLoading) {
       return <div className="state-screen native-loading-screen">Checking your ECHO account…</div>;

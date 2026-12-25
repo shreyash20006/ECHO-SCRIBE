@@ -152,8 +152,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setRoles([]);
         setRolesLoading(false);
         setLoading(false);
-        void clearAllNativeAuthStorage();
-        purgeLegacyWebViewAuthTokens();
+        if (event === 'SIGNED_OUT') {
+          void clearAllNativeAuthStorage();
+          purgeLegacyWebViewAuthTokens();
+        }
         if (hadSession && event === 'SIGNED_OUT') {
           setSessionNotice('Signed out safely.');
         }

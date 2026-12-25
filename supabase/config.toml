@@ -4,7 +4,12 @@ project_id = "wabtndxxhjhxarvvisyz"
 site_url = "https://www.echoscribe.shop"
 additional_redirect_urls = [
   "https://echo-scribe-seven.vercel.app/",
+  "https://echo-scribe-seven.vercel.app/**",
   "https://www.echoscribe.shop/",
+  "https://www.echoscribe.shop/**",
+  "https://echoscribe.shop/",
+  "https://echoscribe.shop/**",
+  "http://localhost:5173/**",
   "https://wabtndxxhjhxarvvisyz.supabase.co/auth/v1/callback",
   "shop.echoscribe.app://auth-callback",
 ]
