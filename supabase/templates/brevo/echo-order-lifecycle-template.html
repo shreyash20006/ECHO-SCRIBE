@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{params.headline}}</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#0A0A0A;color:#F5F5F0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0A0A0A" style="background-color:#0A0A0A;">
+      <tr>
+        <td align="center" style="padding:28px 14px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background-color:#171817;border:1px solid #343834;border-radius:16px;overflow:hidden;">
+            <tr>
+              <td style="padding:18px 24px;border-bottom:1px solid #292D28;background-color:#111211;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td align="left" valign="middle">
+                      <a href="https://echoscribe.shop/" style="text-decoration:none;display:inline-block;">
+                        <img src="https://echoscribe.shop/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" width="44" height="44" style="display:inline-block;vertical-align:middle;border-radius:10px;border:2px solid #B6F20D;background-color:#B6F20D;" />
+                        <span style="display:inline-block;vertical-align:middle;margin-left:10px;font-size:17px;font-weight:900;letter-spacing:0.04em;color:#F5F5F0;">ECHO <span style="color:#B6F20D;">SCRIBE</span></span>
+                      </a>
+                    </td>
+                    <td align="right" valign="middle" style="font-size:11px;font-weight:700;letter-spacing:0.12em;color:#92978F;text-transform:uppercase;">
+                      Campus Dispatch
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 24px 24px;">
+                <p style="margin:0 0 8px;font-size:11px;font-weight:800;letter-spacing:0.14em;color:#B6F20D;text-transform:uppercase;">{{params.eyebrow}}</p>
+                <h1 style="margin:0 0 14px;font-size:24px;line-height:1.2;font-weight:800;color:#F5F5F0;letter-spacing:-0.02em;">{{params.headline}}</h1>
+                <p style="margin:0 0 10px;font-size:15px;line-height:1.55;font-weight:700;color:#F5F5F0;">Hi {{params.recipientName}},</p>
+                <p style="margin:0 0 20px;font-size:14px;line-height:1.65;color:#D6DAD0;">{{params.intro}}</p>
+
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;background-color:#222522;border:1px solid #343834;border-radius:12px;">
+                  <tr>
+                    <td style="padding:16px 18px;">
+                      <div style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#92978F;margin-bottom:4px;">{{params.highlightLabel}}</div>
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                        <tr>
+                          <td style="font-size:24px;font-weight:900;line-height:1.15;color:#B6F20D;letter-spacing:-0.02em;">{{params.highlightValue}}</td>
+                          <td align="right" valign="middle"><span style="display:inline-block;padding:5px 10px;border-radius:999px;background-color:#143520;color:#86EFAC;font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;">{{params.highlightBadge}}</span></td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;border-top:1px solid #292D28;">
+                  <tr>
+                    <td style="padding:10px 0;border-bottom:1px solid #292D28;font-size:13px;color:#92978F;">Order Reference</td>
+                    <td align="right" style="padding:10px 0 10px 16px;border-bottom:1px solid #292D28;font-size:13px;font-weight:800;color:#B6F20D;">#{{params.orderCode}}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:10px 0;border-bottom:1px solid #292D28;font-size:13px;color:#92978F;">Manual Pages</td>
+                    <td align="right" style="padding:10px 0 10px 16px;border-bottom:1px solid #292D28;font-size:13px;font-weight:600;color:#F5F5F0;">{{params.pageCount}}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:10px 0;border-bottom:1px solid #292D28;font-size:13px;color:#92978F;">Campus Pickup</td>
+                    <td align="right" style="padding:10px 0 10px 16px;border-bottom:1px solid #292D28;font-size:13px;font-weight:600;color:#F5F5F0;">{{params.pickupLocation}}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:10px 0;border-bottom:1px solid #292D28;font-size:13px;color:#92978F;">Target Deadline (IST)</td>
+                    <td align="right" style="padding:10px 0 10px 16px;border-bottom:1px solid #292D28;font-size:13px;font-weight:600;color:#F5F5F0;">{{params.deadline}}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:10px 0;border-bottom:1px solid #292D28;font-size:13px;color:#92978F;">Order Total</td>
+                    <td align="right" style="padding:10px 0 10px 16px;border-bottom:1px solid #292D28;font-size:13px;font-weight:600;color:#F5F5F0;">{{params.orderTotal}}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:10px 0;border-bottom:1px solid #292D28;font-size:13px;color:#92978F;">Assigned Runner</td>
+                    <td align="right" style="padding:10px 0 10px 16px;border-bottom:1px solid #292D28;font-size:13px;font-weight:600;color:#F5F5F0;">{{params.runnerName}}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:10px 0;border-bottom:1px solid #292D28;font-size:13px;color:#92978F;">Assigned Writer</td>
+                    <td align="right" style="padding:10px 0 10px 16px;border-bottom:1px solid #292D28;font-size:13px;font-weight:600;color:#F5F5F0;">{{params.writerName}}</td>
+                  </tr>
+                </table>
+
+                <p style="margin:0 0 20px;font-size:12px;line-height:1.6;color:#92978F;">{{params.footerNote}}</p>
+
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="border-radius:12px;background-color:#B6F20D;">
+                      <a href="{{params.ctaUrl}}" style="display:inline-block;padding:13px 22px;font-size:14px;font-weight:800;color:#0A0A0A;text-decoration:none;border-radius:12px;">{{params.ctaLabel}}</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:18px 24px 22px;border-top:1px solid #292D28;background-color:#111211;">
+                <p style="margin:0 0 6px;font-size:12px;line-height:1.6;color:#F5F5F0;">
+                  <strong>Website:</strong> <a href="https://echoscribe.shop/" style="color:#B6F20D;text-decoration:none;">https://echoscribe.shop</a>
+                  &nbsp;&middot;&nbsp;
+                  <strong>Support:</strong> <a href="mailto:support@echoscribe.shop" style="color:#C8CCC3;text-decoration:none;">support@echoscribe.shop</a>
+                </p>
+                <p style="margin:0;font-size:11px;line-height:1.5;color:#6D726A;">
+                  Student to student. On campus. Automated transactional update from ECHO SCRIBE.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

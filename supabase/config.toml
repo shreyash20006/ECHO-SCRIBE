@@ -85,3 +85,6 @@ verify_jwt = false
 
 [functions.echo-connect]
 verify_jwt = false
+
+[functions.order-lifecycle-email]
+verify_jwt = false

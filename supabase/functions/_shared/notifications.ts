@@ -516,6 +516,7 @@ export async function sendBrevoEmail(params: {
   textContent?: string;
   htmlContent?: string;
   templateId?: number;
+  templateParams?: Record<string, string | number>;
   replyToEmail?: string;
 }) {
   const bodyPayload: Record<string, unknown> = {
@@ -533,6 +534,10 @@ export async function sendBrevoEmail(params: {
   };
   if (typeof params.templateId === "number" && params.templateId > 0) {
     bodyPayload.templateId = params.templateId;
+    if (params.templateParams && Object.keys(params.templateParams).length > 0) {
+      bodyPayload.params = params.templateParams;
+    }
+    if (params.subject) bodyPayload.subject = params.subject;
   } else {
     if (params.subject) bodyPayload.subject = params.subject;
     if (params.htmlContent) bodyPayload.htmlContent = params.htmlContent;

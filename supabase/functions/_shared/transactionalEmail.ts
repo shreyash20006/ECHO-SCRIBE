@@ -438,6 +438,23 @@ export interface OrderEmailDispatchOutcome {
 
 const IN_MEMORY_SENT_KEYS = new Set<string>();
 
+function resolveBrevoTemplateId(event: OrderEmailEvent, role: "student" | "writer" | "runner"): number | undefined {
+  const raw = env("BREVO_ORDER_TEMPLATES_JSON");
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const roleSpecific = Number(parsed[`${event}_${role}`] ?? 0);
+    if (Number.isInteger(roleSpecific) && roleSpecific > 0) return roleSpecific;
+    const eventDefault = Number(parsed[event] ?? 0);
+    if (Number.isInteger(eventDefault) && eventDefault > 0) return eventDefault;
+    const masterId = Number(parsed.default ?? parsed.master ?? 0);
+    if (Number.isInteger(masterId) && masterId > 0) return masterId;
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
 function stageFromEvent(event: OrderEmailEvent): string | null {
   switch (event) {
     case "handover_customer_to_runner":
@@ -464,7 +481,7 @@ export async function sendOrderLifecycleEmails(params: {
 
   const [orderRows, assignmentRows, runnerTaskRows, handoverRows, capturedRows, codRows] = await Promise.all([
     serviceRest(
-      `orders?id=eq.${encodeURIComponent(params.orderId)}&select=id,customer_id,status,page_count,deadline_at,final_quote,total_amount_paise,pickup_location,created_at,updated_at`,
+      `orders?id=eq.${encodeURIComponent(params.orderId)}&select=id,customer_id,status,payment_mode,page_count,deadline_at,final_quote,total_amount_paise,pickup_location,created_at,updated_at`,
     ).catch(() => []),
     serviceRest(
       `order_assignments?order_id=eq.${encodeURIComponent(params.orderId)}&select=writer_id,assigned_at`,
@@ -587,8 +604,8 @@ export async function sendOrderLifecycleEmails(params: {
   };
 
   const orderTrackUrl = `https://echoscribe.shop/app/orders?track=${encodeURIComponent(String(order.id))}`;
-  const writerUrl = "https://echoscribe.shop/writer";
-  const runnerUrl = "https://echoscribe.shop/runner";
+  const writerUrl = "https://echoscribe.shop/app/writer";
+  const runnerUrl = "https://echoscribe.shop/app/runner";
 
   const targets: MailTarget[] = [];
 
@@ -765,6 +782,25 @@ export async function sendOrderLifecycleEmails(params: {
       const verifiedAt = formatIstDateTime(
         handovers.find((h: any) => h?.stage === "runner_to_writer")?.verified_at || new Date().toISOString(),
       );
+      targets.push({
+        role: "student",
+        recipient: student,
+        dedupeSuffix: `handover-r2w-student:${order.id}`,
+        subject: `Manual Delivered to Writer — Order #${shortOrder} | ECHO SCRIBE`,
+        eyebrow: `STAGE 2 VERIFIED · #${shortOrder}`,
+        headline: "Your manual has reached your writer",
+        intro: `${runner?.fullName || "Your ECHO SCRIBE runner"} has safely handed over Order #${shortOrder} to ${writer?.fullName || "your assigned writer"}. Writing will begin shortly.`,
+        highlightLabel: "Handover Verified (IST)",
+        highlightValue: verifiedAt,
+        highlightBadge: "WITH WRITER",
+        rows: [
+          ...baseRows,
+          ...(writer?.fullName ? [{ label: "Assigned Writer", value: writer.fullName }] : []),
+          { label: "Verified At (IST)", value: verifiedAt },
+        ],
+        ctaLabel: "Track Live Progress",
+        ctaUrl: orderTrackUrl,
+      });
       if (runner) {
         targets.push({
           role: "runner",
@@ -859,6 +895,26 @@ export async function sendOrderLifecycleEmails(params: {
       const verifiedAt = formatIstDateTime(
         handovers.find((h: any) => h?.stage === "writer_to_runner")?.verified_at || new Date().toISOString(),
       );
+      targets.push({
+        role: "student",
+        recipient: student,
+        dedupeSuffix: `handover-w2r-student:${order.id}`,
+        subject: `Out for Return Delivery — Order #${shortOrder} | ECHO SCRIBE`,
+        eyebrow: `STAGE 3 VERIFIED · #${shortOrder}`,
+        headline: "Your finished manual is on the way back!",
+        intro: `${runner?.fullName || "Your ECHO SCRIBE runner"} has collected your completed manual for Order #${shortOrder} from the writer and is heading to ${pickupSpot} for delivery.`,
+        highlightLabel: "Collected for Return (IST)",
+        highlightValue: verifiedAt,
+        highlightBadge: "OUT FOR DELIVERY",
+        rows: [
+          ...baseRows,
+          ...(runner?.fullName ? [{ label: "Delivery Runner", value: runner.fullName }] : []),
+          ...(runner?.phone ? [{ label: "Runner Contact", value: runner.phone }] : []),
+          { label: "Verified At (IST)", value: verifiedAt },
+        ],
+        ctaLabel: "View Delivery OTP / QR",
+        ctaUrl: orderTrackUrl,
+      });
       if (writer) {
         targets.push({
           role: "writer",
@@ -940,10 +996,6 @@ export async function sendOrderLifecycleEmails(params: {
       });
       break;
     }
-        ctaUrl: orderTrackUrl,
-      });
-      break;
-    }
 
     case "cancellation_requested":
       targets.push({
@@ -997,6 +1049,8 @@ export async function sendOrderLifecycleEmails(params: {
       footerNote: target.footerNote,
       ctaLabel: target.ctaLabel,
       ctaUrl: target.ctaUrl,
+      secondaryLabel: target.secondaryLabel,
+      secondaryUrl: target.secondaryUrl,
     });
 
     const textContent = [
@@ -1012,6 +1066,35 @@ export async function sendOrderLifecycleEmails(params: {
       "ECHO SCRIBE — Student to student. On campus.",
     ].join("\n");
 
+    const templateId = resolveBrevoTemplateId(params.event, target.role);
+    const templateParams: Record<string, string | number> = {
+      recipientName: target.recipient.fullName,
+      orderCode: shortOrder,
+      orderId: String(order.id),
+      event: params.event,
+      role: target.role,
+      subject: target.subject,
+      eyebrow: target.eyebrow,
+      headline: target.headline,
+      intro: target.intro,
+      highlightLabel: target.highlightLabel || "Order Status",
+      highlightValue: target.highlightValue || `#${shortOrder}`,
+      highlightBadge: target.highlightBadge || "UPDATE",
+      pickupLocation: pickupSpot,
+      deadline: deadlineLabel || "Standard campus schedule",
+      pageCount: pageCount > 0 ? `${pageCount} pages` : "Not specified",
+      orderTotal: totalPaise > 0 ? formatInrFromPaise(totalPaise) : "Pending quote",
+      balanceDue: duePaise > 0 ? formatInrFromPaise(duePaise) : "Paid / None",
+      writerName: writer?.fullName || "Assigned soon",
+      runnerName: runner?.fullName || "Assigned soon",
+      runnerPhone: runner?.phone || "",
+      footerNote: target.footerNote || "",
+      ctaLabel: target.ctaLabel,
+      ctaUrl: target.ctaUrl,
+      secondaryLabel: target.secondaryLabel || "",
+      secondaryUrl: target.secondaryUrl || "",
+    };
+
     const res = await executeWithRetry(
       () =>
         sendBrevoEmail({
@@ -1019,8 +1102,10 @@ export async function sendOrderLifecycleEmails(params: {
           toEmail: target.recipient!.email,
           toName: target.recipient!.fullName,
           subject: target.subject,
-          htmlContent,
-          textContent,
+          htmlContent: templateId ? undefined : htmlContent,
+          textContent: templateId ? undefined : textContent,
+          templateId,
+          templateParams: templateId ? templateParams : undefined,
           replyToEmail: "support@echoscribe.shop",
         }),
       3,

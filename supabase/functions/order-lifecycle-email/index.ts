@@ -1,8 +1,11 @@
 import {
   ALLOWED_ORIGINS,
+  constantTimeEqual,
   corsFor,
+  env,
   json,
   requireUser,
+  serviceKey,
   serviceRpc,
 } from "../_shared/notifications.ts";
 import {
@@ -12,6 +15,24 @@ import {
 } from "../_shared/transactionalEmail.ts";
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
+
+async function isAuthorizedInternalCall(req: Request): Promise<boolean> {
+  const internalSecret = env("ORDER_EMAIL_DISPATCH_SECRET") || env("PUSH_DISPATCH_SECRET");
+  const headerSecret = req.headers.get("x-echo-internal-secret") ?? "";
+  if (internalSecret && headerSecret && await constantTimeEqual(headerSecret, internalSecret)) {
+    return true;
+  }
+  const srvKey = serviceKey();
+  const auth = req.headers.get("Authorization") ?? "";
+  const apiKey = req.headers.get("apikey") ?? "";
+  if (srvKey && auth.startsWith("Bearer ") && await constantTimeEqual(auth.slice(7).trim(), srvKey)) {
+    return true;
+  }
+  if (srvKey && apiKey && await constantTimeEqual(apiKey.trim(), srvKey)) {
+    return true;
+  }
+  return false;
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsFor(req) });
@@ -23,9 +44,19 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const { user } = await requireUser(req);
+    const internalCall = await isAuthorizedInternalCall(req);
+    let actorUserId = "system";
+    let actorIsAdmin = internalCall;
+
+    if (!internalCall) {
+      const { user } = await requireUser(req);
+      actorUserId = user.id;
+      const isAdmin = await serviceRpc("finance_actor_is_admin", { p_actor_id: user.id }).catch(() => false);
+      actorIsAdmin = isAdmin === true;
+    }
+
     const body = await req.json().catch(() => null);
-    const orderId = String(body?.order_id ?? "").trim();
+    const orderId = String(body?.order_id ?? body?.record?.order_id ?? body?.record?.id ?? "").trim();
     const event = String(body?.event ?? "").trim() as OrderEmailEvent;
 
     if (!UUID_RE.test(orderId)) {
@@ -35,12 +66,11 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Unsupported lifecycle email event." }, 400, corsFor(req));
     }
 
-    const isAdmin = await serviceRpc("finance_actor_is_admin", { p_actor_id: user.id }).catch(() => false);
     const outcome = await sendOrderLifecycleEmails({
       orderId,
       event,
-      actorUserId: user.id,
-      actorIsAdmin: isAdmin === true,
+      actorUserId,
+      actorIsAdmin,
     });
 
     if (outcome.reason === "forbidden_not_participant") {
