@@ -80,15 +80,18 @@ export function StudentMentorshipHub() {
     setErrorMsg('');
 
     try {
-      const [sRes, bRes] = await Promise.all([
+      const [sRes, spRes, bRes] = await Promise.all([
         supabase
           .from('public_mentorship_sessions')
-          .select('*, guest_speaker:guest_speakers(*)')
+          .select('*')
           .order('session_date', { ascending: true }),
+        supabase
+          .from('public_guest_speakers')
+          .select('*'),
         user?.id
           ? supabase
               .from('mentorship_bookings')
-              .select('*, session:public_mentorship_sessions(*)')
+              .select('*')
               .eq('student_id', user.id)
               .order('created_at', { ascending: false })
           : Promise.resolve({ data: [], error: null }),
@@ -106,9 +109,28 @@ export function StudentMentorshipHub() {
         throw firstErr;
       }
 
+      const speakersById = new Map<string, GuestSpeaker>();
+      for (const sp of (spRes.data ?? []) as GuestSpeaker[]) {
+        speakersById.set(sp.id, sp);
+      }
+
+      const hydratedSessions = ((sRes.data ?? []) as MentorshipSession[]).map(s => ({
+        ...s,
+        guest_speaker: s.guest_speaker_id ? speakersById.get(s.guest_speaker_id) : undefined,
+      }));
+      const sessionsById = new Map<string, MentorshipSession>();
+      for (const s of hydratedSessions) {
+        sessionsById.set(s.id, s);
+      }
+
+      const hydratedBookings = ((bRes.data ?? []) as MentorshipBooking[]).map(b => ({
+        ...b,
+        session: b.session_id ? sessionsById.get(b.session_id) : undefined,
+      }));
+
       setSchemaUnprovisioned(false);
-      setSessions((sRes.data ?? []) as MentorshipSession[]);
-      setMyBookings((bRes.data ?? []) as MentorshipBooking[]);
+      setSessions(hydratedSessions);
+      setMyBookings(hydratedBookings);
     } catch (err: any) {
       setErrorMsg(`Mentorship data could not be loaded: ${err?.message || 'Unable to connect right now.'}`);
     } finally {

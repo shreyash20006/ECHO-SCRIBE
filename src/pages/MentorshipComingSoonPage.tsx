@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Calendar, Clock, UserCheck } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { formatMentorshipPrice, type GuestSpeaker, type MentorshipSession } from '../lib/mentorshipCore';
 import type { MentorshipMetrics } from '../lib/mentorshipPresence';
 import './mentorship-coming-soon.css';
 
@@ -43,6 +47,7 @@ function createId(): string | null {
 
 export function MentorshipComingSoonPage() {
   const [metrics, setMetrics] = useState<MentorshipMetrics>({ liveNow: null, totalVisits: null });
+  const [liveSessions, setLiveSessions] = useState<MentorshipSession[]>([]);
   const [visitId] = useState(createId);
   const [tabId] = useState(createId);
   const badgeRef = useRef<HTMLDivElement>(null);
@@ -50,6 +55,35 @@ export function MentorshipComingSoonPage() {
   const [joinedPulse, setJoinedPulse] = useState(false);
   const [badgeVisible, setBadgeVisible] = useState(false);
   const hasMetrics = metrics.liveNow !== null || metrics.totalVisits !== null;
+
+  useEffect(() => {
+    let active = true;
+    if (!supabase) return;
+    void Promise.all([
+      supabase
+        .from('public_mentorship_sessions')
+        .select('*')
+        .in('status', ['published', 'rescheduled'])
+        .order('session_date', { ascending: true }),
+      supabase.from('public_guest_speakers').select('*'),
+    ]).then(([sRes, spRes]) => {
+      if (!active || sRes.error) return;
+      const speakersById = new Map<string, GuestSpeaker>();
+      for (const sp of (spRes.data ?? []) as GuestSpeaker[]) {
+        speakersById.set(sp.id, sp);
+      }
+      const hydrated = ((sRes.data ?? []) as MentorshipSession[]).map(s => ({
+        ...s,
+        guest_speaker: s.guest_speaker_id ? speakersById.get(s.guest_speaker_id) : undefined,
+      }));
+      setLiveSessions(hydrated);
+    }).catch(() => {
+      // Keep Coming Soon view cleanly if sessions cannot be fetched.
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -114,9 +148,64 @@ export function MentorshipComingSoonPage() {
           <span className="echo-connect-tag">ECHO CONNECT</span>
         </header>
 
-        <h1 id="echo-connect-title" className="echo-connect-title">Coming<br />Soon.</h1>
-        <p className="echo-connect-lead">Your next chapter starts here.</p>
+        <h1 id="echo-connect-title" className="echo-connect-title">
+          {liveSessions.length > 0 ? <>Live<br />Sessions.</> : <>Coming<br />Soon.</>}
+        </h1>
+        <p className="echo-connect-lead">
+          {liveSessions.length > 0
+            ? 'Registrations are open — learn directly from industry mentors.'
+            : 'Your next chapter starts here.'}
+        </p>
         <p className="echo-connect-subtitle">Expert-led sessions, ranker talks and career guidance. Learn from those who&apos;ve been there.</p>
+
+        {liveSessions.length > 0 && (
+          <div className="w-full max-w-[960px] mx-auto my-8 grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
+            {liveSessions.map(s => (
+              <article
+                key={s.id}
+                className="rounded-[20px] bg-[#0A0A0A] border-2 border-[#0A0A0A] text-[#F5F5F0] overflow-hidden flex flex-col justify-between shadow-[6px_6px_0_rgba(0,0,0,0.85)]"
+              >
+                {s.cover_image_url && (
+                  <img
+                    src={s.cover_image_url}
+                    alt={s.title}
+                    className="w-full aspect-[16/9] object-cover border-b border-[#343834]"
+                  />
+                )}
+                <div className="p-5 flex flex-col gap-3 flex-1">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="px-2.5 py-1 rounded-full bg-[#B6F20D] text-[#141F00] text-[11px] font-extrabold uppercase tracking-[0.08em]">
+                      {String(s.category || 'career').toUpperCase()}
+                    </span>
+                    <span className="text-[16px] font-extrabold text-[#B6F20D]">
+                      {formatMentorshipPrice(s.price_paise, s.is_free)}
+                    </span>
+                  </div>
+                  <h2 className="font-headline text-[21px] font-bold text-[#F5F5F0] m-0 leading-snug">{s.title}</h2>
+                  <p className="text-[13.5px] text-[#C8CDC4] m-0 leading-relaxed">{s.short_description}</p>
+                  {s.guest_speaker && (
+                    <div className="inline-flex items-center gap-2 text-[12.5px] text-[#D7FF81] font-semibold">
+                      <UserCheck size={14} />
+                      <span>{s.guest_speaker.full_name} · {s.guest_speaker.designation}, {s.guest_speaker.organization}</span>
+                    </div>
+                  )}
+                  <div className="flex flex-wrap items-center gap-3 text-[12px] text-[#92978F] pt-1">
+                    <span className="inline-flex items-center gap-1.5"><Calendar size={13} /> {s.session_date}</span>
+                    <span className="inline-flex items-center gap-1.5"><Clock size={13} /> {String(s.start_time || '').slice(0, 5)} IST · {s.duration_minutes} mins</span>
+                  </div>
+                  <div className="pt-3 mt-auto">
+                    <Link
+                      to="/app/mentorship"
+                      className="inline-flex items-center justify-center gap-2 w-full min-h-[44px] rounded-[12px] bg-[#B6F20D] text-[#141F00] font-extrabold text-[13.5px] no-underline hover:opacity-95"
+                    >
+                      Book Seat &amp; Get Link <ArrowRight size={16} />
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
 
         <ul className="echo-connect-topics" aria-label="Mentorship topics">
           {topics.map(topic => <li key={topic}>{topic}</li>)}
