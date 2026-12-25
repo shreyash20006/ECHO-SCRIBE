@@ -5,13 +5,10 @@ import {
   ArrowUpRight,
   BookMarked,
   BookOpen,
-  Briefcase,
   Cpu,
   ExternalLink,
   Eye,
-  GraduationCap,
   Pill,
-  Scale,
   Search,
   Stethoscope,
 } from 'lucide-react';
@@ -28,24 +25,19 @@ import {
   type LibraryResource,
   type LibraryStream,
 } from '../lib/digitalLibrary';
+import { LIBRARY_SYLLABI } from '../lib/librarySyllabi';
 import './digital-library.css';
 
 const STREAM_ICONS: Record<string, typeof BookOpen> = {
   pharmacy: Pill,
   engineering: Cpu,
   medical: Stethoscope,
-  management: Briefcase,
-  law: Scale,
-  competitive: GraduationCap,
 };
 
 const FALLBACK_STREAMS: Array<{ slug: string; title: string; description: string }> = [
-  { slug: 'pharmacy', title: 'Pharmacy', description: 'B.Pharm / D.Pharm / M.Pharm' },
-  { slug: 'engineering', title: 'Engineering', description: 'B.Tech / B.E. / Diploma / M.Tech' },
-  { slug: 'medical', title: 'Medical & Allied Health', description: 'MBBS / Nursing / BDS / Allied Health' },
-  { slug: 'management', title: 'Management & Commerce', description: 'BBA / MBA / B.Com' },
-  { slug: 'law', title: 'Law', description: 'LLB / BA LLB' },
-  { slug: 'competitive', title: 'Competitive Exams', description: 'GATE / GPAT / NEET / CAT' },
+  { slug: 'pharmacy', title: 'Pharmacy', description: 'B.Pharm (PCI Syllabus) · RTMNU & DBATU' },
+  { slug: 'engineering', title: 'Engineering', description: 'B.Tech · RTMNU & DBATU' },
+  { slug: 'medical', title: 'Medical & Allied Health', description: 'B.Sc. Nursing & BPT (MUHS / INC)' },
 ];
 
 function LibrarySubNav({ activeTab }: { activeTab: 'home' | 'browse' | 'streams' | 'free' | 'premium' | 'my' }) {
@@ -326,10 +318,7 @@ export function LibraryBrowsePage() {
             <option value="all">All Disciplines</option>
             <option value="pharmacy">Pharmacy</option>
             <option value="engineering">Engineering</option>
-            <option value="medical">Medical</option>
-            <option value="management">Commerce &amp; Mgmt</option>
-            <option value="law">Law</option>
-            <option value="competitive">Competitive Exams</option>
+            <option value="medical">Medical &amp; Allied Health</option>
           </select>
           <select
             className="input-field"
@@ -389,60 +378,220 @@ export function LibraryBrowsePage() {
 }
 
 export function LibraryStreamPage() {
-  const { streamSlug } = useParams<{ streamSlug: string }>();
+  const { streamSlug, courseSlug } = useParams<{ streamSlug?: string; courseSlug?: string }>();
   const [courses, setCourses] = useState<LibraryCourse[]>([]);
   const [resources, setResources] = useState<LibraryResource[]>([]);
+  const [uniFilter, setUniFilter] = useState<'all' | 'RTMNU' | 'DBATU'>('all');
+  const [semFilter, setSemFilter] = useState<number | 'all'>('all');
+  const [subjectSearch, setSubjectSearch] = useState('');
+
+  const resolvedStreamSlug = useMemo(() => {
+    if (streamSlug) return streamSlug;
+    if (courseSlug === 'bpharm') return 'pharmacy';
+    if (courseSlug === 'btech') return 'engineering';
+    if (courseSlug === 'bsc-nursing' || courseSlug === 'bpt') return 'medical';
+    return 'pharmacy';
+  }, [streamSlug, courseSlug]);
 
   useEffect(() => {
     async function load() {
-      if (!streamSlug) return;
       const [cData, rData] = await Promise.all([
-        fetchLibraryCourses(streamSlug),
-        fetchLibraryResources({ streamSlug }),
+        fetchLibraryCourses(resolvedStreamSlug),
+        fetchLibraryResources({ streamSlug: resolvedStreamSlug }),
       ]);
       setCourses(cData);
       setResources(rData);
     }
     void load();
-  }, [streamSlug]);
+  }, [resolvedStreamSlug]);
+
+  const matchingSubjects = useMemo(() => {
+    const q = subjectSearch.trim().toLowerCase();
+    return LIBRARY_SYLLABI.filter(sub => {
+      if (courseSlug ? sub.courseSlug !== courseSlug : sub.streamSlug !== resolvedStreamSlug) return false;
+      if (uniFilter !== 'all') {
+        if (sub.university === 'RTMNU & DBATU') {
+          // Matches both RTMNU and DBATU
+        } else if (sub.university !== uniFilter) {
+          return false;
+        }
+      }
+      if (semFilter !== 'all' && sub.semester !== semFilter) return false;
+      if (q && !`${sub.name} ${sub.code || ''} ${sub.university}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [resolvedStreamSlug, courseSlug, uniFilter, semFilter, subjectSearch]);
+
+  const availableSemesters = useMemo(() => {
+    const base = LIBRARY_SYLLABI.filter(sub =>
+      courseSlug ? sub.courseSlug === courseSlug : sub.streamSlug === resolvedStreamSlug,
+    );
+    return Array.from(new Set(base.map(s => s.semester))).sort((a, b) => a - b);
+  }, [resolvedStreamSlug, courseSlug]);
+
+  const groupedBySem = useMemo(() => {
+    const map = new Map<number, typeof matchingSubjects>();
+    for (const sub of matchingSubjects) {
+      const list = map.get(sub.semester) || [];
+      list.push(sub);
+      map.set(sub.semester, list);
+    }
+    return Array.from(map.entries()).sort((a, b) => a[0] - b[0]);
+  }, [matchingSubjects]);
+
+  const hasRtmDbatu = resolvedStreamSlug === 'pharmacy' || resolvedStreamSlug === 'engineering';
+  const headingTitle = courseSlug
+    ? courseSlug.replace(/-/g, ' ').toUpperCase()
+    : resolvedStreamSlug.toUpperCase();
 
   return (
-    <div className="section-wrap page-frame">
+    <div className="echo-lib-page">
       <LibrarySubNav activeTab="streams" />
 
-      <div className="eyebrow">ACADEMIC STREAM</div>
-      <h1 style={{ textTransform: 'uppercase' }}>
-        {streamSlug} <span>Hub</span>
-      </h1>
+      <section className="echo-lib-hero-band">
+        <div className="echo-lib-wrap" style={{ paddingTop: 44, paddingBottom: 48 }}>
+          <p className="echo-lib-eye">
+            <span className="echo-lib-eye-dot" aria-hidden="true" />
+            ECHO SCRIBE / {resolvedStreamSlug.toUpperCase()} SYLLABUS
+          </p>
+          <h1 style={{ fontSize: 'clamp(36px, 5.5vw, 62px)', margin: 0 }}>
+            {headingTitle} <em>Subjects &amp; PYQs.</em>
+          </h1>
+          <p className="echo-lib-sub" style={{ marginBottom: 0 }}>
+            {hasRtmDbatu
+              ? 'Semester-wise subjects mapped for RTMNU & DBATU universities. Notes, PYQs & Lab Manuals are rolling out inside each subject.'
+              : 'Semester-wise curriculum subjects. Notes, PYQs & Manuals are marked Coming Soon until published.'}
+          </p>
+        </div>
+      </section>
 
-      <div className="dashboard-list" style={{ marginTop: '24px' }}>
-        <div className="eyebrow">COURSES IN THIS STREAM</div>
-        <div className="category-grid" style={{ marginTop: '14px' }}>
-          {courses.map(c => (
-            <Link key={c.id} to={`/library/course/${c.slug}`} className="category-card">
-              <h3>{c.title}</h3>
-              <p>Duration: {c.duration_years} Years &middot; Code: {c.code}</p>
-              <span className="text-link">Explore Course Notes &rarr;</span>
+      <div className="echo-lib-wrap" style={{ paddingTop: 32 }}>
+        {courses.length > 0 && (
+          <div className="echo-lib-filter-bar" style={{ marginTop: 0 }}>
+            <Link
+              to={`/library/stream/${resolvedStreamSlug}`}
+              className={`echo-lib-chip${!courseSlug ? ' is-active' : ''}`}
+              style={{ textDecoration: 'none' }}
+            >
+              All Courses
             </Link>
+            {courses.map(c => (
+              <Link
+                key={c.id}
+                to={`/library/course/${c.slug}`}
+                className={`echo-lib-chip${courseSlug === c.slug ? ' is-active' : ''}`}
+                style={{ textDecoration: 'none' }}
+              >
+                {c.title}
+              </Link>
+            ))}
+          </div>
+        )}
+
+        {/* University & Semester Filters */}
+        <div className="echo-lib-filter-bar">
+          {hasRtmDbatu && (
+            <>
+              {(['all', 'RTMNU', 'DBATU'] as const).map(u => (
+                <button
+                  key={u}
+                  type="button"
+                  className={`echo-lib-chip${uniFilter === u ? ' is-active' : ''}`}
+                  onClick={() => setUniFilter(u)}
+                >
+                  {u === 'all' ? 'All Universities' : u}
+                </button>
+              ))}
+            </>
+          )}
+          <input
+            type="search"
+            placeholder="Filter subject name or code..."
+            value={subjectSearch}
+            onChange={e => setSubjectSearch(e.target.value)}
+            style={{
+              flex: '1 1 220px',
+              maxWidth: 320,
+              background: '#191919',
+              border: '1px solid rgba(255,255,255,0.12)',
+              borderRadius: 99,
+              color: '#F5F5F0',
+              padding: '9px 16px',
+              fontSize: 13.5,
+              outline: 'none',
+            }}
+          />
+        </div>
+
+        <div className="echo-lib-filter-bar" style={{ marginTop: 0 }}>
+          <button
+            type="button"
+            className={`echo-lib-chip${semFilter === 'all' ? ' is-active' : ''}`}
+            onClick={() => setSemFilter('all')}
+          >
+            All Semesters
+          </button>
+          {availableSemesters.map(sem => (
+            <button
+              key={sem}
+              type="button"
+              className={`echo-lib-chip${semFilter === sem ? ' is-active' : ''}`}
+              onClick={() => setSemFilter(sem)}
+            >
+              Sem {sem}
+            </button>
           ))}
         </div>
-      </div>
 
-      <div className="dashboard-list" style={{ marginTop: '40px' }}>
-        <h2>Stream Resources ({resources.length})</h2>
-        {resources.length === 0 ? (
-          <p className="empty-state">No published resources in this stream yet.</p>
+        {/* Semester-wise Subjects Grid */}
+        {groupedBySem.length === 0 ? (
+          <div className="echo-lib-empty">No subjects matched your current filter. Try clearing search or selecting All Universities.</div>
         ) : (
-          resources.map(res => (
-            <article className="activity-row" key={res.id}>
-              <div>
-                <b>{res.title}</b>
-                <small>{res.subject_name} &middot; Sem {res.semester}</small>
+          groupedBySem.map(([sem, subjects]) => (
+            <section key={sem} className="echo-lib-sem-group">
+              <div className="echo-lib-sem-head">
+                <h3>Semester {sem}</h3>
+                <span>{subjects.length} subjects</span>
               </div>
-              <Link to={`/library/resource/${res.id}`} className="button button-small">
-                Open <Eye size={14} />
-              </Link>
-            </article>
+              <div className="echo-lib-subject-grid">
+                {subjects.map(sub => {
+                  const matchedRes = resources.filter(r =>
+                    r.semester === sub.semester &&
+                    r.subject_name.toLowerCase().includes(sub.name.toLowerCase().split('(')[0].trim().slice(0, 14)),
+                  );
+                  const notesRes = matchedRes.find(r => r.resource_type === 'handwritten_notes' || r.resource_type === 'typed_notes' || r.resource_type === 'revision_notes');
+                  const pyqRes = matchedRes.find(r => r.resource_type === 'pyq');
+                  const manualRes = matchedRes.find(r => r.resource_type === 'lab_record');
+
+                  return (
+                    <article key={`${sub.courseSlug}-${sub.university}-${sub.semester}-${sub.name}`} className="echo-lib-subject-card">
+                      <div className="echo-lib-subject-top">
+                        <span className="echo-lib-uni-pill">{sub.university}</span>
+                        {sub.code && <span className="echo-lib-code-tag">{sub.code}</span>}
+                      </div>
+                      <h4>{sub.name}</h4>
+                      <div className="echo-lib-pill-row">
+                        {notesRes ? (
+                          <Link to={`/library/resource/${notesRes.id}`} className="echo-lib-live-pill">Notes · Open &rarr;</Link>
+                        ) : (
+                          <span className="echo-lib-soon-pill">Notes · Coming Soon</span>
+                        )}
+                        {pyqRes ? (
+                          <Link to={`/library/resource/${pyqRes.id}`} className="echo-lib-live-pill">PYQs · Open &rarr;</Link>
+                        ) : (
+                          <span className="echo-lib-soon-pill">PYQs · Coming Soon</span>
+                        )}
+                        {manualRes ? (
+                          <Link to={`/library/resource/${manualRes.id}`} className="echo-lib-live-pill">Manuals · Open &rarr;</Link>
+                        ) : (
+                          <span className="echo-lib-soon-pill">Manuals · Coming Soon</span>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
           ))
         )}
       </div>
