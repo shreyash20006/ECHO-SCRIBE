@@ -11,14 +11,14 @@
 body{background:var(--bg);color:var(--t);font:400 15px/1.6 Inter,system-ui,sans-serif;overflow-x:hidden}
 h1,h2,h3,.logo{font-family:'Space Grotesk',system-ui,sans-serif;line-height:1.08;letter-spacing:-.02em}
 a{color:inherit;text-decoration:none}
-nav{position:fixed;inset:0 0 auto;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:16px 20px;background:#101010e6;backdrop-filter:blur(10px);font-size:13px}
+nav{position:fixed;inset:0 0 auto;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:12px 20px;background:#101010f0;backdrop-filter:blur(10px);border-bottom:1px solid var(--b);font-size:13px}
 nav div{display:flex;gap:18px;color:var(--m)}.logo{font-weight:700}.logo b,em{color:var(--l);font-style:normal}
 main,footer{position:relative;z-index:1}
 #bg{position:fixed;inset:0;overflow:hidden;perspective:900px}
 #bg div{position:absolute;inset:-4%;background:center/cover;opacity:0;will-change:transform,opacity;backface-visibility:hidden}
 #bg:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#10101055,#101010d9 78%);transform:translateZ(500px) scale(2)}
 #road{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;fill:none}
-section{position:relative;z-index:1;padding:40px 20px;scroll-margin-top:50px}
+section{position:relative;z-index:1;padding:40px 20px;scroll-margin-top:64px}
 .hero{min-height:100vh;text-align:center;padding-top:110px;padding-bottom:230px}
 h1{font-size:clamp(40px,7vw,80px)}
 .hero p{color:var(--m);max-width:52ch;margin:20px auto}
@@ -27,7 +27,7 @@ h1{font-size:clamp(40px,7vw,80px)}
 .hint{font-size:11px;letter-spacing:.2em;margin-top:16px!important}
 .stop{display:flex;min-height:75vh;align-items:center}
 .stop:nth-of-type(odd){justify-content:flex-end}
-.card{width:min(440px,calc(50% - 80px));background:#191919e6;border:1px solid var(--b);border-radius:20px;padding:26px;box-shadow:0 30px 60px #0009}
+.card{width:min(460px,calc(50% - 80px));background:#191919e6;border:1px solid var(--b);border-radius:20px;padding:26px;box-shadow:0 30px 60px #0009}
 .js .card{opacity:0;transform:perspective(900px) translateY(50px) rotateX(22deg);transition:opacity .6s,transform .6s,border-color .4s}
 .js .card.on{opacity:1;transform:none;border-color:#b6f20d66}
 .yr{color:var(--l);font-weight:600}
@@ -42,7 +42,11 @@ ul{padding-left:18px;color:#d0d0cc}
 @keyframes bob{50%{transform:translateY(-4px)}}
 .pit{display:block;width:100%;text-align:left;margin:8px 0 0;border-radius:12px}
 .head{text-align:center;background:var(--bg);border:1px solid var(--b);border-radius:20px;max-width:640px;margin:0 auto 40px;padding:24px}
-.paths{display:grid;grid-template-columns:1fr 1fr;gap:24px 150px;max-width:1000px;margin:auto}
+.paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 140px;max-width:1080px;margin:auto}
+.card.path{width:100%;min-width:0}
+.card.path h3{margin:8px 0 12px}
+.card.path ul{line-height:1.65}
+.card.path li+li{margin-top:4px}
 .end{text-align:center;background:var(--bg);padding:90px 20px}
 footer{position:relative;background:var(--bg);text-align:center;color:var(--m);font-size:12px;padding:30px 20px 90px}
 #meter{position:fixed;z-index:5;right:12px;bottom:12px;background:var(--c);border:1px solid var(--b);border-radius:12px;padding:8px 14px;font-size:11px;width:190px}
