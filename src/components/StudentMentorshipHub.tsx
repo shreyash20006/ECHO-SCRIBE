@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Award,
   Calendar,
   CheckCircle,
   Clock,
+  CreditCard,
   ExternalLink,
   Linkedin,
+  Loader2,
   Lock,
   MessageSquare,
   RefreshCw,
@@ -28,9 +30,36 @@ import {
 import { StudentConsoleShell } from './StudentConsoleShell';
 import { signOut } from './SiteLayout';
 
+let mentorshipCashfreeScript: Promise<void> | null = null;
+function loadMentorshipCashfreeSdk() {
+  if (window.Cashfree) return Promise.resolve();
+  mentorshipCashfreeScript ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      mentorshipCashfreeScript = null;
+      reject(new Error('Cashfree secure checkout could not be loaded.'));
+    };
+    document.head.appendChild(script);
+  });
+  return mentorshipCashfreeScript;
+}
+
+async function extractCashfreeEdgeError(error: unknown, fallback: string) {
+  const ctx = error && typeof error === 'object' && 'context' in error ? error.context : null;
+  if (ctx instanceof Response) {
+    const payload = (await ctx.clone().json().catch(() => null)) as { error?: unknown } | null;
+    if (typeof payload?.error === 'string' && payload.error.trim()) return payload.error;
+  }
+  return error instanceof Error && error.message && !error.message.includes('non-2xx') ? error.message : fallback;
+}
+
 export function StudentMentorshipHub() {
   const { user } = useAuth();
   const nav = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [sessions, setSessions] = useState<MentorshipSession[]>([]);
   const [myBookings, setMyBookings] = useState<MentorshipBooking[]>([]);
   const [selectedSpeaker, setSelectedSpeaker] = useState<GuestSpeaker | null>(null);
@@ -42,6 +71,7 @@ export function StudentMentorshipHub() {
   const [message, setMessage] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [signingOut, setSigningOut] = useState(false);
+  const [payingBookingId, setPayingBookingId] = useState<string | null>(null);
 
   // Booking Modal State
   const [bookingSession, setBookingSession] = useState<MentorshipSession | null>(null);
@@ -144,6 +174,108 @@ export function StudentMentorshipHub() {
       setStudentEmail(user.email);
     }
   }, [loadData, user?.email]);
+
+  const verifyCashfreeBooking = useCallback(async (bookingId: string, cashfreeOrderId?: string) => {
+    if (!supabase) return;
+    setPayingBookingId(bookingId);
+    setErrorMsg('');
+    try {
+      const { data, error } = await supabase.functions.invoke('mentorship-cashfree', {
+        body: {
+          action: 'verify_payment',
+          booking_id: bookingId,
+          ...(cashfreeOrderId ? { cashfree_order_id: cashfreeOrderId } : {}),
+        },
+      });
+      if (error) {
+        setErrorMsg(await extractCashfreeEdgeError(error, 'Could not verify payment right now.'));
+        return;
+      }
+      const res = data as { status?: string; message?: string };
+      if (res?.status === 'captured') {
+        setMessage(res.message || 'Payment verified! Your meeting link is now unlocked.');
+        await loadData();
+        setActiveTab('my-bookings');
+      } else if (res?.status === 'failed') {
+        setErrorMsg(res.message || 'Payment failed or was cancelled. Tap Pay Now to retry.');
+      } else {
+        setMessage(res?.message || 'Payment verification pending. Check again in a moment.');
+      }
+    } finally {
+      setPayingBookingId(null);
+    }
+  }, [loadData]);
+
+  // Auto-verify Cashfree redirect callback (?cf_booking=...&cf_order=...)
+  useEffect(() => {
+    const cfBooking = searchParams.get('cf_booking');
+    const cfOrder = searchParams.get('cf_order') || '';
+    if (!cfBooking || !user?.id || !supabase) return;
+    setActiveTab('my-bookings');
+    void verifyCashfreeBooking(cfBooking, cfOrder).finally(() => {
+      const next = new URLSearchParams(searchParams);
+      next.delete('cf_booking');
+      next.delete('cf_order');
+      setSearchParams(next, { replace: true });
+    });
+  }, [searchParams, setSearchParams, user?.id, verifyCashfreeBooking]);
+
+  const handlePayNowCashfree = async (booking: MentorshipBooking) => {
+    if (!supabase || payingBookingId) return;
+    setPayingBookingId(booking.id);
+    setMessage('');
+    setErrorMsg('');
+    try {
+      const { data, error } = await supabase.functions.invoke('mentorship-cashfree', {
+        body: {
+          action: 'create_order',
+          booking_id: booking.id,
+        },
+      });
+      if (error) {
+        setErrorMsg(await extractCashfreeEdgeError(error, 'Could not start Cashfree checkout.'));
+        setPayingBookingId(null);
+        return;
+      }
+      const payload = data as {
+        status?: string;
+        message?: string;
+        cashfree_order_id?: string;
+        payment_session_id?: string;
+        environment?: 'sandbox' | 'production';
+      };
+      if (payload?.status === 'captured') {
+        setMessage(payload.message || 'Seat already paid and confirmed!');
+        await loadData();
+        setPayingBookingId(null);
+        return;
+      }
+      if (!payload?.payment_session_id || !payload?.cashfree_order_id) {
+        setErrorMsg('Cashfree checkout session could not be created. Please retry.');
+        setPayingBookingId(null);
+        return;
+      }
+
+      await loadMentorshipCashfreeSdk();
+      if (!window.Cashfree) {
+        throw new Error('Cashfree SDK unavailable.');
+      }
+      const cashfree = window.Cashfree({ mode: payload.environment === 'production' ? 'production' : 'sandbox' });
+      const result = await cashfree.checkout({
+        paymentSessionId: payload.payment_session_id,
+        redirectTarget: '_modal',
+      });
+      if (result?.error) {
+        setErrorMsg(result.error.message || 'Checkout was closed before payment completed.');
+        setPayingBookingId(null);
+        return;
+      }
+      await verifyCashfreeBooking(booking.id, payload.cashfree_order_id);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Unable to open Cashfree checkout. Please try again.');
+      setPayingBookingId(null);
+    }
+  };
 
   const upcomingSessions = useMemo(
     () => sessions.filter(s => s.status === 'published' || s.status === 'rescheduled'),
@@ -621,29 +753,63 @@ export function StudentMentorshipHub() {
                         </div>
 
                         {b.booking_status === 'pending_payment' && (
-                          <div className="p-3.5 rounded-[12px] bg-[#171817] border border-[#343834] flex flex-col gap-2.5">
-                            <p className="text-[13px] text-[#F5F5F0] m-0">
-                              Paid seat: <strong>{formatMentorshipPrice(b.amount_paise, false)}</strong>. Enter your verified payment reference for Admin/server approval:
-                            </p>
-                            <div className="flex flex-wrap gap-2">
-                              <input
-                                type="text"
-                                placeholder="e.g. Cashfree / UPI Ref ID"
-                                value={paymentRefsByBooking[b.id] || ''}
-                                onChange={e =>
-                                  setPaymentRefsByBooking(prev => ({ ...prev, [b.id]: e.target.value }))
-                                }
-                                className="flex-1 min-w-[200px]"
-                              />
+                          <div className="p-4 rounded-[12px] bg-[#171817] border border-[#343834] flex flex-col gap-3">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                              <div>
+                                <p className="text-[13.5px] text-[#F5F5F0] font-semibold m-0">
+                                  Complete payment: <strong className="text-[#B6F20D]">{formatMentorshipPrice(b.amount_paise, false)}</strong>
+                                </p>
+                                <small className="text-[11.5px] text-[#92978F]">
+                                  Instant UPI / Card / NetBanking via Cashfree — meeting link unlocks automatically after payment.
+                                </small>
+                              </div>
                               <button
                                 type="button"
                                 className="button button-small"
-                                disabled={bookingBusy || !(paymentRefsByBooking[b.id] || '').trim()}
-                                onClick={() => void handleSubmitPaymentReference(b.id)}
+                                disabled={payingBookingId === b.id || bookingBusy}
+                                onClick={() => void handlePayNowCashfree(b)}
                               >
-                                Submit for Verification
+                                {payingBookingId === b.id ? (
+                                  <><Loader2 size={15} className="spin" /> Opening Cashfree…</>
+                                ) : (
+                                  <><CreditCard size={15} /> Pay Now · {formatMentorshipPrice(b.amount_paise, false)}</>
+                                )}
                               </button>
                             </div>
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                className="subtle-button"
+                                disabled={payingBookingId === b.id}
+                                onClick={() => void verifyCashfreeBooking(b.id)}
+                              >
+                                <RefreshCw size={13} /> Already paid? Verify Status
+                              </button>
+                            </div>
+                            <details className="pt-1">
+                              <summary className="text-[12px] text-[#92978F] cursor-pointer hover:text-[#F5F5F0]">
+                                Paid manually? Submit UPI / Cashfree Reference ID
+                              </summary>
+                              <div className="flex flex-wrap gap-2 mt-2">
+                                <input
+                                  type="text"
+                                  placeholder="e.g. Cashfree / UPI Ref ID"
+                                  value={paymentRefsByBooking[b.id] || ''}
+                                  onChange={e =>
+                                    setPaymentRefsByBooking(prev => ({ ...prev, [b.id]: e.target.value }))
+                                  }
+                                  className="flex-1 min-w-[200px]"
+                                />
+                                <button
+                                  type="button"
+                                  className="subtle-button"
+                                  disabled={bookingBusy || !(paymentRefsByBooking[b.id] || '').trim()}
+                                  onClick={() => void handleSubmitPaymentReference(b.id)}
+                                >
+                                  Submit for Verification
+                                </button>
+                              </div>
+                            </details>
                           </div>
                         )}
 
