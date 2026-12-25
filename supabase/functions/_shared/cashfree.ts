@@ -157,3 +157,45 @@ export function normalizeCashfreePhone(phone?: string | null): string {
   if (digits.length >= 10) return digits.slice(-10);
   return "9999999999";
 }
+
+export function cashfreeDiscountPaise(paymentObj: any, fallbackOffers?: any): number {
+  const offers = Array.isArray(paymentObj?.payment_offers)
+    ? paymentObj.payment_offers
+    : Array.isArray(fallbackOffers)
+      ? fallbackOffers
+      : [];
+  let discountPaise = 0;
+  for (const offer of offers) {
+    const redemption = offer?.offer_redemption;
+    const status = String(redemption?.redemption_status ?? "").toUpperCase();
+    if (status && status !== "SUCCESS") continue;
+    const amount = Number(redemption?.discount_amount ?? 0);
+    if (Number.isFinite(amount) && amount > 0) {
+      discountPaise += Math.round(amount * 100);
+    }
+  }
+  return discountPaise;
+}
+
+export function matchesCashfreePaymentAmount(
+  paymentObj: any,
+  expectedPaise: number,
+  expectedCurrency: string,
+  orderAmountRupees?: unknown,
+  fallbackOffers?: any,
+): { matched: boolean; paidPaise: number; discountPaise: number } {
+  const currency = String(paymentObj?.payment_currency ?? expectedCurrency).toUpperCase();
+  const paidPaise = Math.round(Number(paymentObj?.payment_amount ?? orderAmountRupees ?? 0) * 100);
+  if (currency !== expectedCurrency.toUpperCase() || !Number.isSafeInteger(expectedPaise) || expectedPaise <= 0) {
+    return { matched: false, paidPaise, discountPaise: 0 };
+  }
+  if (paidPaise === expectedPaise) {
+    return { matched: true, paidPaise, discountPaise: 0 };
+  }
+  const orderPaise = Math.round(Number(paymentObj?.order_amount ?? orderAmountRupees ?? 0) * 100);
+  const discountPaise = cashfreeDiscountPaise(paymentObj, fallbackOffers);
+  if (discountPaise > 0 && orderPaise === expectedPaise && paidPaise > 0 && paidPaise + discountPaise === expectedPaise) {
+    return { matched: true, paidPaise, discountPaise };
+  }
+  return { matched: false, paidPaise, discountPaise };
+}

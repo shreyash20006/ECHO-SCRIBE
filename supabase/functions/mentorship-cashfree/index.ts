@@ -5,6 +5,7 @@ import {
   corsFor,
   env,
   json,
+  matchesCashfreePaymentAmount,
   normalizeCashfreePhone,
   requireUser,
   serviceRest,
@@ -167,8 +168,7 @@ Deno.serve(async (req: Request) => {
       const successPayment = providerPayments.find(
         (p: any) =>
           p?.payment_status === "SUCCESS" &&
-          String(p?.payment_currency ?? "").toUpperCase() === "INR" &&
-          Math.round(Number(p?.payment_amount ?? 0) * 100) === expectedPaise,
+          matchesCashfreePaymentAmount(p, expectedPaise, "INR").matched,
       );
 
       if (successPayment?.cf_payment_id) {

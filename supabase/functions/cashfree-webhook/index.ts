@@ -4,6 +4,7 @@ import {
   corsFor,
   hmacBase64,
   json,
+  matchesCashfreePaymentAmount,
   serviceRest,
   serviceRpc,
 } from "../_shared/cashfree.ts";
@@ -97,9 +98,15 @@ Deno.serve(async (req: Request) => {
         return json({ received: true }, 200, corsFor(req));
       }
 
-      const webhookAmountPaise = Math.round(Number(paymentEntity.payment_amount ?? orderEntity?.order_amount ?? 0) * 100);
       const webhookCurrency = String(paymentEntity.payment_currency ?? orderEntity?.order_currency ?? "INR").toUpperCase();
-      if (Number(internal.amount_paise) !== webhookAmountPaise || String(internal.currency).toUpperCase() !== webhookCurrency) {
+      const amountCheck = matchesCashfreePaymentAmount(
+        paymentEntity,
+        Number(internal.amount_paise),
+        String(internal.currency),
+        orderEntity?.order_amount,
+        payload?.data?.payment_offers,
+      );
+      if (!amountCheck.matched) {
         throw new Error("Provider payment amount or currency did not match internal attempt.");
       }
 
@@ -111,7 +118,7 @@ Deno.serve(async (req: Request) => {
         p_payment_id: internal.id,
         p_cashfree_order_id: cashfreeOrderId,
         p_cf_payment_id: cfPaymentId,
-        p_amount_paise: webhookAmountPaise,
+        p_amount_paise: Number(internal.amount_paise),
         p_currency: webhookCurrency,
         p_method: methodName,
         p_source: "webhook",
