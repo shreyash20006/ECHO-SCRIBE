@@ -10,9 +10,12 @@ type AuthState = {
   roles: string[];
   loading: boolean;
   sessionNotice: string;
+  profileDisplayName: string;
+  profileAvatarUrl: string;
   clearSessionNotice: () => void;
   refreshRoles: () => Promise<void>;
   refreshSession: () => Promise<void>;
+  refreshProfileMedia: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState>({
@@ -21,9 +24,12 @@ const AuthContext = createContext<AuthState>({
   roles: [],
   loading: true,
   sessionNotice: '',
+  profileDisplayName: '',
+  profileAvatarUrl: '',
   clearSessionNotice: () => {},
   refreshRoles: async () => {},
   refreshSession: async () => {},
+  refreshProfileMedia: async () => {},
 });
 
 export const useAuth = () => useContext(AuthContext);
@@ -34,9 +40,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [rolesLoading, setRolesLoading] = useState(false);
   const [sessionNotice, setSessionNotice] = useState('');
+  const [profileDisplayName, setProfileDisplayName] = useState('');
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState('');
   const mountedRef = useRef(true);
   const roleEpochRef = useRef(0);
   const rolesLoadedForUserRef = useRef<string | null>(null);
+  const welcomedUserIdRef = useRef<string | null>(null);
+  const hadSessionRef = useRef(false);
+  const sessionUserRef = useRef<User | null>(null);
+  sessionUserRef.current = session?.user ?? null;
 
   useEffect(() => {
     mountedRef.current = true;
@@ -46,6 +58,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clearSessionNotice = useCallback(() => setSessionNotice(''), []);
+
+  const refreshProfileMedia = useCallback(async (targetUser?: User | null) => {
+    const activeUser = targetUser ?? sessionUserRef.current ?? null;
+    if (!supabase || !activeUser?.id) {
+      if (mountedRef.current) {
+        setProfileDisplayName('');
+        setProfileAvatarUrl('');
+      }
+      return;
+    }
+    const metaName = String(
+      activeUser.user_metadata?.full_name
+      || activeUser.user_metadata?.name
+      || activeUser.user_metadata?.display_name
+      || activeUser.email?.split('@')[0]
+      || '',
+    ).trim();
+    const metaAvatar = String(activeUser.user_metadata?.avatar_url || activeUser.user_metadata?.picture || '').trim();
+    try {
+      const { data } = await supabase
+        .from('profiles')
+        .select('full_name,avatar_path')
+        .eq('id', activeUser.id)
+        .maybeSingle();
+      if (!mountedRef.current) return;
+      const nextName = String(data?.full_name || metaName).trim();
+      setProfileDisplayName(nextName);
+      if (data?.avatar_path) {
+        const signed = await supabase.storage.from('profile-photos').createSignedUrl(data.avatar_path, 3600);
+        if (!mountedRef.current) return;
+        setProfileAvatarUrl(signed.data?.signedUrl || metaAvatar);
+      } else {
+        setProfileAvatarUrl(metaAvatar);
+      }
+    } catch {
+      if (mountedRef.current) {
+        setProfileDisplayName(metaName);
+        setProfileAvatarUrl(metaAvatar);
+      }
+    }
+  }, []);
 
   const refreshRoles = useCallback(async (targetUserId?: string) => {
     const epoch = ++roleEpochRef.current;
@@ -131,38 +184,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!supabase) { setLoading(false); return; }
     let active = true;
     let authEventReceived = false;
-    let hadSession = false;
 
     purgeLegacyWebViewAuthTokens();
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, next) => {
       authEventReceived = true;
       if (!active) return;
-      if (event === 'SIGNED_IN' && typeof window !== 'undefined') {
-        try {
-          window.sessionStorage.setItem('echo-scribe-auth-welcome', '1');
-        } catch {
-          // Session storage can be unavailable in restricted browser contexts.
+      if (event === 'SIGNED_IN' && next?.user?.id && typeof window !== 'undefined') {
+        const isFreshSignIn = !hadSessionRef.current && welcomedUserIdRef.current !== next.user.id;
+        if (isFreshSignIn) {
+          welcomedUserIdRef.current = next.user.id;
+          try {
+            window.sessionStorage.setItem('echo-scribe-auth-welcome', next.user.id);
+          } catch {
+            // Session storage can be unavailable in restricted browser contexts.
+          }
         }
       }
       setSession(next);
       if (!next) {
         roleEpochRef.current += 1;
         rolesLoadedForUserRef.current = null;
+        welcomedUserIdRef.current = null;
         setRoles([]);
         setRolesLoading(false);
+        setProfileDisplayName('');
+        setProfileAvatarUrl('');
         setLoading(false);
         if (event === 'SIGNED_OUT') {
           void clearAllNativeAuthStorage();
           purgeLegacyWebViewAuthTokens();
         }
-        if (hadSession && event === 'SIGNED_OUT') {
+        if (hadSessionRef.current && event === 'SIGNED_OUT') {
           setSessionNotice('Signed out safely.');
         }
-        hadSession = false;
+        hadSessionRef.current = false;
         return;
       }
-      hadSession = true;
+      hadSessionRef.current = true;
       setSessionNotice('');
       const needsBlockingRoleHydration = rolesLoadedForUserRef.current !== next.user.id;
       if (needsBlockingRoleHydration) {
@@ -175,6 +234,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (active) {
           void refreshRoles(next.user.id);
           void ensureUserProfile(supabase, next.user);
+          void refreshProfileMedia(next.user);
         }
       }, 0);
     });
@@ -183,8 +243,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!active) return;
       if (!authEventReceived) setSession(error ? null : data.session);
       if (!error && data.session) {
-        hadSession = true;
+        hadSessionRef.current = true;
         void ensureUserProfile(supabase, data.session.user);
+        void refreshProfileMedia(data.session.user);
         if (!authEventReceived || rolesLoadedForUserRef.current !== data.session.user.id) {
           await refreshRoles(data.session.user.id);
         }
@@ -205,7 +266,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     return () => { active = false; listener.subscription.unsubscribe(); };
-  }, [refreshRoles]);
+  }, [refreshRoles, refreshProfileMedia]);
 
   const userId = session?.user?.id ?? null;
   useEffect(() => {
@@ -234,9 +295,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         roles,
         loading: loading || rolesLoading,
         sessionNotice,
+        profileDisplayName,
+        profileAvatarUrl,
         clearSessionNotice,
         refreshRoles,
         refreshSession,
+        refreshProfileMedia: useCallback(() => refreshProfileMedia(), [refreshProfileMedia]),
       }}
     >
       {children}

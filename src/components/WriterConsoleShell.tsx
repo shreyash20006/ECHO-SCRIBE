@@ -4,6 +4,7 @@ import {
   Briefcase,
   ClipboardList,
   FileText,
+  Home,
   LogOut,
   Menu,
   RefreshCw,
@@ -13,6 +14,8 @@ import {
   X,
 } from 'lucide-react';
 import { NotificationCentre } from './NotificationCentre';
+import { UserAvatar } from './UserAvatar';
+import { useAuth } from '../auth/AuthProvider';
 
 export type WriterConsoleTab = 'workspace' | 'available' | 'assigned' | 'earnings';
 
@@ -52,7 +55,10 @@ export function WriterConsoleShell({
   badges = {},
   children,
 }: WriterConsoleShellProps) {
+  const { user, profileAvatarUrl, profileDisplayName } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const avatarName = profileDisplayName || writerName;
+  const avatarUrl = profileAvatarUrl || String(user?.user_metadata?.avatar_url || user?.user_metadata?.picture || '');
 
   const navItems: Array<{ id: WriterConsoleTab; label: string; icon: typeof Briefcase; badge?: number }> = [
     { id: 'workspace', label: 'Writer Workspace', icon: Briefcase },
@@ -125,13 +131,25 @@ export function WriterConsoleShell({
       </div>
 
       <div className="flex flex-col gap-2.5">
-        <div className="p-3.5 rounded-[16px] bg-[#222522] border border-[#343834] min-w-0">
-          <p className="text-[13px] font-semibold text-[#F5F5F0] m-0 break-words [overflow-wrap:anywhere]">{writerName}</p>
-          <p className={`text-[12px] m-0 mt-0.5 ${isApproved ? 'text-[#86EFAC]' : 'text-[#FCD34D]'}`}>
-            {isApproved ? 'Verified Campus Writer' : `Status: ${statusBadgeLabel}`}
-          </p>
-          {writerEmail && <p className="font-mono-code text-[11px] text-[#92978F] m-0 mt-1 break-words [overflow-wrap:anywhere]">{writerEmail}</p>}
+        <div className="p-3.5 rounded-[16px] bg-[#222522] border border-[#343834] flex items-center gap-3 min-w-0">
+          <UserAvatar src={avatarUrl} name={avatarName} email={writerEmail || user?.email} size="md" />
+          <div className="min-w-0">
+            <p className="text-[13px] font-semibold text-[#F5F5F0] m-0 break-words [overflow-wrap:anywhere]">{writerName}</p>
+            <p className={`text-[12px] m-0 mt-0.5 ${isApproved ? 'text-[#86EFAC]' : 'text-[#FCD34D]'}`}>
+              {isApproved ? 'Verified Campus Writer' : `Status: ${statusBadgeLabel}`}
+            </p>
+            {writerEmail && <p className="font-mono-code text-[11px] text-[#92978F] m-0 mt-1 break-words [overflow-wrap:anywhere]">{writerEmail}</p>}
+          </div>
         </div>
+
+        <Link
+          to="/app?home=1"
+          state={{ fromHomeNav: true }}
+          onClick={() => setMobileOpen(false)}
+          className="min-h-[38px] px-3 rounded-[10px] bg-[#222522] border border-[#343834] text-[#F5F5F0] text-[12px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap hover:border-[#B6F20D] no-underline"
+        >
+          <Home size={14} className="shrink-0" /> Student Home
+        </Link>
 
         <div className="flex gap-2">
           <Link

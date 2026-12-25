@@ -271,7 +271,6 @@ export function PricingPage(){return <PageFrame eyebrow="PRICING / CLEAR BY DESI
 
 export function LoginPage() {
   const { user, roles, loading: authLoading, refreshSession } = useAuth();
-  const nav = useNavigate();
   const [searchParams] = useSearchParams();
   const requested = searchParams.get('next') || '';
   const oauthErrorFlag = searchParams.get('oauth_error') === '1';
@@ -598,9 +597,8 @@ export function LoginPage() {
       }
       void triggerNativeHaptic('success');
       await refreshSession().catch(() => {});
-      if (mountedRef.current && flowEpochRef.current === epoch) {
-        nav(nextPath);
-      }
+      // Redirect is handled declaratively once authLoading settles using `replace: true`
+      // so /login is not left behind in browser history and roles are always hydrated first.
     } catch (err) {
       console.warn('[ECHO Auth]', safeAuthDiagnostic('password_signin_unexpected', err));
       if (mountedRef.current && flowEpochRef.current === epoch) {
@@ -694,9 +692,6 @@ export function LoginPage() {
         }
         void triggerNativeHaptic('success');
         await refreshSession().catch(() => {});
-        if (mountedRef.current && flowEpochRef.current === epoch) {
-          nav(nextPath);
-        }
         return;
       }
       void triggerNativeHaptic('light');
@@ -911,9 +906,6 @@ export function LoginPage() {
       void triggerNativeHaptic('success');
       setOtp('');
       await refreshSession().catch(() => {});
-      if (mountedRef.current && flowEpochRef.current === epoch) {
-        nav(nextPath);
-      }
     } catch (err) {
       console.warn('[ECHO Auth]', safeAuthDiagnostic('otp_verify_unexpected', err));
       if (mountedRef.current && flowEpochRef.current === epoch) {

@@ -4,6 +4,7 @@ import {
   Bell,
   ClipboardList,
   History,
+  Home,
   LogOut,
   Menu,
   Power,
@@ -17,6 +18,8 @@ import {
   X,
 } from 'lucide-react';
 import { NotificationCentre } from './NotificationCentre';
+import { UserAvatar } from './UserAvatar';
+import { useAuth } from '../auth/AuthProvider';
 import { formatMoneyInr } from '../lib/workflowState';
 
 export type RunnerConsoleTab =
@@ -73,7 +76,10 @@ export function RunnerConsoleShell({
   badges = {},
   children,
 }: RunnerConsoleShellProps) {
+  const { user, profileAvatarUrl, profileDisplayName } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const avatarName = profileDisplayName || runnerName;
+  const avatarUrl = profileAvatarUrl || String(user?.user_metadata?.avatar_url || user?.user_metadata?.picture || '');
 
   const navItems: Array<{ id: RunnerConsoleTab; label: string; icon: typeof Route; badge?: number }> = [
     { id: 'dashboard', label: 'Campus Dispatch', icon: Route },
@@ -148,13 +154,25 @@ export function RunnerConsoleShell({
       </div>
 
       <div className="flex flex-col gap-2.5">
-        <div className="p-3.5 rounded-[16px] bg-[#222522] border border-[#343834] min-w-0">
-          <p className="text-[13px] font-semibold text-[#F5F5F0] m-0 break-words [overflow-wrap:anywhere]">{runnerName}</p>
-          <p className="text-[12px] text-[#B6F20D] m-0 mt-0.5 break-words [overflow-wrap:anywhere]">
-            {canWork ? (isAvailable ? 'On Duty' : 'Offline') : statusLabel}
-            {serviceArea ? ` · ${serviceArea}` : ''}
-          </p>
+        <div className="p-3.5 rounded-[16px] bg-[#222522] border border-[#343834] flex items-center gap-3 min-w-0">
+          <UserAvatar src={avatarUrl} name={avatarName} email={user?.email} size="md" />
+          <div className="min-w-0">
+            <p className="text-[13px] font-semibold text-[#F5F5F0] m-0 break-words [overflow-wrap:anywhere]">{runnerName}</p>
+            <p className="text-[12px] text-[#B6F20D] m-0 mt-0.5 break-words [overflow-wrap:anywhere]">
+              {canWork ? (isAvailable ? 'On Duty' : 'Offline') : statusLabel}
+              {serviceArea ? ` · ${serviceArea}` : ''}
+            </p>
+          </div>
         </div>
+
+        <Link
+          to="/app?home=1"
+          state={{ fromHomeNav: true }}
+          onClick={() => setMobileOpen(false)}
+          className="min-h-[38px] px-3 rounded-[10px] bg-[#222522] border border-[#343834] text-[#F5F5F0] text-[12px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap hover:border-[#B6F20D] no-underline"
+        >
+          <Home size={14} className="shrink-0" /> Student Home
+        </Link>
 
         <div className="flex gap-2">
           <Link

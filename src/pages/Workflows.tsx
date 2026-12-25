@@ -15,6 +15,7 @@ import { handoverStageToEmailEvent, triggerOrderLifecycleEmail, writerStatusToEm
 import { RunnerConsoleShell, type RunnerConsoleTab } from '../components/RunnerConsoleShell';
 import { WriterConsoleShell, type WriterConsoleTab } from '../components/WriterConsoleShell';
 import { StudentConsoleShell } from '../components/StudentConsoleShell';
+import { UserAvatar } from '../components/UserAvatar';
 import { EchoOrderTrackingView } from '../components/EchoOrderTrackingView';
 import { PayoutPanel } from '../components/PayoutPanel';
 import { AdminPayoutManagement } from '../components/AdminPayoutManagement';
@@ -3464,7 +3465,7 @@ export function AdminWorkspace() {
 }
 
 export function ProfileWorkspace() {
-  const { user, roles } = useAuth();
+  const { user, roles, refreshProfileMedia } = useAuth();
   const navigate = useNavigate();
   const [profile, setProfile] = useState<any>({});
   const [details, setDetails] = useState<any>({ saved_addresses: [], writer_accepts_rush: false, writer_diagram_capability: false });
@@ -3516,7 +3517,7 @@ export function ProfileWorkspace() {
       setWriterApplication(w.data);
       setRunnerApplication(pickPreferredRunnerApplication(r.data));
       if (p.data?.avatar_path) {
-        const { data } = await supabase.storage.from('profile-photos').createSignedUrl(p.data.avatar_path, 300);
+        const { data } = await supabase.storage.from('profile-photos').createSignedUrl(p.data.avatar_path, 3600);
         if (active) setPhotoUrl(data?.signedUrl || '');
       }
       setLoading(false);
@@ -3601,9 +3602,12 @@ export function ProfileWorkspace() {
       setProfile((p: any) => ({ ...p, avatar_path: avatarPath }));
       setPhotoFile(null);
       if (avatarPath) {
-        const { data } = await supabase.storage.from('profile-photos').createSignedUrl(avatarPath, 300);
+        const { data } = await supabase.storage.from('profile-photos').createSignedUrl(avatarPath, 3600);
         setPhotoUrl(data?.signedUrl || '');
+      } else {
+        setPhotoUrl('');
       }
+      void refreshProfileMedia();
       setMessage('Profile saved securely.');
     } catch (err: any) {
       setMessage(`Unexpected error saving profile: ${err?.message || 'Save failed'}`);
@@ -3648,9 +3652,13 @@ export function ProfileWorkspace() {
         <form className="xl:col-span-7 form-card profile-form flex flex-col gap-5 min-w-0" onSubmit={save} noValidate>
           {/* Identity Banner */}
           <div className="profile-identity-card p-4 sm:p-5 rounded-[16px] bg-[#222522] border border-[#343834] flex flex-wrap items-center gap-4">
-            <div className="w-16 h-16 rounded-full bg-[#B6F20D] text-[#141F00] font-bold text-xl flex items-center justify-center border border-[#343834] overflow-hidden shrink-0">
-              {photoUrl ? <img src={photoUrl} alt="Your private profile" className="w-full h-full object-cover" /> : user?.email?.substring(0, 2).toUpperCase() || 'ST'}
-            </div>
+            <UserAvatar
+              src={photoUrl || String(user?.user_metadata?.avatar_url || user?.user_metadata?.picture || '')}
+              name={profile.full_name || String(user?.user_metadata?.full_name || '')}
+              email={user?.email}
+              size="xl"
+              alt="Your profile photo"
+            />
             <div className="profile-identity-copy flex-1 min-w-0">
               <h2 className="font-headline text-[19px] font-bold text-[#F5F5F0] m-0">{profile.full_name || user?.user_metadata?.full_name || 'Student'}</h2>
               <p className="text-[13px] text-[#92978F] m-0 mt-0.5 truncate">{user?.email}</p>

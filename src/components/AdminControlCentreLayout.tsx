@@ -40,6 +40,8 @@ import {
 import { formatMentorshipPrice } from '../lib/mentorshipCore';
 import { formatMoneyInr } from '../lib/workflowState';
 import { NotificationCentre } from './NotificationCentre';
+import { UserAvatar } from './UserAvatar';
+import { useAuth } from '../auth/AuthProvider';
 
 export interface AdminAnalyticsData {
   period_days: number;
@@ -150,6 +152,7 @@ export function AdminConsoleShell({
   badges = {},
   children,
 }: AdminConsoleShellProps) {
+  const { user, profileAvatarUrl, profileDisplayName } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navItems: Array<{ id: AdminConsoleSection; label: string; icon: typeof LayoutDashboard; badge?: number }> = [
@@ -253,16 +256,28 @@ export function AdminConsoleShell({
       </div>
 
       <div className="flex flex-col gap-2.5">
-        <div className="p-3.5 rounded-[16px] bg-[#222522] border border-[#343834] flex flex-col gap-1.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold text-[#F5F5F0]">Super Admin</span>
-            <span className="w-2 h-2 rounded-full bg-[#22C55E]" aria-hidden="true" />
+        <div className="p-3.5 rounded-[16px] bg-[#222522] border border-[#343834] flex items-center gap-3">
+          <UserAvatar src={profileAvatarUrl || String(user?.user_metadata?.avatar_url || user?.user_metadata?.picture || '')} name={profileDisplayName || 'Admin'} email={adminEmail || user?.email} size="md" />
+          <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] font-semibold text-[#F5F5F0] truncate">Super Admin</span>
+              <span className="w-2 h-2 rounded-full bg-[#22C55E] shrink-0" aria-hidden="true" />
+            </div>
+            <p className="font-mono-code text-[11px] text-[#92978F] break-words [overflow-wrap:anywhere] m-0">
+              {adminEmail || 'admin.echoscribe.shop'}
+            </p>
+            <p className="text-[11px] text-[#86EFAC] m-0">Supabase RLS Enforced</p>
           </div>
-          <p className="font-mono-code text-[11px] text-[#92978F] break-words [overflow-wrap:anywhere] m-0">
-            {adminEmail || 'admin.echoscribe.shop'}
-          </p>
-          <p className="text-[11px] text-[#86EFAC] m-0">Supabase RLS Enforced</p>
         </div>
+
+        <Link
+          to="/app?home=1"
+          state={{ fromHomeNav: true }}
+          onClick={() => setMobileOpen(false)}
+          className="min-h-[38px] px-3 rounded-[10px] bg-[#222522] border border-[#343834] text-[#F5F5F0] text-[12px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap hover:border-[#B6F20D] no-underline"
+        >
+          Student Home
+        </Link>
 
         <div className="flex gap-2">
           <Link

@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { NotificationCentre } from './NotificationCentre';
+import { UserAvatar } from './UserAvatar';
 import { useAuth } from '../auth/AuthProvider';
 import { isNativeApp } from '../lib/nativeBridge';
 
@@ -44,25 +45,19 @@ export function StudentConsoleShell({
   signingOut = false,
   children,
 }: StudentConsoleShellProps) {
-  const { user, roles } = useAuth();
+  const { user, roles, profileDisplayName, profileAvatarUrl } = useAuth();
   const { pathname } = useLocation();
   const nativeApp = isNativeApp();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const displayName = String(
-    user?.user_metadata?.full_name
+    profileDisplayName
+    || user?.user_metadata?.full_name
     || user?.user_metadata?.name
     || user?.email?.split('@')[0]
     || 'Student',
   );
-  const initials = displayName
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map(p => p[0])
-    .join('')
-    .toUpperCase() || 'ST';
-  const avatarUrl = String(user?.user_metadata?.avatar_url || user?.user_metadata?.picture || '');
+  const avatarUrl = String(profileAvatarUrl || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || '');
 
   const primaryNav: Array<{ id: StudentConsoleTab; label: string; to: string; icon: typeof Home }> = [
     { id: 'home', label: 'Home', to: '/app', icon: Home },
@@ -122,6 +117,7 @@ export function StudentConsoleShell({
               <Link
                 key={item.id}
                 to={item.to}
+                state={item.id === 'home' ? { fromHomeNav: true } : undefined}
                 onClick={() => setMobileOpen(false)}
                 className={
                   active
@@ -163,9 +159,7 @@ export function StudentConsoleShell({
 
       <div className="flex flex-col gap-2.5">
         <div className="p-3.5 rounded-[16px] bg-[#222522] border border-[#343834] flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-[#263500] border border-[#B6F20D]/40 text-[#D7FF81] font-bold text-[13px] flex items-center justify-center overflow-hidden shrink-0">
-            {avatarUrl ? <img src={avatarUrl} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" /> : initials}
-          </div>
+          <UserAvatar src={avatarUrl} name={displayName} email={user?.email} size="md" />
           <div className="min-w-0">
             <p className="text-[13px] font-semibold text-[#F5F5F0] m-0 break-words [overflow-wrap:anywhere]">{displayName}</p>
             <p className="text-[11px] text-[#92978F] m-0 break-words [overflow-wrap:anywhere]">{user?.email || 'Student account'}</p>
@@ -269,6 +263,7 @@ export function StudentConsoleShell({
               <Link
                 key={item.id}
                 to={item.to}
+                state={item.id === 'home' ? { fromHomeNav: true } : undefined}
                 className={active ? 'echo-mobile-bottom-link active' : 'echo-mobile-bottom-link'}
               >
                 <Icon size={19} aria-hidden="true" />

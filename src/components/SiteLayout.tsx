@@ -28,6 +28,7 @@ import { SeoHead } from './SeoHead';
 import { AppUpdateSheet } from './AppUpdateSheet';
 import { BrandedSplashScreen } from './BrandedSplashScreen';
 import { PaymentLogoStrip } from './PaymentLogoStrip';
+import { UserAvatar } from './UserAvatar';
 import { useTheme } from '../theme/ThemeProvider';
 
 const publicLinks = [['Digital Library', '/library'], ['Roadmap', '/roadmap'], ['How it works', '/how-it-works'], ['Mentorship', '/mentorship'], ['About us', '/about'], ['Pricing', '/pricing'], ['Become a writer', '/join/writer']];
@@ -54,6 +55,14 @@ function prefetchRoute(to: string) {
       prefetchedRouteGroups.delete(group);
     });
   }
+}
+
+function getTimeGreeting(date = new Date()): string {
+  const hour = date.getHours();
+  if (hour >= 5 && hour < 12) return 'Good Morning';
+  if (hour >= 12 && hour < 17) return 'Good Afternoon';
+  if (hour >= 17 && hour < 21) return 'Good Evening';
+  return 'Good Night';
 }
 
 function getRoleLabel(roles: string[]) {
@@ -115,7 +124,7 @@ export function SiteLayout() {
   const [backNotice, setBackNotice] = useState('');
   const [authWelcomeName, setAuthWelcomeName] = useState('');
   const accountMenu = useRef<HTMLDivElement>(null);
-  const { user, roles, loading: authLoading, sessionNotice, clearSessionNotice, refreshSession } = useAuth();
+  const { user, roles, loading: authLoading, sessionNotice, profileDisplayName, profileAvatarUrl, clearSessionNotice, refreshSession } = useAuth();
   const { effectiveConfig: themeConfig } = useTheme();
   const { pathname, search } = useLocation();
   const navigationType = useNavigationType();
@@ -149,19 +158,29 @@ export function SiteLayout() {
   useEffect(() => {
     if (!user || authLoading || typeof window === 'undefined') return;
     try {
-      if (window.sessionStorage.getItem('echo-scribe-auth-welcome') !== '1') return;
+      const welcomeFlag = window.sessionStorage.getItem('echo-scribe-auth-welcome');
+      if (!welcomeFlag || (welcomeFlag !== '1' && welcomeFlag !== user.id)) return;
       window.sessionStorage.removeItem('echo-scribe-auth-welcome');
-      setAuthWelcomeName(String(
-        user.user_metadata?.full_name
+      const rawName = String(
+        profileDisplayName
+        || user.user_metadata?.full_name
         || user.user_metadata?.name
         || user.user_metadata?.display_name
         || user.email?.split('@')[0]
-        || 'there',
-      ));
+        || '',
+      ).trim();
+      const firstName = rawName ? rawName.split(/\s+/)[0] : '';
+      setAuthWelcomeName(firstName ? `${getTimeGreeting()}, ${firstName}` : getTimeGreeting());
     } catch {
       // Session storage can be unavailable in restricted browser contexts.
     }
-  }, [user?.id, authLoading]);
+  }, [user?.id, authLoading, profileDisplayName]);
+
+  useEffect(() => {
+    if (!authWelcomeName) return;
+    const timer = window.setTimeout(() => setAuthWelcomeName(''), 3400);
+    return () => window.clearTimeout(timer);
+  }, [authWelcomeName]);
 
   useEffect(() => {
     let cleanupShell: (() => void) | undefined;
@@ -285,9 +304,8 @@ export function SiteLayout() {
     };
   }, [accountOpen]);
 
-  const displayName = String(user?.user_metadata?.full_name || user?.user_metadata?.name || user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'ECHO account');
-  const initials = displayName.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
-  const avatarUrl = String(user?.user_metadata?.avatar_url || user?.user_metadata?.picture || '');
+  const displayName = String(profileDisplayName || user?.user_metadata?.full_name || user?.user_metadata?.name || user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'ECHO account');
+  const avatarUrl = String(profileAvatarUrl || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || '');
   const roleLabel = getRoleLabel(roles);
 
   const handleSignOut = async () => {
@@ -315,8 +333,9 @@ export function SiteLayout() {
   return <>
     <SeoHead />
     {authWelcomeName && (
-      <div className="auth-welcome-toast" role="status" onAnimationEnd={() => setAuthWelcomeName('')}>
-        Welcome, {authWelcomeName}
+      <div className="auth-welcome-toast" role="status" aria-live="polite" aria-atomic="true">
+        <span className="auth-welcome-toast-dot" aria-hidden="true" />
+        <span>{authWelcomeName}</span>
       </div>
     )}
     {nativeApp ? (
@@ -355,9 +374,7 @@ export function SiteLayout() {
                 aria-label="Open profile"
                 onClick={() => void triggerNativeHaptic('light')}
               >
-                <span className="account-avatar">
-                  {avatarUrl ? <img src={avatarUrl} alt="" referrerPolicy="no-referrer" /> : initials || <UserRound size={17} />}
-                </span>
+                <UserAvatar src={avatarUrl} name={displayName} email={user.email} size="sm" />
               </Link>
             </>
           ) : (
@@ -395,7 +412,7 @@ export function SiteLayout() {
           <NotificationCentre />
           {user ? <div className="account-menu" ref={accountMenu}>
             <button className="account-trigger" type="button" aria-label="Open profile and account menu" aria-haspopup="menu" aria-expanded={accountOpen} onClick={() => { setAccountOpen(value => !value); setLogoutError(''); }}>
-              <span className="account-avatar">{avatarUrl ? <img src={avatarUrl} alt="" referrerPolicy="no-referrer" /> : initials || <UserRound size={18} />}</span>
+              <UserAvatar src={avatarUrl} name={displayName} email={user.email} size="sm" />
               <span className="account-trigger-copy"><b>{displayName}</b><small>{roleLabel}</small></span>
               <ChevronDown className="account-chevron" size={16} aria-hidden="true" />
             </button>
