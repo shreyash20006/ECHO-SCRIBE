@@ -39,6 +39,8 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
   const [selectedSessionId, setSelectedSessionId] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [speakerFormError, setSpeakerFormError] = useState('');
+  const [sessionFormError, setSessionFormError] = useState('');
   const [schemaUnprovisioned, setSchemaUnprovisioned] = useState(false);
 
   // Speaker Modal / Form State
@@ -152,34 +154,41 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
   const handleSaveSpeaker = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!supabase) return;
+    setSpeakerFormError('');
     const validation = validateGuestSpeakerInput(speakerForm);
     if (!validation.valid) {
-      onMessage(validation.error || 'Check speaker fields.');
+      const msg = validation.error || 'Check speaker fields.';
+      setSpeakerFormError(msg);
+      onMessage(msg);
       return;
     }
 
     setLoading(true);
     try {
+      const { id: _speakerId, created_at: _createdAt, ...cleanSpeakerFields } = speakerForm;
       if (editingSpeaker?.id) {
         const { error } = await supabase.from('guest_speakers').update({
-          ...speakerForm,
+          ...cleanSpeakerFields,
           updated_at: new Date().toISOString(),
         }).eq('id', editingSpeaker.id);
         if (error) throw error;
         onMessage('Guest Speaker profile updated successfully.');
       } else {
         const { error } = await supabase.from('guest_speakers').insert({
-          ...speakerForm,
+          ...cleanSpeakerFields,
           verification_status: 'verified',
         });
         if (error) throw error;
         onMessage('Guest Speaker added and verified.');
       }
+      setSpeakerFormError('');
       setShowSpeakerForm(false);
       setEditingSpeaker(null);
       void loadAllData();
     } catch (err: any) {
-      onMessage(`Speaker save failed: ${err.message}`);
+      const msg = `Speaker save failed: ${err.message}`;
+      setSpeakerFormError(msg);
+      onMessage(msg);
     } finally {
       setLoading(false);
     }
@@ -189,17 +198,26 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
   const handleSaveSession = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!supabase) return;
+    setSessionFormError('');
     const validation = validateSessionInput(sessionForm);
     if (!validation.valid) {
-      onMessage(validation.error || 'Check session fields.');
+      const msg = validation.error || 'Check session fields.';
+      setSessionFormError(msg);
+      onMessage(msg);
       return;
     }
 
     setLoading(true);
     try {
-      const slug = sessionForm.slug || sessionForm.title!.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      const {
+        id: _sessionId,
+        created_at: _createdAt,
+        guest_speaker: _guestSpeakerRel,
+        ...cleanSessionFields
+      } = sessionForm;
+      const slug = cleanSessionFields.slug || cleanSessionFields.title!.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
       const payload = {
-        ...sessionForm,
+        ...cleanSessionFields,
         slug,
         updated_at: new Date().toISOString(),
       };
@@ -213,11 +231,14 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
         if (error) throw error;
         onMessage('Mentorship session created as draft.');
       }
+      setSessionFormError('');
       setShowSessionForm(false);
       setEditingSession(null);
       void loadAllData();
     } catch (err: any) {
-      onMessage(`Session save failed: ${err.message}`);
+      const msg = `Session save failed: ${err.message}`;
+      setSessionFormError(msg);
+      onMessage(msg);
     } finally {
       setLoading(false);
     }
@@ -641,6 +662,9 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
 
             <form onSubmit={handleSaveSpeaker} style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
               <div className="modal-body-scroll">
+                {speakerFormError && (
+                  <div className="inline-message inline-message-error" role="alert">{speakerFormError}</div>
+                )}
                 <div className="modal-section">
                   <div className="modal-section-title"><Users size={13} /> 01 · Identity &amp; Role</div>
                   <div className="modal-grid-2">
@@ -766,6 +790,9 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
 
             <form onSubmit={handleSaveSession} style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
               <div className="modal-body-scroll">
+                {sessionFormError && (
+                  <div className="inline-message inline-message-error" role="alert">{sessionFormError}</div>
+                )}
                 {/* 01: Session Basics */}
                 <div className="modal-section">
                   <div className="modal-section-title"><Sparkles size={13} /> 01 · Session Basics</div>
