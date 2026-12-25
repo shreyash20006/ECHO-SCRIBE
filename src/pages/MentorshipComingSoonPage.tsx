@@ -343,18 +343,17 @@ export function MentorshipComingSoonPage() {
                   <p className="mc-muted" style={{ lineHeight: 1.5 }}>{s.short_description}</p>
                   <div className="mc-tags">
                     <span>{String(s.category || 'career').toUpperCase()}</span>
-                    <span><Calendar size={11} style={{ verticalAlign: -1, marginRight: 4 }} />{s.session_date}</span>
-                    <span><Clock size={11} style={{ verticalAlign: -1, marginRight: 4 }} />{String(s.start_time || '').slice(0, 5)} IST</span>
-                    <span><Video size={11} style={{ verticalAlign: -1, marginRight: 4 }} />{formatMentorshipPrice(s.price_paise, s.is_free)}</span>
+                    <span><Calendar size={12} aria-hidden="true" />{s.session_date}</span>
+                    <span><Clock size={12} aria-hidden="true" />{String(s.start_time || '').slice(0, 5)} IST</span>
+                    <span><Video size={12} aria-hidden="true" />{formatMentorshipPrice(s.price_paise, s.is_free)}</span>
                   </div>
-                  <div style={{ marginTop: 18, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    <Link to="/app/mentorship" className="mc-btn p" style={{ margin: 0 }}>
+                  <div className="mc-card-actions">
+                    <Link to="/app/mentorship" className="mc-btn p">
                       {s.is_free ? 'Reserve Free Seat →' : `Book · ${formatMentorshipPrice(s.price_paise, false)} →`}
                     </Link>
                     <button
                       type="button"
                       className="mc-btn"
-                      style={{ margin: 0 }}
                       onClick={() => {
                         setSelectedSessionId(s.id);
                         setStep(4);
@@ -371,7 +370,7 @@ export function MentorshipComingSoonPage() {
         </section>
 
         {/* INTERACTIVE 6-STEP BOOKING FLOW */}
-        <section id="book" className="mc-card mc-section">
+        <section id="book" className="mc-card mc-book-card mc-section">
           <h2>Book a session</h2>
           <div className="mc-bar">
             {BOOKING_STEPS.map((_, i) => (
@@ -456,7 +455,7 @@ export function MentorshipComingSoonPage() {
             )}
           </div>
 
-          <div>
+          <div className="mc-book-nav">
             <button
               type="button"
               className="mc-btn"
