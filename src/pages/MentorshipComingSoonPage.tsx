@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Calendar, Clock, UserCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Calendar, Clock, ShieldCheck, Sparkles, Video } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { formatMentorshipPrice, type GuestSpeaker, type MentorshipSession } from '../lib/mentorshipCore';
 import type { MentorshipMetrics } from '../lib/mentorshipPresence';
@@ -45,6 +45,17 @@ function createId(): string | null {
   }
 }
 
+function getInitials(name?: string) {
+  if (!name) return 'ES';
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map(p => p[0])
+    .join('')
+    .toUpperCase() || 'ES';
+}
+
 export function MentorshipComingSoonPage() {
   const [metrics, setMetrics] = useState<MentorshipMetrics>({ liveNow: null, totalVisits: null });
   const [liveSessions, setLiveSessions] = useState<MentorshipSession[]>([]);
@@ -78,7 +89,7 @@ export function MentorshipComingSoonPage() {
       }));
       setLiveSessions(hydrated);
     }).catch(() => {
-      // Keep Coming Soon view cleanly if sessions cannot be fetched.
+      // Keep Coming Soon state cleanly if sessions cannot be fetched.
     });
     return () => {
       active = false;
@@ -142,74 +153,36 @@ export function MentorshipComingSoonPage() {
 
   return (
     <section className="echo-connect" aria-labelledby="echo-connect-title">
+      <header className="echo-connect-header">
+        <div className="echo-connect-header-inner">
+          <Link to="/" className="echo-connect-brand-link" aria-label="ECHO SCRIBE Home">
+            <img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" className="echo-connect-brand-logo" />
+            <span className="echo-connect-brand">ECHO <span>SCRIBE</span></span>
+          </Link>
+          <nav className="echo-connect-header-nav" aria-label="Mentorship navigation">
+            <Link to="/" className="echo-connect-nav-link">
+              <ArrowLeft size={14} /> Home
+            </Link>
+            <Link to="/app/mentorship" className="echo-connect-nav-cta">
+              My Bookings <ArrowRight size={14} />
+            </Link>
+          </nav>
+        </div>
+      </header>
+
       <div className="echo-connect-inner">
-        <header className="echo-connect-top">
-          <span className="echo-connect-brand">ECHO SCRIBE</span>
-          <span className="echo-connect-tag">ECHO CONNECT</span>
-        </header>
+        <span className="echo-connect-tag">
+          <Sparkles size={13} /> ECHO CONNECT · MENTORSHIP
+        </span>
 
         <h1 id="echo-connect-title" className="echo-connect-title">
-          {liveSessions.length > 0 ? <>Live<br />Sessions.</> : <>Coming<br />Soon.</>}
+          {liveSessions.length > 0 ? <>Live <span>Mentorship</span> Sessions.</> : <>Mentorship, <span>Coming Soon.</span></>}
         </h1>
-        <p className="echo-connect-lead">
+        <p className="echo-connect-subtitle">
           {liveSessions.length > 0
-            ? 'Registrations are open — learn directly from industry mentors.'
-            : 'Your next chapter starts here.'}
+            ? 'Book a verified seat with industry mentors & alumni. Complete secure Cashfree checkout to unlock your private session link instantly.'
+            : 'Expert-led sessions, ranker talks and career guidance. Learn from those who have been there.'}
         </p>
-        <p className="echo-connect-subtitle">Expert-led sessions, ranker talks and career guidance. Learn from those who&apos;ve been there.</p>
-
-        {liveSessions.length > 0 && (
-          <div className="w-full max-w-[960px] mx-auto my-8 grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
-            {liveSessions.map(s => (
-              <article
-                key={s.id}
-                className="rounded-[20px] bg-[#0A0A0A] border-2 border-[#0A0A0A] text-[#F5F5F0] overflow-hidden flex flex-col justify-between shadow-[6px_6px_0_rgba(0,0,0,0.85)]"
-              >
-                {s.cover_image_url && (
-                  <img
-                    src={s.cover_image_url}
-                    alt={s.title}
-                    className="w-full aspect-[16/9] object-cover border-b border-[#343834]"
-                  />
-                )}
-                <div className="p-5 flex flex-col gap-3 flex-1">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="px-2.5 py-1 rounded-full bg-[#B6F20D] text-[#141F00] text-[11px] font-extrabold uppercase tracking-[0.08em]">
-                      {String(s.category || 'career').toUpperCase()}
-                    </span>
-                    <span className="text-[16px] font-extrabold text-[#B6F20D]">
-                      {formatMentorshipPrice(s.price_paise, s.is_free)}
-                    </span>
-                  </div>
-                  <h2 className="font-headline text-[21px] font-bold text-[#F5F5F0] m-0 leading-snug">{s.title}</h2>
-                  <p className="text-[13.5px] text-[#C8CDC4] m-0 leading-relaxed">{s.short_description}</p>
-                  {s.guest_speaker && (
-                    <div className="inline-flex items-center gap-2 text-[12.5px] text-[#D7FF81] font-semibold">
-                      <UserCheck size={14} />
-                      <span>{s.guest_speaker.full_name} · {s.guest_speaker.designation}, {s.guest_speaker.organization}</span>
-                    </div>
-                  )}
-                  <div className="flex flex-wrap items-center gap-3 text-[12px] text-[#92978F] pt-1">
-                    <span className="inline-flex items-center gap-1.5"><Calendar size={13} /> {s.session_date}</span>
-                    <span className="inline-flex items-center gap-1.5"><Clock size={13} /> {String(s.start_time || '').slice(0, 5)} IST · {s.duration_minutes} mins</span>
-                  </div>
-                  <div className="pt-3 mt-auto">
-                    <Link
-                      to="/app/mentorship"
-                      className="inline-flex items-center justify-center gap-2 w-full min-h-[44px] rounded-[12px] bg-[#B6F20D] text-[#141F00] font-extrabold text-[13.5px] no-underline hover:opacity-95"
-                    >
-                      Book Seat &amp; Get Link <ArrowRight size={16} />
-                    </Link>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-
-        <ul className="echo-connect-topics" aria-label="Mentorship topics">
-          {topics.map(topic => <li key={topic}>{topic}</li>)}
-        </ul>
 
         {hasMetrics && (
           <div ref={badgeRef} className={`echo-connect-live${badgeVisible ? ' is-visible' : ''}`} role="status" aria-live="polite" aria-atomic="true">
@@ -235,10 +208,92 @@ export function MentorshipComingSoonPage() {
           </div>
         )}
 
-        <div className="echo-connect-wave" aria-hidden="true">
-          <svg viewBox="0 0 2400 60" preserveAspectRatio="none">
-            <path d="M0 30 Q50 0 100 30 T200 30 T300 30 T400 30 T500 30 T600 30 T700 30 T800 30 T900 30 T1000 30 T1100 30 T1200 30 T1300 30 T1400 30 T1500 30 T1600 30 T1700 30 T1800 30 T1900 30 T2000 30 T2100 30 T2200 30 T2300 30 T2400 30" fill="none" stroke="#000" strokeWidth="7" vectorEffect="non-scaling-stroke" />
-          </svg>
+        <ul className="echo-connect-topics" aria-label="Mentorship topics">
+          {topics.map(topic => <li key={topic}>{topic}</li>)}
+        </ul>
+
+        {liveSessions.length > 0 && (
+          <div className="echo-connect-sessions-section">
+            <div className="echo-connect-section-head">
+              <h2>Open for Registration</h2>
+              <span>{liveSessions.length} live {liveSessions.length === 1 ? 'program' : 'programs'}</span>
+            </div>
+            <div className={`echo-connect-grid${liveSessions.length === 1 ? ' echo-connect-grid--single' : ''}`}>
+              {liveSessions.map(s => (
+                <article key={s.id} className="echo-connect-card">
+                  {s.cover_image_url ? (
+                    <img src={s.cover_image_url} alt={s.title} className="echo-connect-card-cover" />
+                  ) : (
+                    <div className="echo-connect-card-banner">
+                      <span className="echo-connect-cat-pill">{String(s.category || 'career')}</span>
+                      <span className="echo-connect-price-tag">{formatMentorshipPrice(s.price_paise, s.is_free)}</span>
+                    </div>
+                  )}
+
+                  <div className="echo-connect-card-body">
+                    {s.cover_image_url && (
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                        <span className="echo-connect-cat-pill">{String(s.category || 'career')}</span>
+                        <span className="echo-connect-price-tag">{formatMentorshipPrice(s.price_paise, s.is_free)}</span>
+                      </div>
+                    )}
+
+                    <h3>{s.title}</h3>
+                    <p className="echo-connect-card-desc">{s.short_description}</p>
+
+                    {s.guest_speaker && (
+                      <div className="echo-connect-speaker">
+                        <span className="echo-connect-speaker-avatar">{getInitials(s.guest_speaker.full_name)}</span>
+                        <div>
+                          <b>{s.guest_speaker.full_name}</b>
+                          <small>{s.guest_speaker.designation} · {s.guest_speaker.organization}</small>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="echo-connect-meta">
+                      <span><Calendar size={14} /> {s.session_date}</span>
+                      <span><Clock size={14} /> {String(s.start_time || '').slice(0, 5)} IST · {s.duration_minutes} mins</span>
+                      <span><Video size={14} /> {s.meeting_platform || 'Google Meet'}</span>
+                    </div>
+
+                    <div className="echo-connect-card-foot">
+                      <Link to="/app/mentorship" className="echo-connect-book-btn">
+                        {s.is_free
+                          ? 'Reserve Free Seat'
+                          : `Book Seat · ${formatMentorshipPrice(s.price_paise, false)}`}
+                        <ArrowRight size={16} />
+                      </Link>
+                      <span className="echo-connect-reassure">
+                        <ShieldCheck size={13} />
+                        {s.is_free
+                          ? 'Instant confirmation inside your dashboard'
+                          : 'Secured by Cashfree · Link unlocks after payment'}
+                      </span>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="echo-connect-steps">
+          <div className="echo-connect-step">
+            <span className="echo-connect-step-num">01 · CHOOSE</span>
+            <b>Pick a live session</b>
+            <p>Explore verified mentor programs tailored for college students.</p>
+          </div>
+          <div className="echo-connect-step">
+            <span className="echo-connect-step-num">02 · PAY SECURELY</span>
+            <b>Cashfree checkout</b>
+            <p>Pay via UPI, Card, or NetBanking with server-side verification.</p>
+          </div>
+          <div className="echo-connect-step">
+            <span className="echo-connect-step-num">03 · JOIN LIVE</span>
+            <b>Instant link unlock</b>
+            <p>Your private Google Meet or Zoom link unlocks right in My Bookings.</p>
+          </div>
         </div>
       </div>
     </section>
