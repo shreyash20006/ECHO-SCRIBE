@@ -4,14 +4,18 @@ import {
   CheckCircle,
   Download,
   ExternalLink,
+  IndianRupee,
   Linkedin,
   Lock,
   Plus,
   RefreshCw,
+  ShieldCheck,
+  Sparkles,
   UserCheck,
   UserPlus,
   Users,
   Video,
+  X,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import {
@@ -131,6 +135,18 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
   useEffect(() => {
     void loadAllData();
   }, [loadAllData]);
+
+  useEffect(() => {
+    if (!showSessionForm && !showSpeakerForm) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowSessionForm(false);
+        setShowSpeakerForm(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showSessionForm, showSpeakerForm]);
 
   // Handle Speaker Save
   const handleSaveSpeaker = async (e: React.FormEvent) => {
@@ -599,31 +615,123 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
 
       {/* SPEAKER FORM MODAL */}
       {showSpeakerForm && (
-        <div className="modal-backdrop">
-          <div className="modal-card">
-            <h3>{editingSpeaker ? 'Edit Guest Speaker' : 'Add Guest Speaker'}</h3>
-            <form onSubmit={handleSaveSpeaker} className="form-grid">
-              <label>Full Name *
-                <input type="text" required value={speakerForm.full_name || ''} onChange={e => setSpeakerForm(f => ({ ...f, full_name: e.target.value }))} />
-              </label>
-              <label>Designation *
-                <input type="text" required value={speakerForm.designation || ''} onChange={e => setSpeakerForm(f => ({ ...f, designation: e.target.value }))} />
-              </label>
-              <label>Current Organization *
-                <input type="text" required value={speakerForm.organization || ''} onChange={e => setSpeakerForm(f => ({ ...f, organization: e.target.value }))} />
-              </label>
-              <label>LinkedIn Profile URL *
-                <input type="url" required value={speakerForm.linkedin_url || ''} onChange={e => setSpeakerForm(f => ({ ...f, linkedin_url: e.target.value }))} placeholder="https://linkedin.com/in/..." />
-              </label>
-              <label>Biography *
-                <textarea required value={speakerForm.biography || ''} onChange={e => setSpeakerForm(f => ({ ...f, biography: e.target.value }))} rows={4} />
-              </label>
-              <label>Private Admin Notes
-                <input type="text" value={speakerForm.admin_notes || ''} onChange={e => setSpeakerForm(f => ({ ...f, admin_notes: e.target.value }))} placeholder="Fee details, contact terms..." />
-              </label>
-              <div className="modal-actions">
-                <button type="button" className="subtle-button" onClick={() => setShowSpeakerForm(false)}>Cancel</button>
-                <button type="submit" className="button" disabled={loading}>Save Guest Speaker</button>
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingSpeaker ? 'Edit Guest Speaker' : 'Add Guest Speaker'}
+          onClick={e => { if (e.target === e.currentTarget) setShowSpeakerForm(false); }}
+        >
+          <div className="modal-card modal-card--wide">
+            <div className="modal-header">
+              <div>
+                <span className="modal-header-eyebrow">GUEST DIRECTORY</span>
+                <h3>{editingSpeaker ? 'Edit Guest Speaker' : 'Add Guest Speaker'}</h3>
+                <p>Add verified mentor details shown on session cards &amp; student bios.</p>
+              </div>
+              <button
+                type="button"
+                className="modal-close-btn"
+                aria-label="Close speaker form"
+                onClick={() => setShowSpeakerForm(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveSpeaker} style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
+              <div className="modal-body-scroll">
+                <div className="modal-section">
+                  <div className="modal-section-title"><Users size={13} /> 01 · Identity &amp; Role</div>
+                  <div className="modal-grid-2">
+                    <label>Full Name *
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. Rohan Deshmukh"
+                        value={speakerForm.full_name || ''}
+                        onChange={e => setSpeakerForm(f => ({ ...f, full_name: e.target.value }))}
+                      />
+                    </label>
+                    <label>Designation *
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. Senior Software Engineer"
+                        value={speakerForm.designation || ''}
+                        onChange={e => setSpeakerForm(f => ({ ...f, designation: e.target.value }))}
+                      />
+                    </label>
+                    <label>Current Organization *
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. Google / TCS / Alumni"
+                        value={speakerForm.organization || ''}
+                        onChange={e => setSpeakerForm(f => ({ ...f, organization: e.target.value }))}
+                      />
+                    </label>
+                    <label>Years of Experience
+                      <input
+                        type="number"
+                        min="0"
+                        max="60"
+                        value={speakerForm.years_of_experience ?? 3}
+                        onChange={e => setSpeakerForm(f => ({ ...f, years_of_experience: Number(e.target.value) || 0 }))}
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <div className="modal-section">
+                  <div className="modal-section-title"><Sparkles size={13} /> 02 · Links &amp; Biography</div>
+                  <div className="modal-grid-2">
+                    <label>LinkedIn Profile URL *
+                      <input
+                        type="url"
+                        required
+                        placeholder="https://linkedin.com/in/..."
+                        value={speakerForm.linkedin_url || ''}
+                        onChange={e => setSpeakerForm(f => ({ ...f, linkedin_url: e.target.value }))}
+                      />
+                    </label>
+                    <label>Website / Portfolio (Optional)
+                      <input
+                        type="url"
+                        placeholder="https://..."
+                        value={speakerForm.website_url || ''}
+                        onChange={e => setSpeakerForm(f => ({ ...f, website_url: e.target.value }))}
+                      />
+                    </label>
+                    <label className="modal-span-full">Biography *
+                      <textarea
+                        required
+                        rows={4}
+                        placeholder="Short background, achievements, and what students will learn..."
+                        value={speakerForm.biography || ''}
+                        onChange={e => setSpeakerForm(f => ({ ...f, biography: e.target.value }))}
+                      />
+                    </label>
+                    <label className="modal-span-full">Private Admin Notes
+                      <input
+                        type="text"
+                        placeholder="Fee details, contact terms (never shown to students)..."
+                        value={speakerForm.admin_notes || ''}
+                        onChange={e => setSpeakerForm(f => ({ ...f, admin_notes: e.target.value }))}
+                      />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div className="modal-footer">
+                <span className="modal-field-hint">Saved speakers appear immediately in the session speaker dropdown.</span>
+                <div className="modal-actions">
+                  <button type="button" className="subtle-button" onClick={() => setShowSpeakerForm(false)}>Cancel</button>
+                  <button type="submit" className="button" disabled={loading}>
+                    {loading ? 'Saving…' : editingSpeaker ? 'Save Speaker Changes' : 'Add Guest Speaker'}
+                  </button>
+                </div>
               </div>
             </form>
           </div>
@@ -632,82 +740,304 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
 
       {/* SESSION FORM MODAL */}
       {showSessionForm && (
-        <div className="modal-backdrop">
-          <div className="modal-card">
-            <h3>{editingSession ? 'Edit Mentorship Session' : 'Create Mentorship Session'}</h3>
-            <form onSubmit={handleSaveSession} className="form-grid">
-              <label>Session Title *
-                <input type="text" required value={sessionForm.title || ''} onChange={e => setSessionForm(f => ({ ...f, title: e.target.value }))} />
-              </label>
-              <label>Guest Speaker *
-                <select required value={sessionForm.guest_speaker_id || ''} onChange={e => setSessionForm(f => ({ ...f, guest_speaker_id: e.target.value }))}>
-                  <option value="">Select Speaker</option>
-                  {speakers.map(sp => (
-                    <option key={sp.id} value={sp.id}>{sp.full_name} ({sp.designation})</option>
-                  ))}
-                </select>
-              </label>
-              <label>Short Description *
-                <input type="text" required value={sessionForm.short_description || ''} onChange={e => setSessionForm(f => ({ ...f, short_description: e.target.value }))} />
-              </label>
-              <label>Full Description *
-                <textarea required value={sessionForm.full_description || ''} onChange={e => setSessionForm(f => ({ ...f, full_description: e.target.value }))} rows={4} />
-              </label>
-              <label>Session Date *
-                <input type="date" required value={sessionForm.session_date || ''} onChange={e => setSessionForm(f => ({ ...f, session_date: e.target.value }))} />
-              </label>
-              <label>Start Time (Asia/Kolkata) *
-                <input type="time" required value={sessionForm.start_time || ''} onChange={e => setSessionForm(f => ({ ...f, start_time: e.target.value }))} />
-              </label>
-              <label>Duration (Minutes) *
-                <input type="number" min="15" max="480" required value={sessionForm.duration_minutes || 60} onChange={e => setSessionForm(f => ({ ...f, duration_minutes: Number(e.target.value) || 60 }))} />
-              </label>
-              <label>Meeting Platform
-                <select value={sessionForm.meeting_platform || 'Google Meet'} onChange={e => setSessionForm(f => ({ ...f, meeting_platform: e.target.value }))}>
-                  <option value="Google Meet">Google Meet (Native Server-Gated)</option>
-                  <option value="Zoom">Zoom</option>
-                  <option value="Campus Seminar Hall">Campus Seminar Hall</option>
-                  <option value="SuperProfile">SuperProfile (Optional External)</option>
-                </select>
-              </label>
-              {['Google Meet', 'Zoom'].includes(sessionForm.meeting_platform || 'Google Meet') && (
-                <label>Private Meeting URL (Required Before Publishing)
-                  <input
-                    type="url"
-                    value={sessionForm.google_meet_url || ''}
-                    onChange={e => setSessionForm(f => ({ ...f, google_meet_url: e.target.value.trim() }))}
-                    placeholder={sessionForm.meeting_platform === 'Zoom' ? 'https://zoom.us/j/…' : 'https://meet.google.com/…'}
-                  />
-                </label>
-              )}
-              <label>Cover Image URL (Recommended 1280×720)
-                <input type="url" value={sessionForm.cover_image_url || ''} onChange={e => setSessionForm(f => ({ ...f, cover_image_url: e.target.value }))} placeholder="https://.../cover-1280x720.jpg" />
-              </label>
-              <label>Optional SuperProfile Booking URL (Disabled until approved)
-                <input type="url" value={sessionForm.external_booking_url || ''} onChange={e => setSessionForm(f => ({ ...f, external_booking_url: e.target.value, external_provider: e.target.value.trim() ? 'superprofile' : '' }))} placeholder="https://superprofile.bio/..." />
-              </label>
-              <label className="profile-check">
-                <input
-                  type="checkbox"
-                  checked={Boolean(sessionForm.external_booking_approved)}
-                  onChange={e => setSessionForm(f => ({ ...f, external_booking_approved: e.target.checked }))}
-                />
-                <span>Approve &amp; publish external SuperProfile booking link</span>
-              </label>
-              <label>Pricing Type
-                <select value={sessionForm.is_free ? 'free' : 'paid'} onChange={e => setSessionForm(f => ({ ...f, is_free: e.target.value === 'free', price_paise: e.target.value === 'free' ? 0 : f.price_paise || 19900 }))}>
-                  <option value="free">Free Session</option>
-                  <option value="paid">Fixed Price (INR)</option>
-                </select>
-              </label>
-              {!sessionForm.is_free && (
-                <label>Price in Rupees (₹) *
-                  <input type="number" min="1" value={(sessionForm.price_paise || 0) / 100} onChange={e => setSessionForm(f => ({ ...f, price_paise: Math.round(Number(e.target.value) * 100) }))} />
-                </label>
-              )}
-              <div className="modal-actions">
-                <button type="button" className="subtle-button" onClick={() => setShowSessionForm(false)}>Cancel</button>
-                <button type="submit" className="button" disabled={loading}>Save Session</button>
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingSession ? 'Edit Mentorship Session' : 'Create Mentorship Session'}
+          onClick={e => { if (e.target === e.currentTarget) setShowSessionForm(false); }}
+        >
+          <div className="modal-card modal-card--wide">
+            <div className="modal-header">
+              <div>
+                <span className="modal-header-eyebrow">MENTORSHIP STUDIO</span>
+                <h3>{editingSession ? 'Edit Mentorship Session' : 'Create Mentorship Session'}</h3>
+                <p>Configure session details, schedule, pricing, and server-gated post-payment meeting link.</p>
+              </div>
+              <button
+                type="button"
+                className="modal-close-btn"
+                aria-label="Close session form"
+                onClick={() => setShowSessionForm(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveSession} style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
+              <div className="modal-body-scroll">
+                {/* 01: Session Basics */}
+                <div className="modal-section">
+                  <div className="modal-section-title"><Sparkles size={13} /> 01 · Session Basics</div>
+
+                  {speakers.length === 0 && (
+                    <div className="modal-warn-banner">
+                      <span>No guest speakers added yet — add a speaker first to publish a session.</span>
+                      <button
+                        type="button"
+                        className="subtle-button"
+                        onClick={() => {
+                          setShowSessionForm(false);
+                          setEditingSpeaker(null);
+                          setTab('speakers');
+                          setShowSpeakerForm(true);
+                        }}
+                      >
+                        <UserPlus size={14} /> Add Speaker First
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="modal-grid-2">
+                    <label>Session Title *
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. Placement Prep & Resume Tear-down"
+                        value={sessionForm.title || ''}
+                        onChange={e => setSessionForm(f => ({ ...f, title: e.target.value }))}
+                      />
+                    </label>
+                    <label>Guest Speaker *
+                      <select
+                        required
+                        value={sessionForm.guest_speaker_id || ''}
+                        onChange={e => setSessionForm(f => ({ ...f, guest_speaker_id: e.target.value }))}
+                      >
+                        <option value="">Select Speaker</option>
+                        {speakers.map(sp => (
+                          <option key={sp.id} value={sp.id}>{sp.full_name} ({sp.designation})</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>Category
+                      <select
+                        value={sessionForm.category || 'career'}
+                        onChange={e => setSessionForm(f => ({ ...f, category: e.target.value as MentorshipSession['category'] }))}
+                      >
+                        <option value="career">Career &amp; Placements</option>
+                        <option value="tech">Tech &amp; Coding</option>
+                        <option value="academic">Academic &amp; Exams</option>
+                        <option value="design">Design</option>
+                        <option value="finance">Finance</option>
+                        <option value="entrepreneurship">Entrepreneurship</option>
+                        <option value="general">General</option>
+                      </select>
+                    </label>
+                    <label>Max Seats
+                      <input
+                        type="number"
+                        min="1"
+                        max="1000"
+                        value={sessionForm.max_seats || 50}
+                        onChange={e => setSessionForm(f => ({ ...f, max_seats: Number(e.target.value) || 50 }))}
+                      />
+                    </label>
+                    <label className="modal-span-full">Short Description *
+                      <input
+                        type="text"
+                        required
+                        placeholder="One-line summary shown on the session card"
+                        value={sessionForm.short_description || ''}
+                        onChange={e => setSessionForm(f => ({ ...f, short_description: e.target.value }))}
+                      />
+                    </label>
+                    <label className="modal-span-full">Full Description *
+                      <textarea
+                        required
+                        rows={4}
+                        placeholder="Detailed agenda, takeaways, Q&A format, and who should attend..."
+                        value={sessionForm.full_description || ''}
+                        onChange={e => setSessionForm(f => ({ ...f, full_description: e.target.value }))}
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                {/* 02: Schedule & Audience */}
+                <div className="modal-section">
+                  <div className="modal-section-title"><Calendar size={13} /> 02 · Schedule &amp; Audience</div>
+                  <div className="modal-grid-3">
+                    <label>Session Date *
+                      <input
+                        type="date"
+                        required
+                        value={sessionForm.session_date || ''}
+                        onChange={e => setSessionForm(f => ({ ...f, session_date: e.target.value }))}
+                      />
+                    </label>
+                    <label>Start Time (Asia/Kolkata) *
+                      <input
+                        type="time"
+                        required
+                        value={sessionForm.start_time || ''}
+                        onChange={e => setSessionForm(f => ({ ...f, start_time: e.target.value }))}
+                      />
+                    </label>
+                    <label>Duration (Minutes) *
+                      <input
+                        type="number"
+                        min="15"
+                        max="480"
+                        required
+                        value={sessionForm.duration_minutes || 60}
+                        onChange={e => setSessionForm(f => ({ ...f, duration_minutes: Number(e.target.value) || 60 }))}
+                      />
+                    </label>
+                  </div>
+                  <div className="modal-grid-2">
+                    <label>Language
+                      <input
+                        type="text"
+                        placeholder="English / Hinglish"
+                        value={sessionForm.language || 'English'}
+                        onChange={e => setSessionForm(f => ({ ...f, language: e.target.value }))}
+                      />
+                    </label>
+                    <label>Level
+                      <select
+                        value={sessionForm.difficulty_level || 'All Levels'}
+                        onChange={e => setSessionForm(f => ({ ...f, difficulty_level: e.target.value }))}
+                      >
+                        <option value="All Levels">All Levels</option>
+                        <option value="Beginner">Beginner</option>
+                        <option value="Intermediate">Intermediate</option>
+                        <option value="Advanced">Advanced</option>
+                      </select>
+                    </label>
+                  </div>
+                </div>
+
+                {/* 03: Meeting Link & Media */}
+                <div className="modal-section">
+                  <div className="modal-section-title"><Video size={13} /> 03 · Meeting Link &amp; Cover</div>
+                  <div className="modal-grid-2">
+                    <label>Meeting Platform
+                      <select
+                        value={sessionForm.meeting_platform || 'Google Meet'}
+                        onChange={e => setSessionForm(f => ({ ...f, meeting_platform: e.target.value }))}
+                      >
+                        <option value="Google Meet">Google Meet (Native Server-Gated)</option>
+                        <option value="Zoom">Zoom</option>
+                        <option value="Campus Seminar Hall">Campus Seminar Hall</option>
+                        <option value="SuperProfile">SuperProfile (Optional External)</option>
+                      </select>
+                    </label>
+                    {['Google Meet', 'Zoom'].includes(sessionForm.meeting_platform || 'Google Meet') ? (
+                      <label>Private Meeting URL (Required Before Publishing)
+                        <input
+                          type="url"
+                          value={sessionForm.google_meet_url || ''}
+                          onChange={e => setSessionForm(f => ({ ...f, google_meet_url: e.target.value.trim() }))}
+                          placeholder={sessionForm.meeting_platform === 'Zoom' ? 'https://zoom.us/j/…' : 'https://meet.google.com/…'}
+                        />
+                      </label>
+                    ) : (
+                      <div className="modal-info-banner" style={{ alignSelf: 'end' }}>
+                        <span>Join details are shared according to your selected platform.</span>
+                      </div>
+                    )}
+                    <label className="modal-span-full">Cover Image URL (Recommended 1280×720)
+                      <input
+                        type="url"
+                        value={sessionForm.cover_image_url || ''}
+                        onChange={e => setSessionForm(f => ({ ...f, cover_image_url: e.target.value }))}
+                        placeholder="https://.../cover-1280x720.jpg"
+                      />
+                    </label>
+                    {sessionForm.cover_image_url?.trim().startsWith('https://') && (
+                      <div className="modal-span-full">
+                        <img
+                          src={sessionForm.cover_image_url.trim()}
+                          alt="Session cover preview"
+                          className="modal-cover-preview"
+                        />
+                      </div>
+                    )}
+                    <label className="modal-span-full">Optional SuperProfile Booking URL (Disabled until approved)
+                      <input
+                        type="url"
+                        value={sessionForm.external_booking_url || ''}
+                        onChange={e => setSessionForm(f => ({
+                          ...f,
+                          external_booking_url: e.target.value,
+                          external_provider: e.target.value.trim() ? 'superprofile' : '',
+                        }))}
+                        placeholder="https://superprofile.bio/..."
+                      />
+                    </label>
+                    <label className="modal-check-card modal-span-full">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(sessionForm.external_booking_approved)}
+                        onChange={e => setSessionForm(f => ({ ...f, external_booking_approved: e.target.checked }))}
+                      />
+                      <span>Approve &amp; publish external SuperProfile booking link on student page</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* 04: Pricing & Post-Payment Gate */}
+                <div className="modal-section">
+                  <div className="modal-section-title"><IndianRupee size={13} /> 04 · Pricing &amp; Payment Gate</div>
+                  <div className="modal-grid-2" style={{ alignItems: 'end' }}>
+                    <label>Pricing Type
+                      <div className="modal-segmented" role="group" aria-label="Pricing Type">
+                        <button
+                          type="button"
+                          className={sessionForm.is_free ? 'is-active' : ''}
+                          onClick={() => setSessionForm(f => ({ ...f, is_free: true, price_paise: 0 }))}
+                        >
+                          Free Session
+                        </button>
+                        <button
+                          type="button"
+                          className={!sessionForm.is_free ? 'is-active' : ''}
+                          onClick={() => setSessionForm(f => ({ ...f, is_free: false, price_paise: f.price_paise || 19900 }))}
+                        >
+                          Paid (INR)
+                        </button>
+                      </div>
+                    </label>
+                    {!sessionForm.is_free ? (
+                      <label>Price in Rupees (₹) *
+                        <div className="modal-input-with-prefix">
+                          <span className="modal-input-prefix">₹</span>
+                          <input
+                            type="number"
+                            min="1"
+                            required
+                            value={(sessionForm.price_paise || 0) / 100}
+                            onChange={e => setSessionForm(f => ({ ...f, price_paise: Math.round(Number(e.target.value) * 100) }))}
+                          />
+                        </div>
+                      </label>
+                    ) : (
+                      <div className="modal-info-banner">
+                        <ShieldCheck size={16} style={{ flexShrink: 0, marginTop: 1 }} />
+                        <span>Students get instant confirmation and access on free sessions.</span>
+                      </div>
+                    )}
+                  </div>
+                  {!sessionForm.is_free && (
+                    <div className="modal-info-banner">
+                      <ShieldCheck size={16} style={{ flexShrink: 0, marginTop: 1 }} />
+                      <span>Meeting URL stays locked on the server until you verify the student&apos;s payment inside <strong>Bookings</strong>.</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="modal-footer">
+                <span className="modal-field-hint">
+                  {editingSession ? 'Updates apply immediately after saving.' : 'New sessions are saved as Draft until you click Publish.'}
+                </span>
+                <div className="modal-actions">
+                  <button type="button" className="subtle-button" onClick={() => setShowSessionForm(false)}>Cancel</button>
+                  <button type="submit" className="button" disabled={loading}>
+                    {loading ? 'Saving…' : editingSession ? 'Save Session Changes' : 'Save Draft Session'}
+                  </button>
+                </div>
               </div>
             </form>
           </div>
