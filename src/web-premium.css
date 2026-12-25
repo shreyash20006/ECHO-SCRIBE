@@ -115,17 +115,229 @@ html:not(.native-android-shell) :is(.topbar, .footer, .auth-layout, .apply-layou
   --public-card-radius: 16px;
 }
 
+/* iPhone / Apple Liquid Glass floating header (web only) */
 html:not(.native-android-shell) .topbar {
-  min-height: 72px;
+  position: sticky;
+  top: 14px;
+  z-index: 40;
+  width: min(1380px, calc(100% - 32px));
+  max-width: calc(100% - 32px);
+  margin: 12px auto 0;
+  min-height: 78px;
   height: auto;
-  border-bottom-color: var(--line);
-  box-shadow: 0 4px 18px rgba(10, 10, 10, 0.035);
+  padding: 10px 14px;
+  gap: 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(180deg, rgba(28, 30, 27, 0.72), rgba(14, 15, 14, 0.62));
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    0 18px 46px rgba(0, 0, 0, 0.42);
+  transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
 }
 
-html:not(.native-android-shell) .topbar .button,
+html:not(.native-android-shell):not([data-theme="dark"]) .topbar {
+  border-color: rgba(10, 10, 10, 0.12);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.8), rgba(246, 246, 242, 0.64));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0 rgba(10, 10, 10, 0.04),
+    0 14px 36px rgba(10, 10, 10, 0.11);
+}
+
+html:not(.native-android-shell) .topbar .wordmark {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+html:not(.native-android-shell) .topbar .wordmark img {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 6px 18px rgba(182, 242, 13, 0.22);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease;
+}
+
+html:not(.native-android-shell) .topbar .wordmark:hover img {
+  transform: scale(1.05);
+  box-shadow: 0 8px 24px rgba(182, 242, 13, 0.34);
+}
+
+html:not(.native-android-shell) .topbar .nav {
+  gap: 4px;
+  align-items: center;
+}
+
+html:not(.native-android-shell) .topbar .nav a {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 15px;
+  border-radius: 999px;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: rgba(245, 245, 240, 0.88);
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+html:not(.native-android-shell):not([data-theme="dark"]) .topbar .nav a {
+  color: rgba(15, 16, 14, 0.82);
+}
+
+html:not(.native-android-shell) .topbar .nav a:hover {
+  background: rgba(255, 255, 255, 0.11);
+  color: var(--text);
+}
+
+html:not(.native-android-shell):not([data-theme="dark"]) .topbar .nav a:hover {
+  background: rgba(10, 10, 10, 0.06);
+}
+
+html:not(.native-android-shell) .topbar .nav a.active {
+  background: rgba(182, 242, 13, 0.16);
+  color: var(--accent-text, #b6f20d);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+html:not(.native-android-shell):not([data-theme="dark"]) .topbar .nav a.active {
+  background: rgba(132, 184, 0, 0.14);
+  color: var(--accent-text, #3c5400);
+}
+
+html:not(.native-android-shell) .topbar .top-actions {
+  gap: 10px;
+  flex-shrink: 0;
+}
+
 html:not(.native-android-shell) .topbar .login-link {
-  border-radius: 12px;
-  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+html:not(.native-android-shell):not([data-theme="dark"]) .topbar .login-link {
+  border-color: rgba(10, 10, 10, 0.12);
+  background: rgba(10, 10, 10, 0.04);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+html:not(.native-android-shell) .topbar .login-link:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.28);
+  transform: translateY(-1px);
+}
+
+html:not(.native-android-shell) .topbar .button-small {
+  min-height: 46px;
+  padding: 11px 22px;
+  gap: 8px;
+  border-radius: 999px;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.58),
+    0 8px 24px rgba(182, 242, 13, 0.28);
+}
+
+html:not(.native-android-shell) .topbar .button-small:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.68),
+    0 12px 28px rgba(182, 242, 13, 0.38);
+}
+
+html:not(.native-android-shell) .topbar .account-trigger {
+  min-height: 46px;
+  padding: 5px 14px 5px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+@media (max-width: 1280px) and (min-width: 981px) {
+  html:not(.native-android-shell) .topbar {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  html:not(.native-android-shell) .topbar .nav {
+    gap: 2px;
+  }
+
+  html:not(.native-android-shell) .topbar .nav a {
+    font-size: 13.5px;
+    padding: 9px 11px;
+  }
+
+  html:not(.native-android-shell) .topbar .login-link {
+    font-size: 13.5px;
+    padding: 9px 14px;
+  }
+
+  html:not(.native-android-shell) .topbar .button-small {
+    font-size: 13.5px;
+    padding: 10px 16px;
+  }
+}
+
+@media (max-width: 980px) {
+  html:not(.native-android-shell) .topbar {
+    top: 8px;
+    width: calc(100% - 16px);
+    max-width: calc(100% - 16px);
+    margin: 8px auto 0;
+    min-height: 66px;
+    padding: 8px 12px;
+    border-radius: 24px;
+    gap: 8px;
+  }
+
+  html:not(.native-android-shell) .topbar .wordmark img {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+  }
+
+  html:not(.native-android-shell) .topbar .nav.open {
+    gap: 4px;
+    padding-top: 10px;
+    padding-bottom: 6px;
+  }
+
+  html:not(.native-android-shell) .topbar .nav a {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 14px;
+    font-size: 16px;
+    border-bottom: 0;
+  }
+
+  html:not(.native-android-shell) .topbar .login-link {
+    min-height: 42px;
+    padding: 8px 13px;
+    font-size: 14px;
+  }
 }
 
 html:not(.native-android-shell) :is(.form-card, .auth-card, .wizard-card, .pricing-note, .category-card, .metric, .empty-state, .cta-strip, .download-hero-card, .android-web-card):not(.echo-connect *) {
