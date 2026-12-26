@@ -76,7 +76,7 @@ Deno.serve(async (req: Request) => {
             customer_phone: customerPhone,
           },
           order_meta: {
-            return_url: `https://www.echoscribe.shop/app/wallet?cf_txn=${encodeURIComponent(txn.id)}&cf_order=${encodeURIComponent(merchantOrderId)}`,
+            return_url: `https://echoscribe.shop/app/wallet?cf_txn=${encodeURIComponent(txn.id)}&cf_order=${encodeURIComponent(merchantOrderId)}`,
             ...(supabaseUrl ? { notify_url: `${supabaseUrl}/functions/v1/cashfree-webhook` } : {}),
           },
           order_note: `ECHO SCRIBE Wallet Top-Up (${String(txn.id).slice(0, 8)})`,
