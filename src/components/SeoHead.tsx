@@ -42,6 +42,32 @@ function metadataFor(pathname: string): PageMetadata {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : '/';
   const known = PUBLIC_PAGES[path];
   if (known) return known;
+  if (path === '/library/my-library') {
+    return {
+      title: 'My Saved Library — ECHO SCRIBE',
+      description: 'Your saved academic notes and resources on ECHO SCRIBE.',
+      path,
+      indexable: false,
+    };
+  }
+  if (path.startsWith('/library/stream/') || path.startsWith('/library/course/')) {
+    const slug = path.split('/').filter(Boolean).pop() || 'subjects';
+    const label = slug.replace(/-/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase());
+    return {
+      title: `${label} Syllabus, Notes & PYQs — Digital Library | ECHO SCRIBE`,
+      description: `Semester-wise ${label} subjects, university notes, PYQs and lab manual links on ECHO SCRIBE Digital Library.`,
+      path,
+      indexable: true,
+    };
+  }
+  if (path.startsWith('/library/resource/')) {
+    return {
+      title: 'Study Resource — Digital Library | ECHO SCRIBE',
+      description: 'Academic notes and study material on ECHO SCRIBE Digital Library.',
+      path,
+      indexable: true,
+    };
+  }
   if (path.startsWith('/app') || path === '/admin' || path.startsWith('/admin/')) {
     return { title: 'Private workspace — ECHO SCRIBE', description: 'Private ECHO SCRIBE account workspace.', path, indexable: false };
   }

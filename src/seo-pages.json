@@ -54,5 +54,35 @@
     "description": "Sign in to your ECHO SCRIBE account to request services and manage your campus orders.",
     "path": "/login",
     "indexable": false
+  },
+  "/library": {
+    "title": "Digital Library — Notes, PYQs & Syllabus | ECHO SCRIBE",
+    "description": "Browse semester-wise B.Pharm, B.Tech (RTMNU & DBATU), B.Sc. Nursing and BPT subjects, verified study portals, notes and PYQs.",
+    "path": "/library"
+  },
+  "/library/browse": {
+    "title": "Browse Resources — Digital Library | ECHO SCRIBE",
+    "description": "Filter and search free and premium academic notes, PYQs, lab manuals and study materials across Pharmacy, Engineering and Medical streams.",
+    "path": "/library/browse"
+  },
+  "/roadmap": {
+    "title": "Career Roadmaps — B.Pharm & B.Tech | ECHO SCRIBE",
+    "description": "Interactive 4-year semester-by-semester B.Pharm and B.Tech career roadmaps with skill garages, exams, cut-offs and career flowcharts.",
+    "path": "/roadmap"
+  },
+  "/roadmap/bpharm": {
+    "title": "B.Pharm Interactive Roadmap | ECHO SCRIBE",
+    "description": "Explore the 8-semester B.Pharm roadmap with GPAT, NIPER JEE, GATE (XL/BT/CY) guidance, colleges and career paths.",
+    "path": "/roadmap/bpharm"
+  },
+  "/roadmap/btech": {
+    "title": "B.Tech Interactive Roadmap | ECHO SCRIBE",
+    "description": "Explore the 8-semester B.Tech roadmap (RTMNU & DBATU) with developer skill garage, GATE CS/DA, placements, MS/CAT and career paths.",
+    "path": "/roadmap/btech"
+  },
+  "/download": {
+    "title": "Download ECHO SCRIBE Android App",
+    "description": "Download the official ECHO SCRIBE Android app directly with SHA-256 verification and package details.",
+    "path": "/download"
   }
 }

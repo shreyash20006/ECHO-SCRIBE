@@ -14,6 +14,7 @@ const LoginPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.Log
 const DashboardPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.DashboardPage })));
 const OrderPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.OrderPage })));
 const LegalPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.LegalPage })));
+const DownloadPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.DownloadPage })));
 const MentorshipPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.MentorshipPage })));
 const MentorshipComingSoonPage = lazy(() => import('./pages/MentorshipComingSoonPage').then(m => ({ default: m.MentorshipComingSoonPage })));
 
@@ -87,6 +88,10 @@ export default function App() {
           <Route path="roadmap" element={<RoadmapHubPage />} />
           <Route path="roadmap/bpharm" element={<RoadmapDetailPage track="bpharm" />} />
           <Route path="roadmap/btech" element={<RoadmapDetailPage track="btech" />} />
+          <Route path="roadmaps" element={<Navigate to="/roadmap" replace />} />
+          <Route path="roadmaps/bpharm" element={<Navigate to="/roadmap/bpharm" replace />} />
+          <Route path="roadmaps/btech" element={<Navigate to="/roadmap/btech" replace />} />
+          <Route path="download" element={<DownloadPage />} />
           <Route path="join/:kind" element={<ApplicationPage />} />
           <Route path="terms" element={<LegalPage kind="terms" />} />
           <Route path="privacy" element={<LegalPage kind="privacy" />} />

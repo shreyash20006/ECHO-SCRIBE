@@ -70,6 +70,12 @@
       ]
     }
   ],
+  "redirects": [
+    { "source": "/roadmaps", "destination": "/roadmap", "permanent": true },
+    { "source": "/roadmaps/", "destination": "/roadmap", "permanent": true },
+    { "source": "/roadmaps/bpharm", "destination": "/roadmap/bpharm", "permanent": true },
+    { "source": "/roadmaps/btech", "destination": "/roadmap/btech", "permanent": true }
+  ],
   "rewrites": [
     {
       "source": "/((?!android/|roadmaps/).*)",
