@@ -56,47 +56,119 @@ async function sendWalletTopupEmail(params: {
   });
 
   const htmlContent = `<!doctype html>
-<html>
-  <body style="margin:0;padding:24px;background:#0A0A0A;color:#F5F5F0;font-family:Inter,Arial,sans-serif;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#171817;border:1px solid #343834;border-radius:18px;overflow:hidden;">
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark only" />
+    <meta name="supported-color-schemes" content="dark only" />
+    <title>ECHO Wallet Receipt</title>
+  </head>
+  <body style="margin:0;padding:18px 12px;background-color:#0A0A0A;color:#F5F5F0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px;margin:0 auto;background-color:#151715;border:1px solid #2D322D;border-radius:20px;overflow:hidden;">
+      <!-- Brand Header -->
       <tr>
-        <td style="padding:24px 28px;border-bottom:1px solid #292D28;background:#111211;">
-          <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#B6F20D;color:#0A0A0A;font-size:11px;font-weight:800;letter-spacing:0.08em;">ECHO WALLET</span>
-          <h1 style="margin:14px 0 4px;font-size:24px;line-height:1.2;color:#F5F5F0;">${addedLabel} Added Successfully!</h1>
-          <p style="margin:0;font-size:13px;color:#92978F;">Cashfree verified top-up receipt · ${istTime} IST</p>
-        </td>
-      </tr>
-      <tr>
-        <td style="padding:24px 28px;">
-          <p style="margin:0 0 18px;font-size:14px;color:#D7DAD0;">Hi <strong>${safeName}</strong>,<br/>Your Echo Wallet top-up has been verified and credited instantly.</p>
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#0A0A0A;border:1px solid #343834;border-radius:14px;padding:16px;">
+        <td style="padding:20px 22px;background-color:#101210;border-bottom:1px solid #262A26;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
             <tr>
-              <td style="padding:6px 0;font-size:13px;color:#92978F;">Amount Added</td>
-              <td align="right" style="padding:6px 0;font-size:16px;font-weight:800;color:#86EFAC;">+${addedLabel}</td>
-            </tr>
-            <tr>
-              <td style="padding:6px 0;font-size:13px;color:#92978F;border-top:1px solid #222522;">Updated Wallet Balance</td>
-              <td align="right" style="padding:6px 0;font-size:18px;font-weight:800;color:#B6F20D;border-top:1px solid #222522;">${balanceLabel}</td>
-            </tr>
-            <tr>
-              <td style="padding:6px 0;font-size:12px;color:#92978F;border-top:1px solid #222522;">Payment Method</td>
-              <td align="right" style="padding:6px 0;font-size:12px;color:#F5F5F0;border-top:1px solid #222522;">${safeMethod}</td>
-            </tr>
-            <tr>
-              <td style="padding:6px 0;font-size:12px;color:#92978F;">Cashfree Payment ID</td>
-              <td align="right" style="padding:6px 0;font-size:12px;color:#F5F5F0;">${safePaymentId}</td>
-            </tr>
-            <tr>
-              <td style="padding:6px 0;font-size:12px;color:#92978F;">Order Reference</td>
-              <td align="right" style="padding:6px 0;font-size:12px;color:#C8CDC4;">${safeOrderId}</td>
+              <td width="48" valign="middle" style="padding-right:12px;">
+                <img src="https://echoscribe.shop/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" width="40" height="40" style="display:block;width:40px;height:40px;border-radius:10px;border:1.5px solid #B6F20D;object-fit:cover;" />
+              </td>
+              <td valign="middle">
+                <div style="font-size:15px;font-weight:800;letter-spacing:0.04em;color:#F5F5F0;line-height:1.15;">ECHO <span style="color:#B6F20D;">SCRIBE</span></div>
+                <div style="font-size:11px;color:#92978F;margin-top:2px;">Student to student · On campus</div>
+              </td>
+              <td align="right" valign="middle">
+                <span style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:#263500;border:1px solid #4C6B00;color:#D7FF81;font-size:10px;font-weight:700;letter-spacing:0.08em;white-space:nowrap;">WALLET</span>
+              </td>
             </tr>
           </table>
-          <div style="margin:24px 0 12px;">
-            <a href="https://echoscribe.shop/app/wallet" style="display:inline-block;padding:12px 22px;border-radius:10px;background:#B6F20D;color:#0A0A0A;text-decoration:none;font-size:13.5px;font-weight:800;">Open Echo Wallet &rarr;</a>
-          </div>
-          <p style="margin:14px 0 0;font-size:12px;color:#92978F;line-height:1.6;">
-            Use your Echo Credits on the <a href="https://echoscribe.shop/library/store" style="color:#B6F20D;">Notes &amp; PYQ Store</a> or <a href="https://echoscribe.shop/app/services" style="color:#B6F20D;">Mini-Services Hub</a>.<br/>
-            Need help? Reply or email <a href="mailto:support@echoscribe.shop" style="color:#B6F20D;">support@echoscribe.shop</a>.
+        </td>
+      </tr>
+
+      <!-- Hero Status -->
+      <tr>
+        <td style="padding:24px 22px 8px;">
+          <div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#86EFAC;margin-bottom:6px;">&#10003; PAYMENT VERIFIED</div>
+          <h1 style="margin:0;font-size:26px;font-weight:800;line-height:1.2;color:#F5F5F0;">${addedLabel} Added!</h1>
+          <p style="margin:8px 0 0;font-size:13.5px;line-height:1.55;color:#B8BEB4;">Hi <strong style="color:#F5F5F0;">${safeName}</strong>, your Cashfree top-up is confirmed and credited instantly to your Echo Wallet.</p>
+        </td>
+      </tr>
+
+      <!-- Side-by-side Balance Highlights -->
+      <tr>
+        <td style="padding:14px 22px 6px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:separate;border-spacing:0;">
+            <tr>
+              <td width="48%" valign="top" style="background-color:#0D0F0D;border:1px solid #2B302B;border-radius:14px;padding:14px 14px;">
+                <div style="font-size:10.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#92978F;">Amount Added</div>
+                <div style="font-size:22px;font-weight:800;color:#86EFAC;margin-top:5px;line-height:1.1;">+${addedLabel}</div>
+              </td>
+              <td width="4%">&nbsp;</td>
+              <td width="48%" valign="top" style="background-color:#1F2B00;border:1px solid #5D8200;border-radius:14px;padding:14px 14px;">
+                <div style="font-size:10.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#D7FF81;">New Balance</div>
+                <div style="font-size:22px;font-weight:800;color:#B6F20D;margin-top:5px;line-height:1.1;">${balanceLabel}</div>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+
+      <!-- Clean Stacked Metadata (Zero Mobile Wrapping Collisions) -->
+      <tr>
+        <td style="padding:10px 22px 6px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#0D0F0D;border:1px solid #2B302B;border-radius:14px;">
+            <tr>
+              <td style="padding:11px 16px;border-bottom:1px solid #222622;">
+                <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:#8A9087;">Date &amp; Time</div>
+                <div style="font-size:13px;font-weight:600;color:#F5F5F0;margin-top:2px;">${istTime} IST</div>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:11px 16px;border-bottom:1px solid #222622;">
+                <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:#8A9087;">Payment Method</div>
+                <div style="font-size:13px;font-weight:600;color:#F5F5F0;margin-top:2px;">${safeMethod}</div>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:11px 16px;border-bottom:1px solid #222622;">
+                <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:#8A9087;">Cashfree Payment ID</div>
+                <div style="font-size:13px;font-weight:600;color:#F5F5F0;margin-top:2px;font-family:Menlo,Consolas,monospace;word-break:break-all;">${safePaymentId}</div>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:11px 16px;">
+                <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:#8A9087;">Order Reference</div>
+                <div style="font-size:12px;font-weight:600;color:#C8CDC4;margin-top:2px;font-family:Menlo,Consolas,monospace;word-break:break-all;">${safeOrderId}</div>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+
+      <!-- Full-Width High-Contrast CTA -->
+      <tr>
+        <td style="padding:16px 22px 10px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+            <tr>
+              <td align="center" bgcolor="#B6F20D" style="border-radius:12px;background-color:#B6F20D;">
+                <a href="https://echoscribe.shop/app/wallet" style="display:block;padding:13px 20px;font-size:14px;font-weight:800;color:#0A0A0A !important;text-decoration:none;border-radius:12px;">
+                  <span style="color:#0A0A0A;">Open Echo Wallet &rarr;</span>
+                </a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+
+      <!-- Footer -->
+      <tr>
+        <td style="padding:10px 22px 22px;border-top:1px solid #262A26;margin-top:8px;">
+          <p style="margin:8px 0 6px;font-size:12px;line-height:1.55;color:#92978F;">
+            Spend Echo Credits on <a href="https://echoscribe.shop/library/store" style="color:#B6F20D;text-decoration:none;font-weight:600;">Notes &amp; PYQ Store</a> &middot; <a href="https://echoscribe.shop/app/services" style="color:#B6F20D;text-decoration:none;font-weight:600;">Mini-Services</a> &middot; <a href="https://echoscribe.shop/app/refer" style="color:#B6F20D;text-decoration:none;font-weight:600;">Refer &amp; Earn ₹25</a>
+          </p>
+          <p style="margin:0;font-size:11.5px;color:#72776F;">
+            Questions? Email <a href="mailto:support@echoscribe.shop" style="color:#C8CDC4;text-decoration:underline;">support@echoscribe.shop</a> &middot; &copy; 2026 ECHO SCRIBE
           </p>
         </td>
       </tr>
