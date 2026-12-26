@@ -281,6 +281,10 @@ html:not(.native-android-shell) .topbar .account-trigger {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
+html:not(.native-android-shell) .topbar .nav a.mobile-only {
+  display: none;
+}
+
 @media (max-width: 1280px) and (min-width: 981px) {
   html:not(.native-android-shell) .topbar {
     gap: 10px;

@@ -24,6 +24,7 @@ import {
 } from '../lib/authOtpCore.js';
 import { signOut } from '../components/SiteLayout';
 import { BrandedSplashScreen } from '../components/BrandedSplashScreen';
+import { LoginBackdrop3D } from '../components/LoginBackdrop3D';
 import { BUSINESS_CONTACT_EMAIL, BUSINESS_WEBSITE_URL } from '../components/FounderSection';
 import { StudentReferenceUploader, type UploadedReferenceItem } from '../components/StudentReferenceUploader';
 import { formatApkBytes, validateUpdateManifest, type UpdateManifest } from '../lib/appUpdateCore.js';
@@ -922,7 +923,9 @@ export function LoginPage() {
   };
 
   return (
-    <div className="auth-layout section-wrap echo-auth-screen">
+    <div className="echo-auth-stage">
+      <LoginBackdrop3D />
+      <div className="auth-layout section-wrap echo-auth-screen">
       <div className="auth-story">
         <div className="inline-flex items-center gap-2.5 mb-4">
           <img
@@ -1442,6 +1445,7 @@ export function LoginPage() {
             <Link to="/privacy" className="text-[#C8CDC4] hover:text-[#B6F20D]">Privacy</Link>
           </span>
         </div>
+      </div>
       </div>
     </div>
   );
