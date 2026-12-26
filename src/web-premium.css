@@ -136,7 +136,13 @@ html:not(.native-android-shell) .topbar {
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
     inset 0 -1px 0 rgba(255, 255, 255, 0.05),
     0 18px 46px rgba(0, 0, 0, 0.42);
-  transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+
+html:not(.native-android-shell) .topbar[data-header-hidden="true"] {
+  transform: translateY(calc(-100% - 28px));
+  opacity: 0;
+  pointer-events: none;
 }
 
 html:not(.native-android-shell):not([data-theme="dark"]) .topbar {

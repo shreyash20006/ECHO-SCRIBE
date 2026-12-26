@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Cpu, Pill } from 'lucide-react';
+import { useHideOnScroll } from '../lib/useHideOnScroll';
 import './roadmap.css';
 
 export function RoadmapHubPage() {
+  const headerHidden = useHideOnScroll('/roadmap');
   return (
     <div className="echo-road-hub">
-      <header className="echo-road-nav">
+      <header className="echo-road-nav" data-header-hidden={headerHidden ? 'true' : 'false'}>
         <div className="echo-road-nav-inner">
           <Link to="/" className="echo-road-brand" aria-label="ECHO SCRIBE Home">
             <img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" className="echo-road-logo-mark" />

@@ -29,6 +29,7 @@ import { AppUpdateSheet } from './AppUpdateSheet';
 import { BrandedSplashScreen } from './BrandedSplashScreen';
 import { PaymentLogoStrip } from './PaymentLogoStrip';
 import { UserAvatar } from './UserAvatar';
+import { useHideOnScroll } from '../lib/useHideOnScroll';
 import { useTheme } from '../theme/ThemeProvider';
 
 const publicLinks = [['Digital Library', '/library'], ['Roadmap', '/roadmap'], ['How it works', '/how-it-works'], ['Mentorship', '/mentorship'], ['About us', '/about'], ['Pricing', '/pricing'], ['Become a writer', '/join/writer']];
@@ -166,6 +167,7 @@ export function SiteLayout() {
   const showFooter = !nativeApp && !hideWebChrome;
   const mobileNavItems = nativeApp && user && (isWorkspaceRoute || pathname === '/') ? getAuthorizedMobileNavItems(roles) : [];
   const nativeHeader = getNativeHeaderMeta(pathname, roles);
+  const headerHidden = useHideOnScroll(pathname, open || accountOpen);
 
   useEffect(() => {
     if (!user || authLoading || typeof window === 'undefined') return;
@@ -397,7 +399,7 @@ export function SiteLayout() {
         </div>
       </header>
     ) : !hideWebChrome ? (
-      <header className="topbar">
+      <header className="topbar" data-header-hidden={headerHidden ? 'true' : 'false'}>
         <Link to="/" className="wordmark" aria-label="ECHO SCRIBE home"><img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" /></Link>
         <nav className={open ? 'nav open' : 'nav'} aria-label="Main navigation">
           {publicLinks.map(([label, href]) => (

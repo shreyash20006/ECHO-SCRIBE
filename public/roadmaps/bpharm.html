@@ -11,7 +11,10 @@
 body{background:var(--bg);color:var(--t);font:400 15px/1.6 Inter,system-ui,sans-serif;overflow-x:hidden}
 h1,h2,h3,.logo{font-family:'Space Grotesk',system-ui,sans-serif;line-height:1.08;letter-spacing:-.02em}
 a{color:inherit;text-decoration:none}
-nav{position:fixed;inset:0 0 auto;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:12px 20px;background:#101010f0;backdrop-filter:blur(10px);border-bottom:1px solid var(--b);font-size:13px}
+nav{position:fixed;inset:0 0 auto;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:12px 20px;background:#101010f0;backdrop-filter:blur(10px);border-bottom:1px solid var(--b);font-size:13px;transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .22s ease}
+nav.nav-hidden{transform:translateY(-110%);opacity:0;pointer-events:none}
+nav .logo{display:inline-flex;align-items:center;gap:9px}
+nav .logo img{width:28px;height:28px;border-radius:8px;object-fit:cover;border:1px solid #b6f20d66}
 nav div{display:flex;gap:18px;color:var(--m)}.logo{font-weight:700}.logo b,em{color:var(--l);font-style:normal}
 main,footer{position:relative;z-index:1}
 #bg{position:fixed;inset:0;overflow:hidden;perspective:900px}
@@ -81,7 +84,7 @@ a.node:hover,a.node:focus-visible{border-color:var(--l)}
 </style>
 </head>
 <body>
-<nav><a class="logo" href="/roadmap" target="_top">ECHO / <b>SCRIBE</b></a><div><a href="#top">Overview</a><a href="#y1">The Journey</a><a href="#careers">Career Paths</a></div></nav>
+<nav><a class="logo" href="/roadmap" target="_top"><img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE">ECHO / <b>SCRIBE</b></a><div><a href="#top">Overview</a><a href="#y1">The Journey</a><a href="#careers">Career Paths</a></div></nav>
 <div id="bg" aria-hidden="true"></div>
 <main id="top">
 <svg id="road" aria-hidden="true"></svg>
@@ -233,6 +236,8 @@ pg.innerHTML=`<div class="in"><a class="btn" href="#flow">← Back to roadmap</a
 pg.scrollTop=0;
 }
 addEventListener('hashchange',route);route();
+let lastNavY=scrollY;const navEl=document.querySelector('nav');
+addEventListener('scroll',()=>{const y=scrollY,d=y-lastNavY;if(y<=64)navEl.classList.remove('nav-hidden');else if(d>8&&y>96)navEl.classList.add('nav-hidden');else if(d<-6)navEl.classList.remove('nav-hidden');lastNavY=Math.max(0,y)},{passive:true});
 </script>
 </body>
 </html>

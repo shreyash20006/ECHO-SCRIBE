@@ -192,16 +192,8 @@ export function AdminConsoleShell({
       <div className="flex flex-col gap-5">
         <div className="flex items-center justify-between px-2 pt-1">
           <Link to="/" className="flex items-center gap-2.5 no-underline">
-            <span className="w-9 h-9 rounded-[10px] bg-[#222522] border border-[#343834] flex items-center justify-center shrink-0">
-              <svg width="20" height="20" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-                <path
-                  d="M12 36L16.5 19.5L31.5 4.5C33.4 2.6 36.5 2.6 38.4 4.5L43.5 9.6C45.4 11.5 45.4 14.6 43.5 16.5L28.5 31.5L12 36Z"
-                  stroke="#B6F20D"
-                  strokeWidth="3"
-                  strokeLinejoin="round"
-                />
-                <path d="M8 42H40" stroke="#F5F5F0" strokeWidth="3" strokeLinecap="round" />
-              </svg>
+            <span className="w-9 h-9 rounded-[10px] bg-[#222522] border border-[#343834] overflow-hidden flex items-center justify-center shrink-0">
+              <img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" className="w-full h-full object-cover" />
             </span>
             <div className="flex flex-col">
               <span className="font-display text-[16px] font-bold text-[#F5F5F0] leading-none">ECHO</span>

@@ -25,6 +25,7 @@ import {
   type LibraryStream,
 } from '../lib/digitalLibrary';
 import { LIBRARY_SYLLABI } from '../lib/librarySyllabi';
+import { useHideOnScroll } from '../lib/useHideOnScroll';
 import './digital-library.css';
 
 const STREAM_ICONS: Record<string, typeof BookOpen> = {
@@ -40,8 +41,9 @@ const FALLBACK_STREAMS: Array<{ slug: string; title: string; description: string
 ];
 
 function LibrarySubNav({ activeTab }: { activeTab: 'home' | 'browse' | 'streams' | 'free' | 'premium' | 'my' }) {
+  const headerHidden = useHideOnScroll(activeTab);
   return (
-    <div className="echo-lib-subnav">
+    <div className="echo-lib-subnav" data-header-hidden={headerHidden ? 'true' : 'false'}>
       <div className="echo-lib-subnav-inner">
         <Link to="/" className="echo-lib-brand" aria-label="ECHO SCRIBE Home">
           <img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" className="echo-lib-logo-mark" />

@@ -38,6 +38,13 @@
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--mc-b);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+.echo-connect-header[data-header-hidden="true"] {
+  transform: translateY(-110%);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .echo-connect-nav {

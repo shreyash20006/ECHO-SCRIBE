@@ -4,6 +4,7 @@ import { Calendar, Clock, Video } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { formatMentorshipPrice, type GuestSpeaker, type MentorshipSession } from '../lib/mentorshipCore';
 import type { MentorshipMetrics } from '../lib/mentorshipPresence';
+import { useHideOnScroll } from '../lib/useHideOnScroll';
 import './mentorship-coming-soon.css';
 
 const FILTER_CHIPS = [
@@ -99,6 +100,7 @@ export function MentorshipComingSoonPage() {
   const [joinedPulse, setJoinedPulse] = useState(false);
   const [badgeVisible, setBadgeVisible] = useState(false);
   const hasMetrics = metrics.liveNow !== null || metrics.totalVisits !== null;
+  const headerHidden = useHideOnScroll('/mentorship');
 
   useEffect(() => {
     let active = true;
@@ -204,7 +206,7 @@ export function MentorshipComingSoonPage() {
 
   return (
     <div className="echo-connect">
-      <header className="echo-connect-header">
+      <header className="echo-connect-header" data-header-hidden={headerHidden ? 'true' : 'false'}>
         <nav className="echo-connect-wrap echo-connect-nav" aria-label="Mentorship navigation">
           <Link to="/" className="echo-connect-brand-link" aria-label="ECHO SCRIBE Home">
             <img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" className="echo-connect-logo-mark" />
