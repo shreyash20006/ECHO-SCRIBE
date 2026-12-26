@@ -35,7 +35,7 @@ export function RoadmapHubPage() {
       <main className="echo-road-wrap">
         <div className="echo-road-grid">
           <Link to="/roadmap/bpharm" className="echo-road-card">
-            <img src="/library/pharmacy-card.jpg" alt="" className="echo-road-card-art" loading="eager" decoding="async" />
+            <img src="/roadmaps/bpharm-roadmap-cover.jpg" alt="" className="echo-road-card-art" loading="eager" decoding="async" />
             <span className="echo-road-card-scrim" aria-hidden="true" />
             <div className="echo-road-card-top">
               <span>01 / PHARMACY</span>
@@ -57,7 +57,7 @@ export function RoadmapHubPage() {
           </Link>
 
           <Link to="/roadmap/btech" className="echo-road-card">
-            <img src="/library/engineering-card.jpg" alt="" className="echo-road-card-art" loading="eager" decoding="async" />
+            <img src="/roadmaps/iit-delhi-bg.jpg" alt="" className="echo-road-card-art" loading="eager" decoding="async" />
             <span className="echo-road-card-scrim" aria-hidden="true" />
             <div className="echo-road-card-top">
               <span>02 / ENGINEERING</span>
