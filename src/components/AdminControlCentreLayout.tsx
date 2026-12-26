@@ -226,16 +226,16 @@ export function AdminConsoleShell({
                     : 'min-h-[44px] px-3 rounded-[12px] text-[#92978F] hover:bg-[#222522] hover:text-[#F5F5F0] flex items-center justify-between gap-2 text-[13px] font-semibold text-left border border-transparent cursor-pointer transition-colors'
                 }
               >
-                <span className="flex items-center gap-3 min-w-0">
-                  <Icon size={18} className="shrink-0" aria-hidden="true" />
-                  <span className="truncate">{item.label}</span>
+                <span className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <Icon size={17} className="shrink-0" aria-hidden="true" />
+                  <span className="truncate whitespace-nowrap">{item.label}</span>
                 </span>
                 {item.badge !== undefined && item.badge > 0 && (
                   <span
                     className={
                       active
-                        ? 'px-2 py-0.5 rounded-full bg-[#B6F20D] text-[#141F00] text-[11px] font-bold'
-                        : 'px-2 py-0.5 rounded-full bg-[#292D28] text-[#F5F5F0] text-[11px] font-semibold'
+                        ? 'shrink-0 whitespace-nowrap min-w-[24px] h-[22px] px-2 rounded-full bg-[#B6F20D] text-[#141F00] text-[11px] font-bold inline-flex items-center justify-center leading-none tabular-nums'
+                        : 'shrink-0 whitespace-nowrap min-w-[24px] h-[22px] px-2 rounded-full bg-[#292D28] text-[#F5F5F0] text-[11px] font-semibold inline-flex items-center justify-center leading-none tabular-nums'
                     }
                   >
                     {item.badge}
@@ -296,7 +296,7 @@ export function AdminConsoleShell({
       {/* Desktop Sidebar */}
       <aside
         id="admin-sidebar"
-        className="hidden lg:flex w-[268px] shrink-0 min-h-screen bg-[#171817] border-r border-[#343834] p-4 flex-col sticky top-0 max-h-screen overflow-y-auto"
+        className="hidden lg:flex w-[280px] shrink-0 min-h-screen bg-[#171817] border-r border-[#343834] p-4 flex-col sticky top-0 max-h-screen overflow-y-auto"
       >
         {sidebarContent}
       </aside>
@@ -354,7 +354,7 @@ export function AdminConsoleShell({
               />
             </label>
 
-            <label className="admin-console-date-range inline-flex items-center gap-1.5 px-3 min-h-[42px] rounded-full bg-[#222522] border border-[#343834] text-[12px] font-semibold text-[#F5F5F0]">
+            <label className="admin-console-date-range inline-flex items-center gap-2 px-3.5 min-h-[42px] rounded-full bg-[#222522] border border-[#343834] text-[12px] font-semibold text-[#F5F5F0] shrink-0 whitespace-nowrap">
               <Calendar size={14} className="text-[#B6F20D] shrink-0" />
               <select
                 aria-label="Analytics period"

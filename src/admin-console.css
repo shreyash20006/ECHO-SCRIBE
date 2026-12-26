@@ -217,15 +217,27 @@
 }
 
 .echo-admin-console .adm-bare-select {
-  background: transparent;
-  border: 0;
-  padding: 0 4px;
-  min-height: 0;
-  height: auto;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 18px 0 2px !important;
+  min-height: 0 !important;
+  min-width: 56px;
+  height: auto !important;
   color: var(--adm-on-surface);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
-  box-shadow: none;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+.echo-admin-console .admin-console-date-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  min-height: 42px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .echo-admin-console input:focus,
@@ -357,16 +369,64 @@
   border-color: rgba(220, 38, 38, 0.45);
 }
 
+.echo-admin-console .handover-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.echo-admin-console .handover-controls input,
+.echo-admin-console .handover-controls select {
+  min-height: 40px;
+  height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  background: var(--adm-surface-low);
+  border: 1px solid var(--adm-outline);
+  color: var(--adm-on-surface);
+  max-width: 280px;
+  width: auto;
+  min-width: 180px;
+}
+
+.echo-admin-console .handover-controls.admin-cod-controls {
+  border-top: 1px solid var(--adm-outline-variant);
+  padding-top: 10px;
+  margin-top: 4px;
+}
+
+.echo-admin-console .handover-controls.admin-writer-controls {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(10, 10, 10, 0.45);
+  border: 1px solid var(--adm-outline-variant);
+}
+
+.echo-admin-console .handover-controls.admin-writer-controls::before {
+  content: 'WRITER ASSIGNMENT';
+  flex-basis: 100%;
+  font: 700 11px/1.2 'Inter', system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  color: var(--adm-primary, #b6f20d);
+  margin-bottom: 2px;
+}
+
 .echo-admin-console .handover-controls > button {
-  min-height: 38px;
+  min-height: 40px;
   padding: 7px 14px;
   border-radius: 10px;
   background: var(--adm-surface-high);
   color: var(--adm-on-surface);
   border: 1px solid var(--adm-outline);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .echo-admin-console .handover-controls > button:hover:not(:disabled) {
