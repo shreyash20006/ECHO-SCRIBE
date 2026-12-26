@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronLeft, ChevronRight, Clock3, Copy, Download, Eye, EyeOff, LockKeyhole, LogOut, ShieldCheck, Smartphone, Sparkles, Truck, UserRound, Wallet } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronLeft, ChevronRight, Clock3, Copy, Download, Eye, EyeOff, LockKeyhole, LogOut, ShieldCheck, Smartphone, Sparkles, Truck, UserRound } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
 import { ensureUserProfile } from '../lib/profileBootstrap';
@@ -33,6 +33,7 @@ import { StudentMentorshipHub } from '../components/StudentMentorshipHub';
 import { StudentConsoleShell } from '../components/StudentConsoleShell';
 import { CampusRelaySection } from '../components/CampusRelaySection';
 import ScrollStory from '../components/ScrollStory';
+import { PricingLockedGate, PricingRatesContent } from './PricingRatesPage';
 
 export function MentorshipPage() {
   return <StudentMentorshipHub />;
@@ -268,7 +269,32 @@ export function AboutPage() {
 }
 
 export function InfoPage(){return <PageFrame eyebrow="HOW IT WORKS / 01" title={<>A clear path<br/><span>from here.</span></>} intro="ECHO helps students coordinate handwritten manual services and campus handovers in a few simple steps."><div className="feature-list">{[['01','Start with the details','Choose a course and manual type, add your deadline and pickup location.'],['02','Share the right material','Upload source notes or reference files. Please do not upload a blank physical manual.'],['03','Review and confirm','We review the request, then share a final quote for your confirmation before work begins.'],['04','Track the handovers','The team coordinates collection, writing and return. Secure verification is being rolled out with the backend workflows.']].map(([n,t,d])=><div className="feature-row" key={n}><span>{n}</span><div><h3>{t}</h3><p>{d}</p></div><ArrowUpRight/></div>)}</div></PageFrame>}
-export function PricingPage(){return <PageFrame eyebrow="PRICING / CLEAR BY DESIGN" title={<>Know what<br/><span>comes next.</span></>} intro="Your estimate is based on the service details you provide. Final pricing is reviewed and confirmed with you before work starts."><div className="pricing-note"><div className="category-icon"><Wallet/></div><div><h3>No surprise checkout</h3><p>Pricing depends on the course, manual type, page count, timing and delivery requirements. The live quote flow is enabled when the connected catalog and pricing rules are configured.</p></div><span className="pill">QUOTE BEFORE WORK</span></div><div className="flex flex-wrap items-center gap-4"><Link className="button" to="/login">Start an estimate <ArrowUpRight/></Link><div className="inline-flex items-center gap-2 px-3 py-2 rounded-[10px] bg-[#F5F5F0] border border-[#0a0a0a] text-[#0a0a0a]"><span className="text-[11px] font-bold uppercase tracking-wider">Payments by</span><img src="/brand/cashfree-logo.png" alt="Cashfree Payments" className="h-[18px] w-auto object-contain block"/></div></div></PageFrame>}
+export function PricingPage() {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return <PageFrame eyebrow="PRICING / MEMBER RATES" title={<>Know what<br /><span>comes next.</span></>} intro="Loading live rates…"><div className="state-screen">Checking your session…</div></PageFrame>;
+  }
+  if (!user) {
+    return (
+      <PageFrame
+        eyebrow="PRICING / SIGN IN REQUIRED"
+        title={<>Member-only<br /><span>live pricing.</span></>}
+        intro="Sign in with your ECHO SCRIBE account to view exact per-page rates, PPT deck packages, campus delivery charges, mentorship fees, and our instant calculator."
+      >
+        <PricingLockedGate />
+      </PageFrame>
+    );
+  }
+  return (
+    <PageFrame
+      eyebrow="PRICING / LIVE RATE CARD"
+      title={<>Transparent<br /><span>live rates.</span></>}
+      intro="Synced live from ECHO SCRIBE pricing rules. Final quote is always confirmed before any work begins."
+    >
+      <PricingRatesContent />
+    </PageFrame>
+  );
+}
 
 export function LoginPage() {
   const { user, roles, loading: authLoading, refreshSession } = useAuth();

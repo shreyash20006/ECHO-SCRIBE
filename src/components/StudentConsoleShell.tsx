@@ -13,6 +13,7 @@ import {
   Sparkles,
   Truck,
   UserRound,
+  Wallet,
   X,
 } from 'lucide-react';
 import { NotificationCentre } from './NotificationCentre';
@@ -20,7 +21,7 @@ import { UserAvatar } from './UserAvatar';
 import { useAuth } from '../auth/AuthProvider';
 import { isNativeApp } from '../lib/nativeBridge';
 
-export type StudentConsoleTab = 'home' | 'explore' | 'mentorship' | 'orders' | 'new_order' | 'profile';
+export type StudentConsoleTab = 'home' | 'explore' | 'mentorship' | 'orders' | 'new_order' | 'pricing' | 'profile';
 
 interface StudentConsoleShellProps {
   title: string;
@@ -65,6 +66,7 @@ export function StudentConsoleShell({
     { id: 'mentorship', label: 'Mentorship', to: '/app/mentorship', icon: Sparkles },
     { id: 'orders', label: 'My Orders', to: '/app/orders', icon: Package },
     { id: 'new_order', label: 'New Request', to: '/app/orders/new', icon: PlusCircle },
+    { id: 'pricing', label: 'Pricing', to: '/app/pricing', icon: Wallet },
     { id: 'profile', label: 'Profile', to: '/app/profile', icon: UserRound },
   ];
 
