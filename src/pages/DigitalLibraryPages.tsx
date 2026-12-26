@@ -34,6 +34,12 @@ const STREAM_ICONS: Record<string, typeof BookOpen> = {
   medical: Stethoscope,
 };
 
+const STREAM_IMAGES: Record<string, string> = {
+  pharmacy: '/library/pharmacy-card.jpg',
+  engineering: '/library/engineering-card.jpg',
+  medical: '/library/medical-card.jpg',
+};
+
 const FALLBACK_STREAMS: Array<{ slug: string; title: string; description: string }> = [
   { slug: 'pharmacy', title: 'Pharmacy', description: 'B.Pharm (PCI Syllabus) · RTMNU & DBATU' },
   { slug: 'engineering', title: 'Engineering', description: 'B.Tech · RTMNU & DBATU' },
@@ -196,12 +202,19 @@ export function LibraryLandingPage() {
           <div className="echo-lib-grid" style={{ marginTop: '30px' }}>
             {displayStreams.map((stream, i) => {
               const Icon = STREAM_ICONS[stream.slug] || BookOpen;
+              const bgImg = STREAM_IMAGES[stream.slug];
               return (
                 <Link
                   key={stream.id}
                   to={`/library/stream/${stream.slug}`}
                   className="echo-lib-card"
                 >
+                  {bgImg && (
+                    <>
+                      <img src={bgImg} alt="" className="echo-lib-card-art" loading="lazy" decoding="async" />
+                      <span className="echo-lib-card-scrim" aria-hidden="true" />
+                    </>
+                  )}
                   <div className="echo-lib-card-row">
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                       <span>0{i + 1}</span>
@@ -209,7 +222,7 @@ export function LibraryLandingPage() {
                     </span>
                     <u>&rarr;</u>
                   </div>
-                  <div>
+                  <div className="echo-lib-card-body">
                     <h3>{stream.title}</h3>
                     <p>{stream.description}</p>
                   </div>
