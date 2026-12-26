@@ -75,6 +75,9 @@ function LibrarySubNav({ activeTab }: { activeTab: 'home' | 'browse' | 'streams'
           <Link to="/library/browse?filter=premium" className={activeTab === 'premium' ? 'active' : ''}>
             Premium
           </Link>
+          <Link to="/library/store">
+            Notes Store
+          </Link>
           <Link to="/library/my-library" className={activeTab === 'my' ? 'active' : ''}>
             My Saved
           </Link>

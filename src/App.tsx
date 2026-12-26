@@ -30,6 +30,12 @@ const LibraryBrowsePage = lazy(() => import('./pages/DigitalLibraryPages').then(
 const LibraryStreamPage = lazy(() => import('./pages/DigitalLibraryPages').then(m => ({ default: m.LibraryStreamPage })));
 const LibraryResourceDetailPage = lazy(() => import('./pages/DigitalLibraryPages').then(m => ({ default: m.LibraryResourceDetailPage })));
 const MyLibraryPage = lazy(() => import('./pages/DigitalLibraryPages').then(m => ({ default: m.MyLibraryPage })));
+const NotesStorePage = lazy(() => import('./pages/NotesStorePage').then(m => ({ default: m.NotesStorePage })));
+const EchoWalletPage = lazy(() => import('./pages/EchoWalletPage').then(m => ({ default: m.EchoWalletPage })));
+const ReferAmbassadorPage = lazy(() => import('./pages/ReferAmbassadorPage').then(m => ({ default: m.ReferAmbassadorPage })));
+const AmbassadorPublicPage = lazy(() => import('./pages/ReferAmbassadorPage').then(m => ({ default: m.AmbassadorPublicPage })));
+const MiniServicesPage = lazy(() => import('./pages/MiniServicesPage').then(m => ({ default: m.MiniServicesPage })));
+const MiniServicesPublicPage = lazy(() => import('./pages/MiniServicesPage').then(m => ({ default: m.MiniServicesPublicPage })));
 const RoadmapHubPage = lazy(() => import('./pages/RoadmapPage').then(m => ({ default: m.RoadmapHubPage })));
 const RoadmapDetailPage = lazy(() => import('./pages/RoadmapPage').then(m => ({ default: m.RoadmapDetailPage })));
 
@@ -84,7 +90,10 @@ export default function App() {
           <Route path="library/stream/:streamSlug" element={<LibraryStreamPage />} />
           <Route path="library/course/:courseSlug" element={<LibraryStreamPage />} />
           <Route path="library/resource/:resourceId" element={<LibraryResourceDetailPage />} />
+          <Route path="library/store" element={<NotesStorePage />} />
           <Route path="library/my-library" element={<Protected><MyLibraryPage /></Protected>} />
+          <Route path="services" element={<MiniServicesPublicPage />} />
+          <Route path="ambassador" element={<AmbassadorPublicPage />} />
           <Route path="roadmap" element={<RoadmapHubPage />} />
           <Route path="roadmap/bpharm" element={<RoadmapDetailPage track="bpharm" />} />
           <Route path="roadmap/btech" element={<RoadmapDetailPage track="btech" />} />
@@ -104,6 +113,9 @@ export default function App() {
           <Route path="app/orders" element={<Protected><CustomerOrders /></Protected>} />
           <Route path="app/orders/new" element={<Protected><OrderPage /></Protected>} />
           <Route path="app/pricing" element={<Protected><PricingRatesPage /></Protected>} />
+          <Route path="app/wallet" element={<Protected><EchoWalletPage /></Protected>} />
+          <Route path="app/services" element={<Protected><MiniServicesPage /></Protected>} />
+          <Route path="app/refer" element={<Protected><ReferAmbassadorPage /></Protected>} />
           <Route path="app/writer" element={<Protected><WriterWorkspace /></Protected>} />
           <Route path="app/runner" element={<Protected><RunnerWorkspace /></Protected>} />
           <Route path="app/profile" element={<Protected><ProfileWorkspace /></Protected>} />

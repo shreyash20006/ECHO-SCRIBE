@@ -2,7 +2,9 @@ import { useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   BookOpen,
+  Briefcase,
   Compass,
+  Gift,
   Home,
   LogOut,
   Menu,
@@ -21,7 +23,7 @@ import { UserAvatar } from './UserAvatar';
 import { useAuth } from '../auth/AuthProvider';
 import { isNativeApp } from '../lib/nativeBridge';
 
-export type StudentConsoleTab = 'home' | 'explore' | 'mentorship' | 'orders' | 'new_order' | 'pricing' | 'profile';
+export type StudentConsoleTab = 'home' | 'explore' | 'mentorship' | 'orders' | 'new_order' | 'pricing' | 'wallet' | 'services' | 'refer' | 'profile';
 
 interface StudentConsoleShellProps {
   title: string;
@@ -67,6 +69,9 @@ export function StudentConsoleShell({
     { id: 'orders', label: 'My Orders', to: '/app/orders', icon: Package },
     { id: 'new_order', label: 'New Request', to: '/app/orders/new', icon: PlusCircle },
     { id: 'pricing', label: 'Pricing', to: '/app/pricing', icon: Wallet },
+    { id: 'wallet', label: 'Echo Wallet', to: '/app/wallet', icon: Wallet },
+    { id: 'services', label: 'Mini-Services', to: '/app/services', icon: Briefcase },
+    { id: 'refer', label: 'Refer & Earn', to: '/app/refer', icon: Gift },
     { id: 'profile', label: 'Profile', to: '/app/profile', icon: UserRound },
   ];
 

@@ -84,5 +84,20 @@
     "title": "Download ECHO SCRIBE Android App",
     "description": "Download the official ECHO SCRIBE Android app directly with SHA-256 verification and package details.",
     "path": "/download"
+  },
+  "/library/store": {
+    "title": "Notes & Solved PYQ Store — Digital Library | ECHO SCRIBE",
+    "description": "Buy verified topper handwritten notes & solved PYQ packs or sell your own notes and earn 70% into your Echo Wallet.",
+    "path": "/library/store"
+  },
+  "/services": {
+    "title": "Mini-Services Hub — Resume, Project & Viva Packs | ECHO SCRIBE",
+    "description": "Fixed-price student career and academic mini-services: ATS resume review, IEEE project formatting, viva Q&A packs, SOP polish and mock interviews.",
+    "path": "/services"
+  },
+  "/ambassador": {
+    "title": "Refer & Earn + Campus Ambassador Program | ECHO SCRIBE",
+    "description": "Invite classmates to ECHO SCRIBE and earn ₹25 Echo Credits each, or apply to lead as a Campus Ambassador in your college.",
+    "path": "/ambassador"
   }
 }
