@@ -20,9 +20,9 @@ nav div{display:flex;gap:18px;color:var(--m)}.logo{font-weight:700}.logo b,em{co
 main,footer{position:relative;z-index:1}
 #bg{position:fixed;inset:0;overflow:hidden;perspective:900px;background:#101010}
 #bg div{position:absolute;inset:-6%;background:center/cover no-repeat;opacity:0;will-change:transform,opacity,filter;backface-visibility:hidden;animation:kbDrift 26s ease-in-out infinite alternate}
-#bg div.g0{filter:brightness(.58) saturate(.92) contrast(1.06)}
-#bg div.g1{filter:brightness(.44) saturate(.72) contrast(1.1) hue-rotate(-14deg)}
-#bg div.g2{filter:brightness(.48) saturate(.8) contrast(1.08) hue-rotate(8deg)}
+#bg div.g0{filter:brightness(.72) saturate(.96) contrast(1.06)}
+#bg div.g1{filter:brightness(.56) saturate(.8) contrast(1.08) hue-rotate(-10deg)}
+#bg div.g2{filter:brightness(.6) saturate(.88) contrast(1.08) hue-rotate(6deg)}
 @keyframes kbDrift{from{background-position:50% 48%;background-size:108%}to{background-position:46% 54%;background-size:116%}}
 #bg:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,#10101040,#101010cc 76%),linear-gradient(180deg,#10101088 0%,#10101022 30%,#10101044 75%,#101010d8 100%);transform:translateZ(500px) scale(2)}
 @keyframes heroRise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}

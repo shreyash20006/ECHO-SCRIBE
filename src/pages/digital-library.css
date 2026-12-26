@@ -399,9 +399,9 @@
 
 .echo-lib-card {
   position: relative;
-  background: var(--lib-surface);
-  border: 1px solid var(--lib-border);
-  border-radius: 18px;
+  background: var(--lib-surface) !important;
+  border: 1px solid var(--lib-border) !important;
+  border-radius: 18px !important;
   padding: 24px;
   min-height: 224px;
   display: flex;
@@ -409,18 +409,18 @@
   justify-content: space-between;
   overflow: hidden;
   text-decoration: none;
-  color: var(--lib-ink);
+  color: var(--lib-ink) !important;
   transition: transform 0.22s ease-out, border-color 0.22s ease-out;
 }
 
 .echo-lib-card:nth-child(even) {
-  background: var(--lib-ink);
-  color: #111111;
+  background: var(--lib-ink) !important;
+  color: #111111 !important;
 }
 
 .echo-lib-card:hover {
   transform: translateY(-5px);
-  border-color: var(--lib-lime);
+  border-color: var(--lib-lime) !important;
 }
 
 .echo-lib-card::after {
@@ -444,7 +444,11 @@
   align-items: center;
   font-size: 13px;
   font-weight: 600;
-  opacity: 0.72;
+  opacity: 0.78;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
 }
 
 .echo-lib-card-row u {

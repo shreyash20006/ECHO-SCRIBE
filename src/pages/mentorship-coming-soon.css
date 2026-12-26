@@ -289,8 +289,8 @@
 }
 
 .mc-stack .mc-card:nth-child(2) {
-  background: var(--mc-w);
-  color: #111111;
+  background: var(--mc-w) !important;
+  color: #111111 !important;
   margin: 14px 0 0 32px;
 }
 
@@ -434,10 +434,13 @@
 
 .mc-card-actions {
   margin-top: auto;
-  padding-top: 20px;
+  padding: 20px 0 0 !important;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
 }
 
 .mc-card-actions .mc-btn {
