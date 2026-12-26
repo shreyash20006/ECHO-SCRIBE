@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ECHO SCRIBE B.Tech Roadmap</title>
+<link rel="preload" as="image" href="/roadmaps/iit-delhi-bg.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#101010;--c:#191919;--l:#B6F20D;--t:#F5F5F0;--m:#A0A0A0;--b:#ffffff1a}
@@ -14,9 +15,20 @@ a{color:inherit;text-decoration:none}
 nav{position:fixed;inset:0 0 auto;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:12px 20px;background:#101010f0;backdrop-filter:blur(10px);border-bottom:1px solid var(--b);font-size:13px}
 nav div{display:flex;gap:18px;color:var(--m)}.logo{font-weight:700}.logo b,em{color:var(--l);font-style:normal}
 main,footer{position:relative;z-index:1}
-#bg{position:fixed;inset:0;overflow:hidden;perspective:900px}
-#bg div{position:absolute;inset:-4%;background:center/cover;opacity:0;will-change:transform,opacity;backface-visibility:hidden}
-#bg:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#10101055,#101010d9 78%);transform:translateZ(500px) scale(2)}
+#bg{position:fixed;inset:0;overflow:hidden;perspective:900px;background:#101010}
+#bg div{position:absolute;inset:-6%;background:center/cover no-repeat;opacity:0;will-change:transform,opacity,filter;backface-visibility:hidden;animation:kbDrift 26s ease-in-out infinite alternate}
+#bg div.g0{filter:brightness(.58) saturate(.92) contrast(1.06)}
+#bg div.g1{filter:brightness(.44) saturate(.72) contrast(1.1) hue-rotate(-14deg)}
+#bg div.g2{filter:brightness(.48) saturate(.8) contrast(1.08) hue-rotate(8deg)}
+@keyframes kbDrift{from{background-position:50% 48%;background-size:108%}to{background-position:46% 54%;background-size:116%}}
+#bg:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,#10101040,#101010cc 76%),linear-gradient(180deg,#10101088 0%,#10101022 30%,#10101044 75%,#101010d8 100%);transform:translateZ(500px) scale(2)}
+@keyframes heroRise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes ctaPulse{0%,100%{box-shadow:0 0 0 0 #b6f20d44}50%{box-shadow:0 0 0 10px #b6f20d00}}
+@keyframes hintFloat{0%,100%{transform:translateY(0);opacity:.72}50%{transform:translateY(6px);opacity:1}}
+.hero h1{animation:heroRise .7s cubic-bezier(.2,.75,.25,1) both}
+.hero p:not(.hint){animation:heroRise .75s .12s cubic-bezier(.2,.75,.25,1) both}
+.hero .btn.p{animation:heroRise .75s .22s cubic-bezier(.2,.75,.25,1) both,ctaPulse 2.8s 1s ease-in-out infinite}
+.hint{animation:hintFloat 2.2s ease-in-out infinite}
 #road{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;fill:none}
 section{position:relative;z-index:1;padding:40px 20px;scroll-margin-top:64px}
 .hero{min-height:100vh;text-align:center;padding-top:110px;padding-bottom:230px}
@@ -179,15 +191,10 @@ addEventListener('scroll',()=>{aim();raf||=requestAnimationFrame(tick)},{passive
 let t;new ResizeObserver(()=>{clearTimeout(t);t=setTimeout(build,100)}).observe(main);
 build();
 
-// Ambient scene backgrounds (add custom image URLs into PHOTOS to replace gradients)
-const PHOTOS=[];
-const GRADS=[
-'radial-gradient(circle at 20% 25%, #b6f20d26, transparent 42%), radial-gradient(circle at 80% 75%, #2a331066, transparent 48%), linear-gradient(135deg,#101010,#171a12 55%,#101010)',
-'radial-gradient(circle at 80% 20%, #b6f20d22, transparent 42%), radial-gradient(circle at 22% 78%, #1d2836aa, transparent 48%), linear-gradient(155deg,#101010,#12171b 55%,#101010)',
-'radial-gradient(circle at 50% 18%, #b6f20d2b, transparent 40%), radial-gradient(circle at 18% 72%, #242424aa, transparent 48%), linear-gradient(180deg,#111,#171717 50%,#101010)'
-];
+// IIT Delhi rotated landscape campus background with scroll-driven 3D scene grading
+const PHOTOS=['/roadmaps/iit-delhi-bg.jpg'];
 const SCENES=[['.hero',0],['#y1',1],['#y2',2],['#y3',0],['#y4',1],['#careers',2],['#flow',0],['#end',1]];
-const layers=SCENES.map(([,n])=>{const d=document.createElement('div');if(PHOTOS.length){d.style.backgroundImage=`url("${PHOTOS[n%PHOTOS.length]}")`}else{d.style.backgroundImage=GRADS[n%GRADS.length]}document.getElementById('bg').appendChild(d);return d});
+const layers=SCENES.map(([,n])=>{const d=document.createElement('div');d.className=`g${n%3}`;d.style.backgroundImage=`url("${PHOTOS[0]}")`;document.getElementById('bg').appendChild(d);return d});
 let queued=0;
 function scene(){
 queued=0;

@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400;500;600;700;800&family=Montserrat:wght@500;600;700;800&display=swap');
 @import 'tailwindcss';
 :root{--mobile-body:1rem;--mobile-secondary:.875rem;--mobile-label:.9375rem;--mobile-meta:.8125rem;--mobile-control:3.75rem;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--safe-left:env(safe-area-inset-left,0px);--safe-right:env(safe-area-inset-right,0px)}
 html{scroll-padding-top:calc(100px + var(--safe-top));scroll-padding-bottom:calc(96px + var(--safe-bottom))}

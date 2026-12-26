@@ -113,7 +113,7 @@ export function DesktopSidebar({
           <div className="flex items-center gap-2.5 min-w-0">
             {/* OFFICIAL BRAND LOGO ASSET */}
             <img
-              src="/brand/echo-scribe-logo.png"
+              src="/brand/echo-scribe-logo.jpeg"
               alt="ECHO SCRIBE"
               className="w-9 h-9 object-contain rounded-md border border-[var(--border)] bg-[var(--lime)] shrink-0"
             />

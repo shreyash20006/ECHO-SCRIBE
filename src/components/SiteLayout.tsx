@@ -42,6 +42,18 @@ function prefetchRoute(to: string) {
   if (path === '/mentorship') {
     group = 'mentorship';
     loader = () => import('../pages/MentorshipComingSoonPage');
+  } else if (path === '/library' || path.startsWith('/library/')) {
+    group = 'library';
+    loader = () => import('../pages/DigitalLibraryPages');
+  } else if (path === '/roadmap' || path.startsWith('/roadmap/')) {
+    group = 'roadmap';
+    loader = () => import('../pages/RoadmapPage');
+  } else if (path === '/about-founder') {
+    group = 'about-founder';
+    loader = () => import('../pages/AboutFounderPage');
+  } else if (path.startsWith('/app/explore')) {
+    group = 'explore';
+    loader = () => import('../pages/ExploreManualsPage');
   } else if (path.startsWith('/join/') || path.startsWith('/app/writer') || path.startsWith('/app/runner') || path.startsWith('/app/orders') || path === '/app/profile' || path.startsWith('/admin')) {
     group = 'workflows';
     loader = () => import('../pages/Workflows');
@@ -275,6 +287,8 @@ export function SiteLayout() {
   useEffect(() => {
     if (nativeApp || typeof window === 'undefined') return;
     const warmPublicRoutes = () => {
+      prefetchRoute('/library');
+      prefetchRoute('/roadmap');
       prefetchRoute('/how-it-works');
       prefetchRoute('/mentorship');
       prefetchRoute('/join/writer');
