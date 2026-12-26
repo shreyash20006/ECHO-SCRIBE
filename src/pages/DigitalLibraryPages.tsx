@@ -24,7 +24,11 @@ import {
   type LibraryResource,
   type LibraryStream,
 } from '../lib/digitalLibrary';
-import { LIBRARY_SYLLABI } from '../lib/librarySyllabi';
+import {
+  getSubjectExternalLinks,
+  LIBRARY_SYLLABI,
+  STREAM_PORTALS,
+} from '../lib/librarySyllabi';
 import { useHideOnScroll } from '../lib/useHideOnScroll';
 import './digital-library.css';
 
@@ -457,6 +461,7 @@ export function LibraryStreamPage() {
   }, [matchingSubjects]);
 
   const hasRtmDbatu = resolvedStreamSlug === 'pharmacy' || resolvedStreamSlug === 'engineering';
+  const portals = STREAM_PORTALS[resolvedStreamSlug as keyof typeof STREAM_PORTALS] || [];
   const headingTitle = courseSlug
     ? courseSlug.replace(/-/g, ' ').toUpperCase()
     : resolvedStreamSlug.toUpperCase();
@@ -476,13 +481,39 @@ export function LibraryStreamPage() {
           </h1>
           <p className="echo-lib-sub" style={{ marginBottom: 0 }}>
             {hasRtmDbatu
-              ? 'Semester-wise subjects mapped for RTMNU & DBATU universities. Notes, PYQs & Lab Manuals are rolling out inside each subject.'
-              : 'Semester-wise curriculum subjects. Notes, PYQs & Manuals are marked Coming Soon until published.'}
+              ? 'Semester-wise subjects mapped for RTMNU & DBATU. Click View Notes, PYQs, or Manuals on any subject to jump straight to verified study portals or exact university results.'
+              : 'Semester-wise curriculum subjects. Click View Notes, PYQs, or Syllabus on any subject to jump straight to curated external resources.'}
           </p>
         </div>
       </section>
 
       <div className="echo-lib-wrap" style={{ paddingTop: 32 }}>
+        {portals.length > 0 && (
+          <section className="echo-lib-portals" aria-label="Trusted university study portals">
+            <div className="echo-lib-portals-head">
+              <h3>Quick University &amp; Notes Portals</h3>
+              <span>Opens in a new tab</span>
+            </div>
+            <div className="echo-lib-portals-grid">
+              {portals.map(portal => (
+                <a
+                  key={portal.name}
+                  href={portal.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="echo-lib-portal-item"
+                >
+                  <div className="echo-lib-portal-top">
+                    <span className="echo-lib-uni-pill">{portal.tag}</span>
+                    <ExternalLink size={14} aria-hidden="true" />
+                  </div>
+                  <b>{portal.name}</b>
+                  <small>{portal.description}</small>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
         {courses.length > 0 && (
           <div className="echo-lib-filter-bar" style={{ marginTop: 0 }}>
             <Link
@@ -579,6 +610,7 @@ export function LibraryStreamPage() {
                   const notesRes = matchedRes.find(r => r.resource_type === 'handwritten_notes' || r.resource_type === 'typed_notes' || r.resource_type === 'revision_notes');
                   const pyqRes = matchedRes.find(r => r.resource_type === 'pyq');
                   const manualRes = matchedRes.find(r => r.resource_type === 'lab_record');
+                  const ext = getSubjectExternalLinks(sub);
 
                   return (
                     <article key={`${sub.courseSlug}-${sub.university}-${sub.semester}-${sub.name}`} className="echo-lib-subject-card">
@@ -591,17 +623,23 @@ export function LibraryStreamPage() {
                         {notesRes ? (
                           <Link to={`/library/resource/${notesRes.id}`} className="echo-lib-live-pill">Notes · Open &rarr;</Link>
                         ) : (
-                          <span className="echo-lib-soon-pill">Notes · Coming Soon</span>
+                          <a href={ext.notesUrl} target="_blank" rel="noopener noreferrer" className="echo-lib-ext-pill is-notes">
+                            {ext.notesLabel} <ExternalLink size={11} aria-hidden="true" />
+                          </a>
                         )}
                         {pyqRes ? (
                           <Link to={`/library/resource/${pyqRes.id}`} className="echo-lib-live-pill">PYQs · Open &rarr;</Link>
                         ) : (
-                          <span className="echo-lib-soon-pill">PYQs · Coming Soon</span>
+                          <a href={ext.pyqUrl} target="_blank" rel="noopener noreferrer" className="echo-lib-ext-pill">
+                            View PYQs <ExternalLink size={11} aria-hidden="true" />
+                          </a>
                         )}
                         {manualRes ? (
                           <Link to={`/library/resource/${manualRes.id}`} className="echo-lib-live-pill">Manuals · Open &rarr;</Link>
                         ) : (
-                          <span className="echo-lib-soon-pill">Manuals · Coming Soon</span>
+                          <a href={ext.manualUrl} target="_blank" rel="noopener noreferrer" className="echo-lib-ext-pill">
+                            Lab / PDF <ExternalLink size={11} aria-hidden="true" />
+                          </a>
                         )}
                       </div>
                     </article>

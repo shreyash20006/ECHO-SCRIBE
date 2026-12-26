@@ -5,6 +5,160 @@ export interface SyllabusSubject {
   university: 'RTMNU' | 'DBATU' | 'RTMNU & DBATU' | 'MUHS / INC';
   courseSlug: 'bpharm' | 'btech' | 'bsc-nursing' | 'bpt';
   streamSlug: 'pharmacy' | 'engineering' | 'medical';
+  notesUrl?: string;
+  notesSource?: string;
+}
+
+export interface StudyPortalLink {
+  name: string;
+  tag: string;
+  description: string;
+  url: string;
+}
+
+export const STREAM_PORTALS: Record<'pharmacy' | 'engineering' | 'medical', StudyPortalLink[]> = {
+  pharmacy: [
+    {
+      name: 'Carewell Pharma',
+      tag: 'PCI NOTES',
+      description: 'B.Pharm Sem 1–8 unit-wise handwritten notes & lectures.',
+      url: 'https://www.carewellpharma.in/',
+    },
+    {
+      name: 'Pharmacy Infoline',
+      tag: 'SYLLABUS',
+      description: 'Consolidated PCI syllabus, subject guides & PDF links.',
+      url: 'https://www.pharmacyinfoline.com/',
+    },
+    {
+      name: 'RTMNU Official',
+      tag: 'RTMNU',
+      description: 'Official Nagpur University circulars, exams & syllabus.',
+      url: 'https://www.rtmnu.ac.in/',
+    },
+    {
+      name: 'DBATU Syllabus',
+      tag: 'DBATU',
+      description: 'Official DBATU curriculum & rule books.',
+      url: 'https://dbatu.ac.in/syllabus/',
+    },
+    {
+      name: 'FirstRanker',
+      tag: 'PYQs',
+      description: 'Archived RTMNU & DBATU B.Pharm past question papers.',
+      url: 'https://www.firstranker.com/',
+    },
+  ],
+  engineering: [
+    {
+      name: 'GeeksforGeeks CS',
+      tag: 'NOTES',
+      description: 'Direct DSA, DBMS, OS, CN, TOC & Compiler Design tutorials.',
+      url: 'https://www.geeksforgeeks.org/computer-science-core-subjects/',
+    },
+    {
+      name: 'NagpurStudy',
+      tag: 'RTMNU',
+      description: 'RTMNU B.E./B.Tech notes & previous year question papers.',
+      url: 'https://nagpurstudy.com/',
+    },
+    {
+      name: 'RTMNU Official',
+      tag: 'RTMNU',
+      description: 'Official Nagpur University circulars & syllabus portal.',
+      url: 'https://www.rtmnu.ac.in/',
+    },
+    {
+      name: 'DBATU Syllabus',
+      tag: 'DBATU',
+      description: 'Official DBATU NEP B.Tech curriculum & structure PDFs.',
+      url: 'https://dbatu.ac.in/syllabus/',
+    },
+    {
+      name: 'BATU Papers',
+      tag: 'DBATU',
+      description: 'Semester-wise DBATU notes, lab manuals & question banks.',
+      url: 'https://batupapers.com/',
+    },
+    {
+      name: 'CET Compas PYQs',
+      tag: 'DBATU PYQs',
+      description: 'Branch-wise DBATU B.Tech previous year question papers.',
+      url: 'https://cetcompas.co.in/',
+    },
+  ],
+  medical: [
+    {
+      name: 'Nurseslabs',
+      tag: 'NURSING',
+      description: 'Free Anatomy, Physiology, Microbiology & Pharmacology guides.',
+      url: 'https://nurseslabs.com/',
+    },
+    {
+      name: 'Physiopedia',
+      tag: 'BPT',
+      description: 'Evidence-based biomechanics, kinesiology & therapy notes.',
+      url: 'https://www.physio-pedia.com/',
+    },
+    {
+      name: 'FirstRanker',
+      tag: 'MUHS PYQs',
+      description: 'Past MUHS BPT & Allied Health question papers.',
+      url: 'https://www.firstranker.com/',
+    },
+  ],
+};
+
+function googleSearchUrl(query: string): string {
+  return `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+}
+
+export function getSubjectExternalLinks(sub: SyllabusSubject): {
+  notesUrl: string;
+  notesLabel: string;
+  pyqUrl: string;
+  manualUrl: string;
+} {
+  const code = sub.code ? `${sub.code} ` : '';
+  const uniLabel = sub.university === 'RTMNU & DBATU'
+    ? 'RTMNU DBATU'
+    : sub.university === 'MUHS / INC'
+      ? 'MUHS INC'
+      : sub.university;
+
+  if (sub.courseSlug === 'bpharm') {
+    return {
+      notesUrl: sub.notesUrl || googleSearchUrl(`${code}${sub.name} B Pharm notes PDF carewell pharma`),
+      notesLabel: sub.notesSource ? `Notes (${sub.notesSource})` : 'View Notes',
+      pyqUrl: googleSearchUrl(`${code}${sub.name} B Pharm ${uniLabel} previous year question paper`),
+      manualUrl: googleSearchUrl(`${code}${sub.name} B Pharm practical lab manual PDF`),
+    };
+  }
+
+  if (sub.courseSlug === 'btech') {
+    return {
+      notesUrl: sub.notesUrl || googleSearchUrl(`${uniLabel} B Tech "${sub.name}" semester ${sub.semester} notes PDF`),
+      notesLabel: sub.notesSource ? `Notes (${sub.notesSource})` : 'View Notes',
+      pyqUrl: googleSearchUrl(`${uniLabel} B Tech "${sub.name}" previous year question paper`),
+      manualUrl: googleSearchUrl(`${uniLabel} B Tech "${sub.name}" lab manual PDF`),
+    };
+  }
+
+  if (sub.courseSlug === 'bsc-nursing') {
+    return {
+      notesUrl: sub.notesUrl || googleSearchUrl(`BSc Nursing INC "${sub.name}" notes PDF nurseslabs`),
+      notesLabel: sub.notesSource ? `Notes (${sub.notesSource})` : 'View Notes',
+      pyqUrl: googleSearchUrl(`MUHS BSc Nursing "${sub.name}" previous year question paper`),
+      manualUrl: googleSearchUrl(`BSc Nursing "${sub.name}" syllabus PDF INC`),
+    };
+  }
+
+  return {
+    notesUrl: sub.notesUrl || googleSearchUrl(`BPT physiotherapy "${sub.name}" notes physiopedia PDF`),
+    notesLabel: sub.notesSource ? `Notes (${sub.notesSource})` : 'View Notes',
+    pyqUrl: googleSearchUrl(`MUHS BPT BPTH "${sub.name}" previous year question paper`),
+    manualUrl: googleSearchUrl(`BPT "${sub.name}" practical record PDF MUHS`),
+  };
 }
 
 export const LIBRARY_SYLLABI: SyllabusSubject[] = [
@@ -80,22 +234,22 @@ export const LIBRARY_SYLLABI: SyllabusSubject[] = [
   // Sem 3
   { name: 'Applied Mathematics-III', semester: 3, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering' },
   { name: 'Object-Oriented Programming with Java', semester: 3, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering' },
-  { name: 'Operating Systems', semester: 3, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering' },
+  { name: 'Operating Systems', semester: 3, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering', notesUrl: 'https://www.geeksforgeeks.org/operating-systems/', notesSource: 'GFG' },
   { name: 'Computer Architecture & Digital Systems', semester: 3, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering' },
   { name: 'Ethics in IT & Universal Human Values', semester: 3, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering' },
   // Sem 4
-  { name: 'Data Structures and Algorithms', semester: 4, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering' },
-  { name: 'Database Management Systems (DBMS)', semester: 4, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering' },
+  { name: 'Data Structures and Algorithms', semester: 4, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering', notesUrl: 'https://www.geeksforgeeks.org/data-structures/', notesSource: 'GFG' },
+  { name: 'Database Management Systems (DBMS)', semester: 4, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering', notesUrl: 'https://www.geeksforgeeks.org/dbms/', notesSource: 'GFG' },
   { name: 'Artificial Intelligence', semester: 4, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering' },
   { name: 'Technical Report Writing', semester: 4, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering' },
   { name: 'Economics and Entrepreneurship', semester: 4, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering' },
   // Sem 5
-  { name: 'Design and Analysis of Algorithms (DAA)', semester: 5, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering' },
+  { name: 'Design and Analysis of Algorithms (DAA)', semester: 5, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering', notesUrl: 'https://www.geeksforgeeks.org/fundamentals-of-algorithms/', notesSource: 'GFG' },
   { name: 'Software Engineering & Project Management', semester: 5, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering' },
-  { name: 'Theory of Computation (TOC)', semester: 5, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering' },
+  { name: 'Theory of Computation (TOC)', semester: 5, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering', notesUrl: 'https://www.geeksforgeeks.org/theory-of-computation-automata-tutorials/', notesSource: 'GFG' },
   { name: 'Web Technology / Software Lab', semester: 5, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering' },
   // Sem 6
-  { name: 'Compiler Design', semester: 6, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering' },
+  { name: 'Compiler Design', semester: 6, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering', notesUrl: 'https://www.geeksforgeeks.org/compiler-design-tutorials/', notesSource: 'GFG' },
   { name: 'Machine Learning / Data Science', semester: 6, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering' },
   { name: 'Internet of Things (IoT)', semester: 6, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering' },
   { name: 'Intellectual Property Rights (IPR)', semester: 6, university: 'RTMNU', courseSlug: 'btech', streamSlug: 'engineering' },
@@ -126,23 +280,23 @@ export const LIBRARY_SYLLABI: SyllabusSubject[] = [
   { name: 'Python / Web Programming', semester: 2, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering' },
   // Sem 3
   { name: 'Engineering Mathematics-III', semester: 3, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering' },
-  { name: 'Data Structures', semester: 3, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering' },
+  { name: 'Data Structures', semester: 3, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering', notesUrl: 'https://www.geeksforgeeks.org/data-structures/', notesSource: 'GFG' },
   { name: 'Discrete Mathematics', semester: 3, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering' },
   { name: 'Object-Oriented Programming (C++ / Java)', semester: 3, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering' },
   { name: 'Digital Electronics & Microprocessors', semester: 3, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering' },
   // Sem 4
   { name: 'Computer Organization and Architecture', semester: 4, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering' },
-  { name: 'Operating Systems', semester: 4, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering' },
-  { name: 'Database Management Systems (DBMS)', semester: 4, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering' },
-  { name: 'Design and Analysis of Algorithms (DAA)', semester: 4, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering' },
+  { name: 'Operating Systems', semester: 4, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering', notesUrl: 'https://www.geeksforgeeks.org/operating-systems/', notesSource: 'GFG' },
+  { name: 'Database Management Systems (DBMS)', semester: 4, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering', notesUrl: 'https://www.geeksforgeeks.org/dbms/', notesSource: 'GFG' },
+  { name: 'Design and Analysis of Algorithms (DAA)', semester: 4, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering', notesUrl: 'https://www.geeksforgeeks.org/fundamentals-of-algorithms/', notesSource: 'GFG' },
   // Sem 5
-  { name: 'Theory of Computation', semester: 5, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering' },
-  { name: 'Computer Networks', semester: 5, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering' },
+  { name: 'Theory of Computation', semester: 5, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering', notesUrl: 'https://www.geeksforgeeks.org/theory-of-computation-automata-tutorials/', notesSource: 'GFG' },
+  { name: 'Computer Networks', semester: 5, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering', notesUrl: 'https://www.geeksforgeeks.org/computer-network-tutorials/', notesSource: 'GFG' },
   { name: 'Web Technology / Full Stack Development', semester: 5, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering' },
   { name: 'Mini Project & Internship Assessment', semester: 5, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering' },
   // Sem 6
-  { name: 'Compiler Design', semester: 6, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering' },
-  { name: 'Data Communication & Computer Networks', semester: 6, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering' },
+  { name: 'Compiler Design', semester: 6, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering', notesUrl: 'https://www.geeksforgeeks.org/compiler-design-tutorials/', notesSource: 'GFG' },
+  { name: 'Data Communication & Computer Networks', semester: 6, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering', notesUrl: 'https://www.geeksforgeeks.org/computer-network-tutorials/', notesSource: 'GFG' },
   { name: 'Software Engineering', semester: 6, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering' },
   { name: 'Internet of Things / Big Data Analytics', semester: 6, university: 'DBATU', courseSlug: 'btech', streamSlug: 'engineering' },
   // Sem 7
