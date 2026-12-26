@@ -9,7 +9,7 @@ const InfoPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.Info
 const AboutPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.AboutPage })));
 const AboutFounderPage = lazy(() => import('./pages/AboutFounderPage').then(m => ({ default: m.AboutFounderPage })));
 const PricingPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.PricingPage })));
-const PricingRatesPage = lazy(() => import('./pages/PricingRatesPage').then(m => ({ default: m.PricingRatesPage })));
+const PricingRatesPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.PricingRatesPage })));
 const LoginPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.LoginPage })));
 const DashboardPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.DashboardPage })));
 const OrderPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.OrderPage })));

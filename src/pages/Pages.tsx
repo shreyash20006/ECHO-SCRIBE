@@ -34,6 +34,7 @@ import { StudentConsoleShell } from '../components/StudentConsoleShell';
 import { CampusRelaySection } from '../components/CampusRelaySection';
 import ScrollStory from '../components/ScrollStory';
 import { PricingLockedGate, PricingRatesContent } from './PricingRatesPage';
+export { PricingRatesPage } from './PricingRatesPage';
 
 export function MentorshipPage() {
   return <StudentMentorshipHub />;

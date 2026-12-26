@@ -29,6 +29,7 @@ import { AppUpdateSheet } from './AppUpdateSheet';
 import { BrandedSplashScreen } from './BrandedSplashScreen';
 import { PaymentLogoStrip } from './PaymentLogoStrip';
 import { UserAvatar } from './UserAvatar';
+import { RouteErrorBoundary } from './RouteErrorBoundary';
 import { useHideOnScroll } from '../lib/useHideOnScroll';
 import { useTheme } from '../theme/ThemeProvider';
 
@@ -161,6 +162,7 @@ export function SiteLayout() {
     || pathname.startsWith('/app/orders')
     || pathname === '/app/profile'
     || pathname === '/app/mentorship'
+    || pathname === '/app/pricing'
   );
   const hideWebChrome = isWebAdminConsole || isWebRunnerConsole || isWebWriterConsole || isWebStudentConsole || isStandaloneMentorship || isStandaloneLibrary || isStandaloneRoadmap;
   const showInstagramSection = !nativeApp && !isWorkspaceRoute && !isStandaloneMentorship && !isStandaloneLibrary && !isStandaloneRoadmap;
@@ -459,16 +461,18 @@ export function SiteLayout() {
     )}
     {logoutError && <div className="site-logout-error" role="alert">{logoutError}</div>}
     <main className={mobileNavItems.length ? 'with-native-bottom-nav' : undefined}>
-      <Suspense fallback={(
-        <div className="route-loading-state" role="status" aria-label="Loading page content">
-          <img src="/brand/echo-scribe-logo.jpeg" alt="" />
-          <span className="route-loading-copy"><i /><i /><i /></span>
-        </div>
-      )}>
-        <div key={pathname} className="site-route-stage">
-          <Outlet />
-        </div>
-      </Suspense>
+      <RouteErrorBoundary resetKey={pathname}>
+        <Suspense fallback={(
+          <div className="route-loading-state" role="status" aria-label="Loading page content">
+            <img src="/brand/echo-scribe-logo.jpeg" alt="" />
+            <span className="route-loading-copy"><i /><i /><i /></span>
+          </div>
+        )}>
+          <div key={pathname} className="site-route-stage">
+            <Outlet />
+          </div>
+        </Suspense>
+      </RouteErrorBoundary>
     </main>
     {showInstagramSection && <InstagramFollowSection />}
     {mobileNavItems.length > 0 && (

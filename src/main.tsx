@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthProvider';
 import { ThemeProvider } from './theme/ThemeProvider';
+import { RouteErrorBoundary } from './components/RouteErrorBoundary';
 import App from './App';
 import './index.css';
 import './android-shell.css';
@@ -14,7 +15,9 @@ createRoot(document.getElementById('root')!).render(
     <ThemeProvider>
       <BrowserRouter>
         <AuthProvider>
-          <App />
+          <RouteErrorBoundary>
+            <App />
+          </RouteErrorBoundary>
         </AuthProvider>
       </BrowserRouter>
     </ThemeProvider>
