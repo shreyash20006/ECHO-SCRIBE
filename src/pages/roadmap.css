@@ -168,24 +168,58 @@
 
 .echo-road-card {
   position: relative;
+  isolation: isolate;
   border-radius: 22px !important;
   padding: 32px;
-  background: #191919 !important;
+  background: #141514 !important;
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 24px;
-  min-height: 310px;
+  min-height: 332px;
   overflow: hidden;
   text-decoration: none;
   color: #f5f5f0 !important;
-  transition: transform 0.22s ease, border-color 0.22s ease;
+  transition: transform 0.24s ease, border-color 0.24s ease;
 }
 
 .echo-road-card:nth-child(even) {
-  background: #191919 !important;
+  background: #141514 !important;
   color: #f5f5f0 !important;
+}
+
+.echo-road-card-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  opacity: 0.9;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+  pointer-events: none;
+}
+
+.echo-road-card-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(90deg, rgba(14, 15, 14, 0.94) 0%, rgba(14, 15, 14, 0.78) 48%, rgba(14, 15, 14, 0.22) 100%),
+    linear-gradient(180deg, rgba(14, 15, 14, 0.28) 0%, rgba(14, 15, 14, 0.14) 48%, rgba(14, 15, 14, 0.88) 100%) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  pointer-events: none;
+}
+
+.echo-road-card:hover .echo-road-card-art {
+  transform: scale(1.06);
+  opacity: 1;
 }
 
 .echo-road-card:hover {
@@ -198,6 +232,7 @@
   position: absolute;
   left: 32px;
   bottom: 0;
+  z-index: 3;
   height: 4px;
   width: 44px;
   background: var(--rh-l);
@@ -209,6 +244,8 @@
 }
 
 .echo-road-card-top {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -222,20 +259,33 @@
   padding: 0 !important;
 }
 
+.echo-road-card-body {
+  position: relative;
+  z-index: 2;
+  max-width: 78%;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+}
+
 .echo-road-card h2 {
   font-size: clamp(28px, 3.6vw, 42px);
   margin: 0 0 10px;
   color: #ffffff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
 }
 
 .echo-road-card p {
   margin: 0;
   font-size: 15px;
   line-height: 1.6;
-  color: #d4d7ce;
+  color: #d7dad0;
 }
 
 .echo-road-tags {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -247,11 +297,15 @@
   font-size: 12px;
   font-weight: 600;
   color: #f5f5f0;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(17, 17, 17, 0.56);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.24);
 }
 
 .echo-road-cta {
+  position: relative;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -323,6 +377,10 @@
   .echo-road-card {
     padding: 24px;
     min-height: 260px;
+  }
+
+  .echo-road-card-body {
+    max-width: 100%;
   }
 }
 

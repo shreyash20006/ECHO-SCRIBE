@@ -35,11 +35,13 @@ export function RoadmapHubPage() {
       <main className="echo-road-wrap">
         <div className="echo-road-grid">
           <Link to="/roadmap/bpharm" className="echo-road-card">
+            <img src="/library/pharmacy-card.jpg" alt="" className="echo-road-card-art" loading="eager" decoding="async" />
+            <span className="echo-road-card-scrim" aria-hidden="true" />
             <div className="echo-road-card-top">
               <span>01 / PHARMACY</span>
               <Pill size={20} />
             </div>
-            <div>
+            <div className="echo-road-card-body">
               <h2>B.Pharm Roadmap</h2>
               <p>
                 4 years · 8 semesters · Skill Garage · GPAT, NIPER JEE &amp; GATE (XL/BT/CY) cut-offs, top NIRF colleges, and &ldquo;B.Pharm ke baad kya?&rdquo; career flowchart.
@@ -55,11 +57,13 @@ export function RoadmapHubPage() {
           </Link>
 
           <Link to="/roadmap/btech" className="echo-road-card">
+            <img src="/library/engineering-card.jpg" alt="" className="echo-road-card-art" loading="eager" decoding="async" />
+            <span className="echo-road-card-scrim" aria-hidden="true" />
             <div className="echo-road-card-top">
               <span>02 / ENGINEERING</span>
               <Cpu size={20} />
             </div>
-            <div>
+            <div className="echo-road-card-body">
               <h2>B.Tech Roadmap</h2>
               <p>
                 4 years · 8 semesters (RTMNU &amp; DBATU) · Developer Skill Garage · GATE CS/DA, CAT, GRE/MS, Software/AI/Cloud/PSU &amp; Startup career flowchart.
