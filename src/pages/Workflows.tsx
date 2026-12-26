@@ -1024,7 +1024,7 @@ export function WriterWorkspace() {
                   />
                   {Number(quoteInputs[o.order_id]?.amount || 0) > 0 && (
                     <span className="font-mono-code text-[11px] text-[#B6F20D] tabular-nums block mt-1">
-                      85% Writer Net: ₹{(Number(quoteInputs[o.order_id]?.amount || 0) * 0.85).toFixed(2)}
+                      80% Writer Net: ₹{(Number(quoteInputs[o.order_id]?.amount || 0) * 0.80).toFixed(2)}
                     </span>
                   )}
                 </label>
@@ -1277,7 +1277,7 @@ export function WriterWorkspace() {
                         <th className="py-3 pr-4">Order</th>
                         <th className="py-3 pr-4">Subject &amp; Pages</th>
                         <th className="py-3 pr-4">Deadline</th>
-                        <th className="py-3 pr-4">Writer Net (85%)</th>
+                        <th className="py-3 pr-4">Writer Net (80%)</th>
                         <th className="py-3 text-right">Action</th>
                       </tr>
                     </thead>
@@ -1295,7 +1295,7 @@ export function WriterWorkspace() {
                           </td>
                           <td className="py-3.5 pr-4 font-mono-code text-[#B6F20D] tabular-nums">
                             {myQuotes[o.order_id]
-                              ? formatMoneyInr(Math.round(Number(myQuotes[o.order_id].quote_paise) * 0.85))
+                              ? formatMoneyInr(Math.round(Number(myQuotes[o.order_id].quote_paise) * 0.80))
                               : 'Open for quote'}
                           </td>
                           <td className="py-3.5 text-right">

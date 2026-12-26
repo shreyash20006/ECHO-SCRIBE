@@ -209,7 +209,7 @@ export function WriterConsoleShell({
                 Writer Workspace
               </h1>
               <p className="console-header-subtitle text-[12px] text-[#92978F] m-0">
-                85% Net Share · Monday Weekly Bank/UPI Payout
+                80% Net Share · Monday Weekly Bank/UPI Payout
               </p>
             </div>
           </div>
