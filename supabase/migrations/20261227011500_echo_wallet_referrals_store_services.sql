@@ -77,8 +77,8 @@ BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'Authentication required';
   END IF;
-  IF p_amount_paise IS NULL OR p_amount_paise < 5000 OR p_amount_paise > 500000 THEN
-    RAISE EXCEPTION 'Top-up amount must be between ₹50 and ₹5,000.';
+  IF p_amount_paise IS NULL OR p_amount_paise < 1000 OR p_amount_paise > 500000 THEN
+    RAISE EXCEPTION 'Top-up amount must be between ₹10 and ₹5,000.';
   END IF;
 
   INSERT INTO public.echo_wallets(user_id) VALUES (v_uid) ON CONFLICT (user_id) DO NOTHING;

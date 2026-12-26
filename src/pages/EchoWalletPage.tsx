@@ -34,7 +34,7 @@ interface WalletTxn {
   created_at: string;
 }
 
-const PRESET_AMOUNTS = [50, 100, 200, 500];
+const PRESET_AMOUNTS = [10, 50, 100, 200, 500];
 
 let walletCashfreeScript: Promise<void> | null = null;
 function loadWalletCashfreeSdk() {
@@ -173,8 +173,8 @@ export function EchoWalletPage() {
   const handleTopUp = async () => {
     if (!supabase || busy) return;
     const cleanAmt = Math.round(Number(amountInput));
-    if (!Number.isFinite(cleanAmt) || cleanAmt < 50 || cleanAmt > 5000) {
-      setErrorMsg('Enter an amount between ₹50 and ₹5,000.');
+    if (!Number.isFinite(cleanAmt) || cleanAmt < 10 || cleanAmt > 5000) {
+      setErrorMsg('Enter an amount between ₹10 and ₹5,000.');
       return;
     }
     setBusy(true);
@@ -281,7 +281,7 @@ export function EchoWalletPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-headline text-[20px] font-bold text-[#F5F5F0] m-0">Add Money via Cashfree</h2>
-                <p className="text-[12.5px] text-[#92978F] m-0 mt-1">Server-verified UPI, Cards &amp; NetBanking top-up (₹50 – ₹5,000).</p>
+                <p className="text-[12.5px] text-[#92978F] m-0 mt-1">Server-verified UPI, Cards &amp; NetBanking top-up (₹10 – ₹5,000).</p>
               </div>
               <img src="/brand/cashfree-logo.png" alt="Cashfree Payments" className="h-[20px] w-auto object-contain bg-[#F5F5F0] px-2 py-0.5 rounded" />
             </div>
@@ -307,7 +307,7 @@ export function EchoWalletPage() {
               <span>Custom Amount (INR)</span>
               <input
                 type="number"
-                min={50}
+                min={10}
                 max={5000}
                 value={amountInput}
                 onChange={e => setAmountInput(Number(e.target.value))}

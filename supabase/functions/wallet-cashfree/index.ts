@@ -33,8 +33,8 @@ Deno.serve(async (req: Request) => {
 
     if (action === "create_topup") {
       const amountRupees = Math.round(Number(body?.amount_rupees ?? 0));
-      if (!Number.isFinite(amountRupees) || amountRupees < 50 || amountRupees > 5000) {
-        return json({ error: "Wallet top-up amount must be between ₹50 and ₹5,000." }, 400, corsFor(req));
+      if (!Number.isFinite(amountRupees) || amountRupees < 10 || amountRupees > 5000) {
+        return json({ error: "Wallet top-up amount must be between ₹10 and ₹5,000." }, 400, corsFor(req));
       }
       const amountPaise = amountRupees * 100;
 
