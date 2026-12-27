@@ -822,6 +822,19 @@ code,
 /* Login 3D interactive backdrop + frosted glass card + header-safe spacing */
 .echo-auth-stage{position:relative;min-height:100vh;overflow-x:clip;margin-top:-90px;padding-top:96px}
 .echo-login-3d-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block}
+.echo-login-scene{--echo-px:0;--echo-py:0;--echo-glow-x:50vw;--echo-glow-y:50vh;position:fixed;inset:0;z-index:0;pointer-events:none;isolation:isolate;background:#0A0A0A;overflow:hidden}
+.echo-login-photo{position:absolute;inset:-2.5%;background-image:url('/brand/login-interactive-bg.png');background-size:cover;background-position:center;transform:translate3d(calc(var(--echo-px) * -12px),calc(var(--echo-py) * -9px),0) scale(1.04);transition:transform .24s ease-out;will-change:transform}
+.echo-login-center-safe{position:absolute;left:28%;right:28%;top:0;bottom:0;background:radial-gradient(ellipse at center,rgba(10,10,10,.38) 0%,rgba(10,10,10,.14) 72%,rgba(10,10,10,0) 100%);pointer-events:none}
+.echo-login-shade{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(10,10,10,.06) 0%,rgba(10,10,10,.22) 52%,rgba(0,0,0,.44) 100%);pointer-events:none}
+.echo-login-cursor-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(320px circle at var(--echo-glow-x) var(--echo-glow-y),rgba(182,242,13,.095),transparent 72%);mix-blend-mode:screen}
+.echo-login-dust{position:absolute;width:4px;height:4px;border-radius:999px;background:#B6F20D;opacity:.3;box-shadow:0 0 14px #B6F20D;animation:echo-dust-drift 9s ease-in-out infinite;pointer-events:none}
+.echo-login-dust--1{left:17%;top:26%}
+.echo-login-dust--2{right:18%;top:32%;animation-delay:-3s}
+.echo-login-dust--3{left:24%;bottom:20%;animation-delay:-6s}
+.echo-login-dust--4{right:26%;bottom:24%;animation-delay:-4.5s;width:3px;height:3px}
+@keyframes echo-dust-drift{0%,100%{transform:translate3d(0,0,0);opacity:.12}50%{transform:translate3d(10px,-18px,0);opacity:.5}}
+@media (max-width:700px){.echo-login-photo{background-position:48% center;opacity:.72}.echo-login-center-safe{left:8%;right:8%;background:rgba(10,10,10,.42)}}
+@media (prefers-reduced-motion:reduce){.echo-login-photo{transition:none;transform:scale(1.02)}.echo-login-dust{animation:none}}
 .echo-auth-stage .echo-auth-screen{position:relative;z-index:2;min-height:calc(100vh - 96px);padding-top:34px;padding-bottom:64px;align-items:center}
 .echo-auth-stage .auth-story{position:relative;z-index:2}
 .echo-auth-stage .auth-story h1{text-shadow:0 8px 34px rgba(0,0,0,.62)}
