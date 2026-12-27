@@ -110,6 +110,11 @@ export function ReferAmbassadorPage() {
         setErrMsg(error.message || 'Could not apply referral code.');
         return;
       }
+      void supabase.functions
+        .invoke('growth-notify', {
+          body: { event: 'referral_redeemed' },
+        })
+        .catch(() => undefined);
       setMsg(typeof data === 'string' ? data : '₹25 Echo Credits added!');
       setRedeemCode('');
       await loadData();
@@ -138,7 +143,12 @@ export function ReferAmbassadorPage() {
         setErrMsg(error.message || 'Could not submit application.');
         return;
       }
-      setMsg('Campus Ambassador application submitted! Our team will review it shortly.');
+      void supabase.functions
+        .invoke('growth-notify', {
+          body: { event: 'ambassador_applied' },
+        })
+        .catch(() => undefined);
+      setMsg('Campus Ambassador application submitted! Confirmation sent to your email.');
       await loadData();
     } finally {
       setBusy(false);

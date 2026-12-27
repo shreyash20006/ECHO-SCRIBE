@@ -11,6 +11,7 @@ import {
   serviceRest,
   serviceRpc,
 } from "../_shared/cashfree.ts";
+import { sendMentorshipConfirmedNotifications } from "../_shared/captureAlerts.ts";
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
@@ -57,7 +58,6 @@ Deno.serve(async (req: Request) => {
         return json({ error: "Invalid booking payment amount." }, 409, corsFor(req));
       }
 
-      // Reuse an existing Cashfree payment session if still active
       if (booking.cashfree_order_id && booking.cashfree_payment_session_id) {
         return json(
           {
@@ -94,7 +94,7 @@ Deno.serve(async (req: Request) => {
             customer_phone: customerPhone,
           },
           order_meta: {
-            return_url: `https://www.echoscribe.shop/app/mentorship?cf_booking=${encodeURIComponent(booking.id)}&cf_order=${encodeURIComponent(merchantOrderId)}`,
+            return_url: `https://echoscribe.shop/app/mentorship?cf_booking=${encodeURIComponent(booking.id)}&cf_order=${encodeURIComponent(merchantOrderId)}`,
             ...(supabaseUrl ? { notify_url: `${supabaseUrl}/functions/v1/cashfree-webhook` } : {}),
           },
           order_note: `ECHO SCRIBE Mentorship Seat (${String(booking.id).slice(0, 8)})`,
@@ -176,7 +176,7 @@ Deno.serve(async (req: Request) => {
           successPayment.payment_group || Object.keys(successPayment.payment_method || {})[0] || "cashfree",
         ).slice(0, 64);
 
-        await serviceRpc("record_mentorship_cashfree_capture", {
+        const newlyCaptured = await serviceRpc("record_mentorship_cashfree_capture", {
           p_booking_id: booking.id,
           p_cashfree_order_id: cashfreeOrderId,
           p_cf_payment_id: String(successPayment.cf_payment_id),
@@ -184,10 +184,26 @@ Deno.serve(async (req: Request) => {
           p_method: methodName,
         });
 
+        if (newlyCaptured === true) {
+          await sendMentorshipConfirmedNotifications({
+            bookingId: String(booking.id),
+            sessionId: String(booking.session_id),
+            studentId: String(user.id),
+            studentName: booking.student_name || undefined,
+            studentEmail: booking.student_email || user.email || undefined,
+            studentPhone: booking.student_phone || user?.phone || undefined,
+            amountPaise: expectedPaise,
+            cfPaymentId: String(successPayment.cf_payment_id),
+            cashfreeOrderId,
+            methodName,
+            source: "verify",
+          }).catch(() => {});
+        }
+
         return json(
           {
             status: "captured",
-            message: "Payment verified! Your meeting link is now unlocked.",
+            message: "Payment verified! Your meeting link is now unlocked and emailed to you.",
             cf_payment_id: String(successPayment.cf_payment_id),
             cashfree_order_id: cashfreeOrderId,
             payment_method: methodName,

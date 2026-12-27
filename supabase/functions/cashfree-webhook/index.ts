@@ -8,6 +8,10 @@ import {
   serviceRest,
   serviceRpc,
 } from "../_shared/cashfree.ts";
+import {
+  sendMentorshipConfirmedNotifications,
+  sendWalletTopupNotifications,
+} from "../_shared/captureAlerts.ts";
 import { sendCashfreePaymentReceiptEmail } from "../_shared/transactionalEmail.ts";
 
 async function sha256Hex(bytes: Uint8Array) {
@@ -89,6 +93,98 @@ Deno.serve(async (req: Request) => {
       cashfreeOrderId &&
       cfPaymentId
     ) {
+      const methodName = String(
+        paymentEntity.payment_group || Object.keys(paymentEntity.payment_method || {})[0] || "cashfree",
+      ).slice(0, 64);
+
+      // 1) ECHO WALLET TOP-UP AUTO-CREDIT (backup when user closes browser mid-UPI)
+      if (cashfreeOrderId.startsWith("WALLET_")) {
+        const wRows = await serviceRest(
+          `echo_wallet_transactions?cashfree_order_id=eq.${encodeURIComponent(cashfreeOrderId)}&select=id,user_id,amount_paise,status`,
+        );
+        const txn = Array.isArray(wRows) ? wRows[0] : null;
+        if (!txn?.id) {
+          await markEvent(eventId, "ignored", "No matching wallet transaction found.");
+          return json({ received: true }, 200, corsFor(req));
+        }
+        const amountCheck = matchesCashfreePaymentAmount(
+          paymentEntity,
+          Number(txn.amount_paise),
+          "INR",
+          orderEntity?.order_amount,
+          payload?.data?.payment_offers,
+        );
+        if (!amountCheck.matched) {
+          throw new Error("Wallet webhook amount or currency mismatch.");
+        }
+        const newlyCaptured = await serviceRpc("record_wallet_cashfree_capture", {
+          p_txn_id: txn.id,
+          p_cashfree_order_id: cashfreeOrderId,
+          p_cf_payment_id: cfPaymentId,
+          p_amount_paise: Number(txn.amount_paise),
+          p_method: methodName,
+        });
+        await markEvent(eventId, "processed");
+        if (newlyCaptured === true) {
+          await sendWalletTopupNotifications({
+            userId: String(txn.user_id),
+            addedPaise: Number(txn.amount_paise),
+            cfPaymentId,
+            cashfreeOrderId,
+            methodName,
+            source: "webhook",
+          }).catch(() => undefined);
+        }
+        return json({ received: true }, 200, corsFor(req));
+      }
+
+      // 2) MENTORSHIP BOOKING AUTO-CONFIRM + GOOGLE MEET EMAIL
+      if (cashfreeOrderId.startsWith("MENTOR_")) {
+        const mRows = await serviceRest(
+          `mentorship_bookings?cashfree_order_id=eq.${encodeURIComponent(cashfreeOrderId)}&select=id,session_id,student_id,student_name,student_email,student_phone,amount_paise`,
+        );
+        const booking = Array.isArray(mRows) ? mRows[0] : null;
+        if (!booking?.id) {
+          await markEvent(eventId, "ignored", "No matching mentorship booking found.");
+          return json({ received: true }, 200, corsFor(req));
+        }
+        const amountCheck = matchesCashfreePaymentAmount(
+          paymentEntity,
+          Number(booking.amount_paise),
+          "INR",
+          orderEntity?.order_amount,
+          payload?.data?.payment_offers,
+        );
+        if (!amountCheck.matched) {
+          throw new Error("Mentorship webhook amount or currency mismatch.");
+        }
+        const newlyCaptured = await serviceRpc("record_mentorship_cashfree_capture", {
+          p_booking_id: booking.id,
+          p_cashfree_order_id: cashfreeOrderId,
+          p_cf_payment_id: cfPaymentId,
+          p_amount_paise: Number(booking.amount_paise),
+          p_method: methodName,
+        });
+        await markEvent(eventId, "processed");
+        if (newlyCaptured === true) {
+          await sendMentorshipConfirmedNotifications({
+            bookingId: String(booking.id),
+            sessionId: String(booking.session_id),
+            studentId: String(booking.student_id),
+            studentName: booking.student_name || undefined,
+            studentEmail: booking.student_email || undefined,
+            studentPhone: booking.student_phone || undefined,
+            amountPaise: Number(booking.amount_paise),
+            cfPaymentId,
+            cashfreeOrderId,
+            methodName,
+            source: "webhook",
+          }).catch(() => undefined);
+        }
+        return json({ received: true }, 200, corsFor(req));
+      }
+
+      // 3) REGULAR MANUAL / ASSIGNMENT ORDERS
       const rows = await serviceRest(
         `payments?cashfree_order_id=eq.${encodeURIComponent(cashfreeOrderId)}&select=id,cashfree_order_id,amount_paise,currency`,
       );
@@ -109,10 +205,6 @@ Deno.serve(async (req: Request) => {
       if (!amountCheck.matched) {
         throw new Error("Provider payment amount or currency did not match internal attempt.");
       }
-
-      const methodName = String(
-        paymentEntity.payment_group || Object.keys(paymentEntity.payment_method || {})[0] || "cashfree",
-      ).slice(0, 64);
 
       const capturedNow = await serviceRpc("record_cashfree_capture", {
         p_payment_id: internal.id,
@@ -137,6 +229,22 @@ Deno.serve(async (req: Request) => {
     }
 
     if ((eventType === "PAYMENT_FAILED_WEBHOOK" || eventType === "PAYMENT_USER_DROPPED_WEBHOOK") && cashfreeOrderId) {
+      if (cashfreeOrderId.startsWith("WALLET_")) {
+        const wRows = await serviceRest(
+          `echo_wallet_transactions?cashfree_order_id=eq.${encodeURIComponent(cashfreeOrderId)}&status=eq.pending&select=id`,
+        );
+        const txn = Array.isArray(wRows) ? wRows[0] : null;
+        if (txn?.id) {
+          await serviceRest(`echo_wallet_transactions?id=eq.${encodeURIComponent(txn.id)}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
+            body: JSON.stringify({ status: "failed" }),
+          });
+        }
+        await markEvent(eventId, txn?.id ? "processed" : "ignored", txn?.id ? undefined : "No matching pending wallet txn.");
+        return json({ received: true }, 200, corsFor(req));
+      }
+
       const rows = await serviceRest(`payments?cashfree_order_id=eq.${encodeURIComponent(cashfreeOrderId)}&select=id`);
       const internal = Array.isArray(rows) ? rows[0] : null;
       if (internal) {

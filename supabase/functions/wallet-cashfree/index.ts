@@ -11,186 +11,10 @@ import {
   serviceRest,
   serviceRpc,
 } from "../_shared/cashfree.ts";
+import { sendWalletTopupNotifications } from "../_shared/captureAlerts.ts";
+import { formatInr, getWalletBalancePaise } from "../_shared/echoMailer.ts";
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
-
-function formatInr(paise: number): string {
-  return `₹${(Number(paise || 0) / 100).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
-}
-
-async function sendWalletTopupEmail(params: {
-  toEmail: string;
-  toName: string;
-  addedPaise: number;
-  updatedBalancePaise: number;
-  cfPaymentId: string;
-  cashfreeOrderId: string;
-  methodName: string;
-}) {
-  const apiKey = env("BREVO_API_KEY");
-  if (!apiKey || !params.toEmail) return;
-  const senderEmail = env("BREVO_SENDER_EMAIL") || "no-reply@echoscribe.shop";
-  const senderName = env("BREVO_SENDER_NAME") || "Echo Scribe";
-  const addedLabel = formatInr(params.addedPaise);
-  const balanceLabel = formatInr(params.updatedBalancePaise);
-  const safeName = escapeHtml(params.toName || "Student");
-  const safeMethod = escapeHtml((params.methodName || "Cashfree").toUpperCase());
-  const safeOrderId = escapeHtml(params.cashfreeOrderId);
-  const safePaymentId = escapeHtml(params.cfPaymentId);
-  const istTime = new Date().toLocaleString("en-IN", {
-    timeZone: "Asia/Kolkata",
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-
-  const htmlContent = `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="color-scheme" content="dark only" />
-    <meta name="supported-color-schemes" content="dark only" />
-    <title>ECHO Wallet Receipt</title>
-  </head>
-  <body style="margin:0;padding:18px 12px;background-color:#0A0A0A;color:#F5F5F0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px;margin:0 auto;background-color:#151715;border:1px solid #2D322D;border-radius:20px;overflow:hidden;">
-      <!-- Brand Header -->
-      <tr>
-        <td style="padding:20px 22px;background-color:#101210;border-bottom:1px solid #262A26;">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-            <tr>
-              <td width="48" valign="middle" style="padding-right:12px;">
-                <img src="https://echoscribe.shop/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" width="40" height="40" style="display:block;width:40px;height:40px;border-radius:10px;border:1.5px solid #B6F20D;object-fit:cover;" />
-              </td>
-              <td valign="middle">
-                <div style="font-size:15px;font-weight:800;letter-spacing:0.04em;color:#F5F5F0;line-height:1.15;">ECHO <span style="color:#B6F20D;">SCRIBE</span></div>
-                <div style="font-size:11px;color:#92978F;margin-top:2px;">Student to student · On campus</div>
-              </td>
-              <td align="right" valign="middle">
-                <span style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:#263500;border:1px solid #4C6B00;color:#D7FF81;font-size:10px;font-weight:700;letter-spacing:0.08em;white-space:nowrap;">WALLET</span>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-
-      <!-- Hero Status -->
-      <tr>
-        <td style="padding:24px 22px 8px;">
-          <div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#86EFAC;margin-bottom:6px;">&#10003; PAYMENT VERIFIED</div>
-          <h1 style="margin:0;font-size:26px;font-weight:800;line-height:1.2;color:#F5F5F0;">${addedLabel} Added!</h1>
-          <p style="margin:8px 0 0;font-size:13.5px;line-height:1.55;color:#B8BEB4;">Hi <strong style="color:#F5F5F0;">${safeName}</strong>, your Cashfree top-up is confirmed and credited instantly to your Echo Wallet.</p>
-        </td>
-      </tr>
-
-      <!-- Side-by-side Balance Highlights -->
-      <tr>
-        <td style="padding:14px 22px 6px;">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:separate;border-spacing:0;">
-            <tr>
-              <td width="48%" valign="top" style="background-color:#0D0F0D;border:1px solid #2B302B;border-radius:14px;padding:14px 14px;">
-                <div style="font-size:10.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#92978F;">Amount Added</div>
-                <div style="font-size:22px;font-weight:800;color:#86EFAC;margin-top:5px;line-height:1.1;">+${addedLabel}</div>
-              </td>
-              <td width="4%">&nbsp;</td>
-              <td width="48%" valign="top" style="background-color:#1F2B00;border:1px solid #5D8200;border-radius:14px;padding:14px 14px;">
-                <div style="font-size:10.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#D7FF81;">New Balance</div>
-                <div style="font-size:22px;font-weight:800;color:#B6F20D;margin-top:5px;line-height:1.1;">${balanceLabel}</div>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-
-      <!-- Clean Stacked Metadata (Zero Mobile Wrapping Collisions) -->
-      <tr>
-        <td style="padding:10px 22px 6px;">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#0D0F0D;border:1px solid #2B302B;border-radius:14px;">
-            <tr>
-              <td style="padding:11px 16px;border-bottom:1px solid #222622;">
-                <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:#8A9087;">Date &amp; Time</div>
-                <div style="font-size:13px;font-weight:600;color:#F5F5F0;margin-top:2px;">${istTime} IST</div>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding:11px 16px;border-bottom:1px solid #222622;">
-                <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:#8A9087;">Payment Method</div>
-                <div style="font-size:13px;font-weight:600;color:#F5F5F0;margin-top:2px;">${safeMethod}</div>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding:11px 16px;border-bottom:1px solid #222622;">
-                <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:#8A9087;">Cashfree Payment ID</div>
-                <div style="font-size:13px;font-weight:600;color:#F5F5F0;margin-top:2px;font-family:Menlo,Consolas,monospace;word-break:break-all;">${safePaymentId}</div>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding:11px 16px;">
-                <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:#8A9087;">Order Reference</div>
-                <div style="font-size:12px;font-weight:600;color:#C8CDC4;margin-top:2px;font-family:Menlo,Consolas,monospace;word-break:break-all;">${safeOrderId}</div>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-
-      <!-- Full-Width High-Contrast CTA -->
-      <tr>
-        <td style="padding:16px 22px 10px;">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-            <tr>
-              <td align="center" bgcolor="#B6F20D" style="border-radius:12px;background-color:#B6F20D;">
-                <a href="https://echoscribe.shop/app/wallet" style="display:block;padding:13px 20px;font-size:14px;font-weight:800;color:#0A0A0A !important;text-decoration:none;border-radius:12px;">
-                  <span style="color:#0A0A0A;">Open Echo Wallet &rarr;</span>
-                </a>
-              </td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-
-      <!-- Footer -->
-      <tr>
-        <td style="padding:10px 22px 22px;border-top:1px solid #262A26;margin-top:8px;">
-          <p style="margin:8px 0 6px;font-size:12px;line-height:1.55;color:#92978F;">
-            Spend Echo Credits on <a href="https://echoscribe.shop/library/store" style="color:#B6F20D;text-decoration:none;font-weight:600;">Notes &amp; PYQ Store</a> &middot; <a href="https://echoscribe.shop/app/services" style="color:#B6F20D;text-decoration:none;font-weight:600;">Mini-Services</a> &middot; <a href="https://echoscribe.shop/app/refer" style="color:#B6F20D;text-decoration:none;font-weight:600;">Refer &amp; Earn ₹25</a>
-          </p>
-          <p style="margin:0;font-size:11.5px;color:#72776F;">
-            Questions? Email <a href="mailto:support@echoscribe.shop" style="color:#C8CDC4;text-decoration:underline;">support@echoscribe.shop</a> &middot; &copy; 2026 ECHO SCRIBE
-          </p>
-        </td>
-      </tr>
-    </table>
-  </body>
-</html>`;
-
-  await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "api-key": apiKey,
-    },
-    body: JSON.stringify({
-      sender: { name: senderName, email: senderEmail },
-      to: [{ email: params.toEmail, name: params.toName || "Student" }],
-      subject: `${addedLabel} Added to Your Echo Wallet — Balance ${balanceLabel}`,
-      htmlContent,
-      replyTo: { email: "support@echoscribe.shop", name: senderName },
-    }),
-  }).catch(() => {});
-}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsFor(req) });
@@ -216,7 +40,6 @@ Deno.serve(async (req: Request) => {
       }
       const amountPaise = amountRupees * 100;
 
-      // Create pending wallet transaction via authenticated JWT RPC? Use serviceRest for simplicity scoped to user.id.
       const insertRows = await serviceRest("echo_wallet_transactions", {
         method: "POST",
         headers: { "Content-Type": "application/json", Prefer: "return=representation" },
@@ -350,30 +173,24 @@ Deno.serve(async (req: Request) => {
           p_method: methodName,
         });
 
-        let updatedBalancePaise = expectedPaise;
-        try {
-          const wRows = await serviceRest(
-            `echo_wallets?user_id=eq.${encodeURIComponent(user.id)}&select=balance_paise`,
-          );
-          if (Array.isArray(wRows) && wRows[0]?.balance_paise != null) {
-            updatedBalancePaise = Number(wRows[0].balance_paise);
-          }
-        } catch {
-          // Fallback to credited amount if balance read fails.
-        }
+        const updatedBalancePaise = (await getWalletBalancePaise(user.id)) ?? expectedPaise;
 
-        if (newlyCaptured === true && user.email) {
+        if (newlyCaptured === true) {
           const studentName = String(
-            user?.user_metadata?.full_name || user?.user_metadata?.name || user.email.split("@")[0] || "Student",
+            user?.user_metadata?.full_name || user?.user_metadata?.name || user.email?.split("@")[0] || "Student",
           ).trim();
-          await sendWalletTopupEmail({
-            toEmail: user.email,
+          const studentPhone = String(user?.user_metadata?.phone || user?.phone || "").trim();
+          await sendWalletTopupNotifications({
+            userId: user.id,
+            toEmail: user.email || undefined,
             toName: studentName,
+            toPhone: studentPhone || undefined,
             addedPaise: expectedPaise,
             updatedBalancePaise,
             cfPaymentId: String(successPayment.cf_payment_id),
             cashfreeOrderId,
             methodName,
+            source: "verify",
           }).catch(() => {});
         }
 

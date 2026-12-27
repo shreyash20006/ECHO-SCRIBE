@@ -69,7 +69,12 @@ export function NotesStorePage() {
         setErrMsg(error.message || 'Could not unlock note.');
         return;
       }
-      setMsg(`Unlocked "${res.title}"! Open it anytime below.`);
+      void supabase.functions
+        .invoke('growth-notify', {
+          body: { event: 'note_purchased', resource_id: res.id },
+        })
+        .catch(() => undefined);
+      setMsg(`Unlocked "${res.title}"! Receipt sent to your email.`);
       await loadData();
     } finally {
       setBusyId(null);
@@ -83,24 +88,35 @@ export function NotesStorePage() {
     setMsg('');
     setErrMsg('');
     try {
-      const { error } = await supabase.from('library_contributor_submissions').insert({
-        user_id: user.id,
-        title: title.trim(),
-        stream_slug: streamSlug,
-        course_slug: courseSlug.trim(),
-        semester: Number(semester),
-        subject_name: subjectName.trim(),
-        description: description.trim() || null,
-        file_url: fileUrl.trim(),
-        author_name: profileDisplayName || user.email?.split('@')[0] || 'ECHO Topper',
-        suggested_price_paise: Math.max(0, Math.round(suggestedPrice) * 100),
-        status: 'pending',
-      });
+      const { data: insertedSub, error } = await supabase
+        .from('library_contributor_submissions')
+        .insert({
+          user_id: user.id,
+          title: title.trim(),
+          stream_slug: streamSlug,
+          course_slug: courseSlug.trim(),
+          semester: Number(semester),
+          subject_name: subjectName.trim(),
+          description: description.trim() || null,
+          file_url: fileUrl.trim(),
+          author_name: profileDisplayName || user.email?.split('@')[0] || 'ECHO Topper',
+          suggested_price_paise: Math.max(0, Math.round(suggestedPrice) * 100),
+          status: 'pending',
+        })
+        .select('id')
+        .single();
       if (error) {
         setErrMsg(error.message || 'Could not submit your notes.');
         return;
       }
-      setMsg('Submitted for review! Once approved by Admin, you earn 70% into your Echo Wallet on every sale.');
+      if (insertedSub?.id) {
+        void supabase.functions
+          .invoke('growth-notify', {
+            body: { event: 'note_submitted', submission_id: String(insertedSub.id) },
+          })
+          .catch(() => undefined);
+      }
+      setMsg('Submitted for review! Confirmation sent to your email — once approved, you earn 70% into your Echo Wallet on every sale.');
       setTitle('');
       setSubjectName('');
       setFileUrl('');

@@ -167,7 +167,7 @@ export function MiniServicesPage() {
     setMsg('');
     setErrMsg('');
     try {
-      const { error } = await supabase.rpc('create_mini_service_order', {
+      const { data: orderId, error } = await supabase.rpc('create_mini_service_order', {
         p_service_key: selected.key,
         p_instructions: instructions.trim(),
         p_reference_url: referenceUrl.trim() || null,
@@ -178,7 +178,14 @@ export function MiniServicesPage() {
         setErrMsg(error.message || 'Could not place mini-service request.');
         return;
       }
-      setMsg(payWithWallet ? `${selected.title} booked & paid via Echo Wallet!` : `${selected.title} request submitted! Our team will confirm payment shortly.`);
+      if (typeof orderId === 'string' && orderId) {
+        void supabase.functions
+          .invoke('growth-notify', {
+            body: { event: 'mini_service_booked', order_id: orderId },
+          })
+          .catch(() => undefined);
+      }
+      setMsg(payWithWallet ? `${selected.title} booked & paid via Echo Wallet! Confirmation emailed to you.` : `${selected.title} request submitted! Confirmation emailed to you.`);
       setSelected(null);
       setInstructions('');
       setReferenceUrl('');

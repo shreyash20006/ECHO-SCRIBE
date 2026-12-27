@@ -88,3 +88,15 @@ verify_jwt = false
 
 [functions.order-lifecycle-email]
 verify_jwt = false
+
+[functions.wallet-cashfree]
+verify_jwt = true
+
+[functions.mentorship-cashfree]
+verify_jwt = true
+
+[functions.growth-notify]
+verify_jwt = true
+
+[functions.whatsapp-notify]
+verify_jwt = true
