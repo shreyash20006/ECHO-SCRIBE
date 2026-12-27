@@ -27,6 +27,7 @@ import { BrandedSplashScreen } from '../components/BrandedSplashScreen';
 import { LoginBackdrop3D } from '../components/LoginBackdrop3D';
 import { EchoAuthStagePanel } from '../components/EchoAuthStagePanel';
 import { EchoTwofoldOtp, type EchoOtpVisualState } from '../components/EchoTwofoldOtp';
+import { ECHO_AVATAR_PRESETS, getEchoAvatarDataUrl } from '../lib/echoAvatars';
 import { BUSINESS_CONTACT_EMAIL, BUSINESS_WEBSITE_URL } from '../components/FounderSection';
 import { StudentReferenceUploader, type UploadedReferenceItem } from '../components/StudentReferenceUploader';
 import { formatApkBytes, validateUpdateManifest, type UpdateManifest } from '../lib/appUpdateCore.js';
@@ -1284,6 +1285,32 @@ export function LoginPage() {
                 </button>
               </div>
             )}
+            <div className="grid grid-cols-5 gap-1.5 mb-2" aria-label="Choose a preset avatar">
+              {ECHO_AVATAR_PRESETS.map(av => {
+                const url = getEchoAvatarDataUrl(av.id);
+                const selected = previewAvatarUrl === url;
+                return (
+                  <button
+                    key={av.id}
+                    type="button"
+                    title={av.name}
+                    onClick={() => {
+                      if (previewAvatarUrl.startsWith('blob:')) URL.revokeObjectURL(previewAvatarUrl);
+                      setPreviewAvatarUrl(url);
+                      setPreviewAvatarZoom(1);
+                    }}
+                    className={`p-1 rounded-[11px] border flex flex-col items-center gap-0.5 cursor-pointer transition ${
+                      selected
+                        ? 'bg-[#293219] border-[#B6F20D] text-[#F5F5F0]'
+                        : 'bg-[#121412] border-[#343834] text-[#92978F] hover:border-[#B6F20D]/60'
+                    }`}
+                  >
+                    <img src={url} alt={av.name} className="w-8 h-8 rounded-full block" />
+                    <span className="text-[9px] font-bold leading-none">{av.name}</span>
+                  </button>
+                );
+              })}
+            </div>
             <label htmlFor="login-email">Email address</label>
             <input
               id="login-email"

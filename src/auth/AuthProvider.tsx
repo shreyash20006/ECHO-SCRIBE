@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { getEchoAvatarDataUrl, isEchoAvatarRef } from '../lib/echoAvatars';
 import { ensureUserProfile } from '../lib/profileBootstrap';
 import { clearAllNativeAuthStorage, purgeLegacyWebViewAuthTokens } from '../lib/supabaseStorage';
 
@@ -86,9 +87,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const nextName = String(data?.full_name || metaName).trim();
       setProfileDisplayName(nextName);
       if (data?.avatar_path) {
-        const signed = await supabase.storage.from('profile-photos').createSignedUrl(data.avatar_path, 3600);
-        if (!mountedRef.current) return;
-        setProfileAvatarUrl(signed.data?.signedUrl || metaAvatar);
+        if (isEchoAvatarRef(data.avatar_path)) {
+          setProfileAvatarUrl(getEchoAvatarDataUrl(data.avatar_path));
+        } else {
+          const signed = await supabase.storage.from('profile-photos').createSignedUrl(data.avatar_path, 3600);
+          if (!mountedRef.current) return;
+          setProfileAvatarUrl(signed.data?.signedUrl || metaAvatar);
+        }
       } else {
         setProfileAvatarUrl(metaAvatar);
       }

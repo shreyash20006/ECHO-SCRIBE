@@ -4,6 +4,12 @@ import { AlertTriangle, ArrowUpRight, Bell, BookOpen, Camera, Check, Clock3, Dow
 import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
+import {
+  ECHO_AVATAR_PRESETS,
+  getEchoAvatarDataUrl,
+  isEchoAvatarRef,
+  makeEchoAvatarRef,
+} from '../lib/echoAvatars';
 import { startCoalescedWorkspaceSync } from '../lib/workspaceSync';
 import '../workflows.css';
 import '../admin-console.css';
@@ -3517,8 +3523,12 @@ export function ProfileWorkspace() {
       setWriterApplication(w.data);
       setRunnerApplication(pickPreferredRunnerApplication(r.data));
       if (p.data?.avatar_path) {
-        const { data } = await supabase.storage.from('profile-photos').createSignedUrl(p.data.avatar_path, 3600);
-        if (active) setPhotoUrl(data?.signedUrl || '');
+        if (isEchoAvatarRef(p.data.avatar_path)) {
+          if (active) setPhotoUrl(getEchoAvatarDataUrl(p.data.avatar_path));
+        } else {
+          const { data } = await supabase.storage.from('profile-photos').createSignedUrl(p.data.avatar_path, 3600);
+          if (active) setPhotoUrl(data?.signedUrl || '');
+        }
       }
       setLoading(false);
     })();
@@ -3596,14 +3606,18 @@ export function ProfileWorkspace() {
         setMessage(`Could not save profile: ${savedProfile.error?.message || savedDetails.error?.message}`);
         return;
       }
-      if (profile.avatar_path && avatarPath !== profile.avatar_path) {
+      if (profile.avatar_path && avatarPath !== profile.avatar_path && !isEchoAvatarRef(profile.avatar_path)) {
         await supabase.storage.from('profile-photos').remove([profile.avatar_path]);
       }
       setProfile((p: any) => ({ ...p, avatar_path: avatarPath }));
       setPhotoFile(null);
       if (avatarPath) {
-        const { data } = await supabase.storage.from('profile-photos').createSignedUrl(avatarPath, 3600);
-        setPhotoUrl(data?.signedUrl || '');
+        if (isEchoAvatarRef(avatarPath)) {
+          setPhotoUrl(getEchoAvatarDataUrl(avatarPath));
+        } else {
+          const { data } = await supabase.storage.from('profile-photos').createSignedUrl(avatarPath, 3600);
+          setPhotoUrl(data?.signedUrl || '');
+        }
       } else {
         setPhotoUrl('');
       }
@@ -3680,6 +3694,45 @@ export function ProfileWorkspace() {
               <StatusBadge label={roleName.toUpperCase()} variant="info" />
             </div>
           </div>
+
+          {/* 10 Illustrated ECHO SCRIBE Avatars Studio */}
+          <section className="profile-section p-4 rounded-[14px]">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <span className="eyebrow">CHOOSE AN AVATAR</span>
+              <span className="text-[10.5px] font-bold px-2.5 py-1 rounded-full border border-[#B6F20D]/40 text-[#B6F20D]">10 OPTIONS</span>
+            </div>
+            <div className="grid grid-cols-5 gap-2" aria-label="Choose an illustrated avatar">
+              {ECHO_AVATAR_PRESETS.map(av => {
+                const refKey = makeEchoAvatarRef(av.id);
+                const avUrl = getEchoAvatarDataUrl(av.id);
+                const selected = profile.avatar_path === refKey && !photoFile;
+                return (
+                  <button
+                    key={av.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setPhotoFile(null);
+                      setProfile((p: any) => ({ ...p, avatar_path: refKey }));
+                      setPhotoUrl(avUrl);
+                      setMessage(`${av.name} avatar selected — click Save profile to apply everywhere!`);
+                    }}
+                    className={`p-2 rounded-[14px] border flex flex-col items-center gap-1.5 cursor-pointer transition ${
+                      selected
+                        ? 'bg-[#293219] border-[#B6F20D] text-[#F5F5F0] shadow-[0_0_0_3px_rgba(182,242,13,0.14)]'
+                        : 'bg-[#20231d] border-[#343834] text-[#92978F] hover:border-[#B6F20D]/60 hover:-translate-y-0.5'
+                    }`}
+                  >
+                    <img src={avUrl} alt={`${av.name} avatar`} className="w-11 h-11 sm:w-12 sm:h-12 rounded-full block" />
+                    <span className="text-[10px] font-bold leading-none">{av.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[11.5px] text-[#92978F] m-0 mt-2.5">
+              Tap any avatar to preview instantly — or click &ldquo;Add photo&rdquo; above to upload your own picture.
+            </p>
+          </section>
 
           {/* Group 1: Personal Identity */}
           <section className="profile-section p-4 rounded-[14px]">

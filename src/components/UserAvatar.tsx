@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { resolveAvatarSrc } from '../lib/echoAvatars';
 
 export type UserAvatarSize = 'sm' | 'md' | 'lg' | 'xl';
 
@@ -42,7 +43,7 @@ export function UserAvatar({
   className = '',
 }: UserAvatarProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const cleanSrc = String(src || '').trim();
+  const cleanSrc = resolveAvatarSrc(src);
   const showImage = Boolean(cleanSrc) && failedSrc !== cleanSrc;
   const initial = getFirstNameInitial(name, email);
   const resolvedAlt = alt ?? `${String(name || email || 'User').trim()} profile photo`;
