@@ -25,6 +25,7 @@ import {
 import { signOut } from '../components/SiteLayout';
 import { BrandedSplashScreen } from '../components/BrandedSplashScreen';
 import { LoginBackdrop3D } from '../components/LoginBackdrop3D';
+import { EchoAuthStagePanel } from '../components/EchoAuthStagePanel';
 import { EchoTwofoldOtp, type EchoOtpVisualState } from '../components/EchoTwofoldOtp';
 import { BUSINESS_CONTACT_EMAIL, BUSINESS_WEBSITE_URL } from '../components/FounderSection';
 import { StudentReferenceUploader, type UploadedReferenceItem } from '../components/StudentReferenceUploader';
@@ -323,6 +324,9 @@ export function LoginPage() {
   const [otp, setOtp] = useState('');
   const [otpVisualState, setOtpVisualState] = useState<EchoOtpVisualState>('idle');
   const [otpRejectedCode, setOtpRejectedCode] = useState('');
+  const [previewAvatarUrl, setPreviewAvatarUrl] = useState('');
+  const [previewAvatarZoom, setPreviewAvatarZoom] = useState(1);
+  const avatarFileInputRef = useRef<HTMLInputElement | null>(null);
   const [stage, setStage] = useState<'start' | 'otp' | 'forgot' | 'forgot_reset' | 'forgot_done'>(
     initialMode === 'reset' ? 'forgot_reset' : 'start',
   );
@@ -980,26 +984,25 @@ export function LoginPage() {
     }
   };
 
+  const splitAuthMode: 'login' | 'signup' | 'done' =
+    otpVisualState === 'verified'
+      ? 'done'
+      : signupMode || stage === 'otp'
+        ? 'signup'
+        : 'login';
+
   return (
     <div className="echo-auth-stage">
       <LoginBackdrop3D />
-      <div className="auth-layout section-wrap echo-auth-screen">
-      <div className="auth-story">
-        <div className="inline-flex items-center gap-2.5 mb-4">
-          <img
-            src="/brand/echo-scribe-logo.jpeg"
-            alt="ECHO SCRIBE"
-            className="w-10 h-10 rounded-[10px] border border-[#343834] object-cover"
-          />
-          <span className="font-display text-[17px] font-bold text-[#F5F5F0]">
-            ECHO <span className="text-[#B6F20D]">SCRIBE</span>
-          </span>
-        </div>
-        <div className="eyebrow"><span className="pulse" /> STUDENT TO STUDENT. ON CAMPUS.</div>
-        <h1>Get back<br />to <span>your thing.</span></h1>
-        <p>Sign in to create manual requests, track 7-stage handovers, or pick up verified campus writing &amp; runner tasks.</p>
-        <div className="auth-quote">“A little more breathing room changes the whole week.”<span>— THE ECHO IDEA</span></div>
-      </div>
+      <div className="section-wrap echo-auth-screen echo-split-auth" data-mode={splitAuthMode}>
+      <EchoAuthStagePanel
+        mode={splitAuthMode}
+        name={fullName}
+        email={sentEmail || email}
+        avatarUrl={previewAvatarUrl}
+        avatarZoom={previewAvatarZoom}
+        verified={otpVisualState === 'verified'}
+      />
       <div className="auth-card">
         {/* Stitch Auth Flow Tabs */}
         <div className="grid grid-cols-3 gap-1 p-1 rounded-[12px] bg-[#0A0A0A] border border-[#343834] mb-4" role="tablist" aria-label="Authentication flow">
@@ -1224,6 +1227,63 @@ export function LoginPage() {
               value={fullName}
               onChange={e => { setFullName(e.target.value); if (message) { setMessage(''); setMessageKind('info'); } }}
             />
+            <div
+              className="echo-avatar-picker"
+              role="button"
+              tabIndex={0}
+              onClick={() => avatarFileInputRef.current?.click()}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); avatarFileInputRef.current?.click(); } }}
+            >
+              <input
+                ref={avatarFileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                style={{ display: 'none' }}
+                onChange={e => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024) return;
+                  if (previewAvatarUrl.startsWith('blob:')) URL.revokeObjectURL(previewAvatarUrl);
+                  setPreviewAvatarUrl(URL.createObjectURL(file));
+                  setPreviewAvatarZoom(1);
+                }}
+              />
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="echo-avatar-picker-thumb">
+                  {previewAvatarUrl ? <img src={previewAvatarUrl} alt="Avatar preview" style={{ transform: `scale(${previewAvatarZoom})` }} /> : 'ES'}
+                </span>
+                <div className="min-w-0">
+                  <b className="text-[12.5px] text-[#F5F5F0] block leading-tight">Profile photo (optional)</b>
+                  <small className="text-[11px] text-[#92978F] block">Shows live on your member pass · JPG/PNG/WEBP</small>
+                </div>
+              </div>
+              <span className="text-[11px] font-bold text-[#B6F20D] whitespace-nowrap">{previewAvatarUrl ? 'Change' : 'Upload'}</span>
+            </div>
+            {previewAvatarUrl && (
+              <div className="flex items-center gap-2.5 mb-2 text-[11px] text-[#92978F]">
+                <span>Zoom</span>
+                <input
+                  type="range"
+                  min={1}
+                  max={2.4}
+                  step={0.05}
+                  value={previewAvatarZoom}
+                  onChange={e => setPreviewAvatarZoom(Number(e.target.value))}
+                  className="flex-1 accent-[#B6F20D]"
+                />
+                <button
+                  type="button"
+                  className="text-[#FCA5A5] font-semibold bg-transparent border-0 cursor-pointer"
+                  onClick={() => {
+                    if (previewAvatarUrl.startsWith('blob:')) URL.revokeObjectURL(previewAvatarUrl);
+                    setPreviewAvatarUrl('');
+                    setPreviewAvatarZoom(1);
+                  }}
+                >
+                  Remove
+                </button>
+              </div>
+            )}
             <label htmlFor="login-email">Email address</label>
             <input
               id="login-email"
