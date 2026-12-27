@@ -40,6 +40,7 @@ import {
 import { formatMentorshipPrice } from '../lib/mentorshipCore';
 import { formatMoneyInr } from '../lib/workflowState';
 import { NotificationCentre } from './NotificationCentre';
+import { AdminAiCopilot } from './AdminAiCopilot';
 import { UserAvatar } from './UserAvatar';
 import { useAuth } from '../auth/AuthProvider';
 
@@ -381,6 +382,7 @@ export function AdminConsoleShell({
               <RefreshCw size={17} className={loading ? 'animate-spin text-[#B6F20D]' : ''} />
             </button>
 
+            <AdminAiCopilot />
             <NotificationCentre />
           </div>
         </header>

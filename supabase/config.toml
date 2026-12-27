@@ -103,3 +103,6 @@ verify_jwt = true
 
 [functions.admin-refund]
 verify_jwt = true
+
+[functions.admin-ai-assistant]
+verify_jwt = true
