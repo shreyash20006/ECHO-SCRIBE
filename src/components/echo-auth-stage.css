@@ -42,144 +42,81 @@
 /* Main Stage Panel Surface */
 .echo-stage-panel {
   position: relative;
-  min-height: 540px;
+  min-height: 440px;
   border-radius: 26px;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 20px 10px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  transition: background 0.35s ease, border-color 0.35s ease, padding 0.35s ease;
+}
+
+.echo-stage-panel[data-mode='signup'],
+.echo-stage-panel[data-mode='done'] {
+  align-items: center;
+  padding: 32px;
   border: 1px solid rgba(182, 242, 13, 0.24);
   background:
-    radial-gradient(500px 340px at 50% 24%, rgba(182, 242, 13, 0.16), transparent 72%),
-    linear-gradient(180deg, rgba(16, 18, 16, 0.82), rgba(10, 12, 10, 0.88));
+    radial-gradient(500px 340px at 50% 24%, rgba(182, 242, 13, 0.14), transparent 72%),
+    linear-gradient(180deg, rgba(16, 18, 16, 0.8), rgba(10, 12, 10, 0.86));
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   box-shadow:
-    0 28px 70px rgba(0, 0, 0, 0.58),
+    0 28px 70px rgba(0, 0, 0, 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 30px;
 }
 
-/* Fanning Campus Collage Tiles */
-.echo-collage-tile {
-  position: absolute;
-  width: 162px;
-  height: 178px;
-  border-radius: 18px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: #171A17;
-  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65);
-  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
-  pointer-events: none;
-  z-index: 1;
+/* Original Clean Auth Story (Sign In Mode) */
+.echo-stage-story {
+  max-width: 560px;
+  text-align: left;
+  transition: opacity 0.28s ease;
 }
 
-.echo-collage-tile img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  opacity: 0.9;
+.echo-stage-panel[data-mode='signup'] .echo-stage-story,
+.echo-stage-panel[data-mode='done'] .echo-stage-story {
+  display: none;
 }
 
-.echo-collage-tile span {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #F5F5F0;
-  padding: 3px 8px;
-  border-radius: 8px;
-  background: rgba(10, 10, 10, 0.72);
-  backdrop-filter: blur(6px);
-}
-
-/* Login mode collage stack */
-.echo-split-auth[data-mode='login'] .ec-t1 { transform: translate(-112px, -98px) rotate(-8deg) scale(0.92); opacity: 1; }
-.echo-split-auth[data-mode='login'] .ec-t2 { transform: translate(116px, -112px) rotate(7deg) scale(0.9); opacity: 1; }
-.echo-split-auth[data-mode='login'] .ec-t3 { transform: translate(0px, -48px) rotate(-1.5deg) scale(1); opacity: 1; z-index: 2; }
-.echo-split-auth[data-mode='login'] .ec-t4 { transform: translate(160px, 6px) rotate(10deg) scale(0.74); opacity: 0.88; }
-
-/* Signup mode collage pushed to corners around live pass */
-.echo-split-auth[data-mode='signup'] .ec-t1 { transform: translate(-188px, -172px) rotate(-11deg) scale(0.62); opacity: 0.82; }
-.echo-split-auth[data-mode='signup'] .ec-t2 { transform: translate(190px, -176px) rotate(10deg) scale(0.6); opacity: 0.82; }
-.echo-split-auth[data-mode='signup'] .ec-t3 { transform: translate(-188px, 174px) rotate(8deg) scale(0.6); opacity: 0.78; }
-.echo-split-auth[data-mode='signup'] .ec-t4 { transform: translate(192px, 176px) rotate(-9deg) scale(0.6); opacity: 0.78; }
-
-/* Verified celebratory wide fan */
-.echo-split-auth[data-mode='done'] .ec-t1 { transform: translate(-220px, -155px) rotate(-13deg) scale(0.74); opacity: 0.94; }
-.echo-split-auth[data-mode='done'] .ec-t2 { transform: translate(220px, -162px) rotate(12deg) scale(0.74); opacity: 0.94; }
-.echo-split-auth[data-mode='done'] .ec-t3 { transform: translate(-215px, 160px) rotate(9deg) scale(0.72); opacity: 0.9; }
-.echo-split-auth[data-mode='done'] .ec-t4 { transform: translate(218px, 162px) rotate(-10deg) scale(0.72); opacity: 0.9; }
-
-/* Login Copy Block */
-.echo-stage-login-copy {
-  position: absolute;
-  left: 30px;
-  right: 30px;
-  bottom: 28px;
-  z-index: 3;
-  text-align: center;
-  transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.echo-split-auth[data-mode='signup'] .echo-stage-login-copy,
-.echo-split-auth[data-mode='done'] .echo-stage-login-copy {
-  opacity: 0;
-  transform: translateY(18px);
-  pointer-events: none;
-}
-
-.echo-stage-login-copy h1 {
-  margin: 8px 0 6px;
+.echo-stage-story h1 {
+  margin: 10px 0 14px;
   font-family: 'Outfit', 'Inter', sans-serif;
-  font-size: clamp(28px, 3vw, 38px);
+  font-size: clamp(38px, 5vw, 64px);
   font-weight: 800;
-  line-height: 1.06;
+  line-height: 1.02;
   letter-spacing: -0.025em;
   color: #F5F5F0;
+  text-shadow: 0 8px 34px rgba(0, 0, 0, 0.65);
 }
 
-.echo-stage-login-copy h1 span {
+.echo-stage-story h1 span {
   color: #B6F20D;
 }
 
-.echo-stage-login-copy p {
-  margin: 0 auto 14px;
-  max-width: 420px;
-  font-size: 13px;
-  color: #C8CDC4;
-  line-height: 1.5;
+.echo-stage-story > p {
+  margin: 0 0 22px;
+  max-width: 490px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: #D5D8CE;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.68);
 }
 
-.echo-stage-stats {
-  display: flex;
-  justify-content: center;
-  gap: 24px;
+.echo-stage-story .auth-quote {
+  background: rgba(20, 22, 20, 0.62) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-left: 3px solid #B6F20D !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  padding: 16px 18px;
+  border-radius: 14px;
 }
 
-.echo-stage-stats b {
-  display: block;
-  font-family: 'Outfit', 'Inter', sans-serif;
-  font-size: 20px;
-  font-weight: 800;
-  color: #B6F20D;
-  line-height: 1.1;
-}
-
-.echo-stage-stats small {
-  font-size: 10px;
-  color: #92978F;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-/* Live ECHO Member Pass (appears on Sign Up, OTP, & Verified) */
+/* Live ECHO Member Pass (only visible on Sign Up, OTP, & Verified) */
 .echo-live-pass {
   position: relative;
   z-index: 4;
@@ -196,9 +133,7 @@
 }
 
 .echo-split-auth[data-mode='login'] .echo-live-pass {
-  opacity: 0;
-  transform: scale(0.84) translateY(24px);
-  pointer-events: none;
+  display: none;
 }
 
 .echo-split-auth[data-mode='signup'] .echo-live-pass {
@@ -392,41 +327,22 @@
   .echo-split-auth .echo-stage-panel,
   .echo-split-auth[data-mode='signup'] .echo-stage-panel {
     order: 1;
-    min-height: 270px;
+    min-height: auto;
+    padding: 8px 4px;
+  }
+  .echo-stage-panel[data-mode='signup'],
+  .echo-stage-panel[data-mode='done'] {
     padding: 20px;
   }
   .echo-split-auth .auth-card,
   .echo-split-auth[data-mode='signup'] .auth-card {
     order: 2;
   }
-  .echo-collage-tile {
-    width: 104px;
-    height: 114px;
-  }
-  .echo-split-auth[data-mode='login'] .ec-t1 { transform: translate(-84px, -58px) rotate(-8deg) scale(0.84); }
-  .echo-split-auth[data-mode='login'] .ec-t2 { transform: translate(84px, -62px) rotate(7deg) scale(0.82); }
-  .echo-split-auth[data-mode='login'] .ec-t3 { transform: translate(0px, -42px) rotate(-1deg) scale(0.88); }
-  .echo-split-auth[data-mode='login'] .ec-t4 { opacity: 0; }
-  .echo-stage-login-copy {
-    left: 16px;
-    right: 16px;
-    bottom: 16px;
-  }
-  .echo-stage-login-copy p {
-    display: none;
-  }
-  .echo-split-auth[data-mode='signup'] .ec-t1,
-  .echo-split-auth[data-mode='signup'] .ec-t2,
-  .echo-split-auth[data-mode='signup'] .ec-t3,
-  .echo-split-auth[data-mode='signup'] .ec-t4 {
-    opacity: 0.35;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .echo-split-auth,
   .echo-stage-panel,
-  .echo-collage-tile,
   .echo-live-pass,
   .echo-pass-spark {
     transition: none !important;

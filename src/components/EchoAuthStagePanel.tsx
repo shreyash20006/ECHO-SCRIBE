@@ -47,54 +47,32 @@ export function EchoAuthStagePanel({
   );
 
   return (
-    <aside className="echo-stage-panel" aria-hidden={mode === 'login' ? undefined : false}>
-      <div className="echo-collage-tile ec-t1">
-        <img src="/library/pharmacy-card.jpg" alt="" />
-        <span>B.Pharm</span>
-      </div>
-      <div className="echo-collage-tile ec-t2">
-        <img src="/library/engineering-card.jpg" alt="" />
-        <span>B.Tech</span>
-      </div>
-      <div className="echo-collage-tile ec-t3">
-        <img src="/brand/hero-lab-bg.jpg" alt="" />
-        <span>Lab Manuals</span>
-      </div>
-      <div className="echo-collage-tile ec-t4">
-        <img src="/library/medical-card.jpg" alt="" />
-        <span>Medical</span>
-      </div>
-
-      {/* Sign In Mode Copy */}
-      <div className="echo-stage-login-copy">
-        <div className="inline-flex items-center gap-2 mb-1">
+    <aside className="echo-stage-panel" data-mode={mode}>
+      {/* Clean Original ECHO SCRIBE Story (Sign In Mode — Zero Overlapping Cards) */}
+      <div className="echo-stage-story">
+        <div className="inline-flex items-center gap-2.5 mb-5">
           <img
             src="/brand/echo-scribe-logo.jpeg"
             alt="ECHO SCRIBE"
-            className="w-8 h-8 rounded-[9px] border border-[#B6F20D]/60 object-cover"
+            className="w-10 h-10 rounded-[10px] border border-[#343834] object-cover"
           />
-          <span className="font-display text-[15px] font-bold text-[#F5F5F0]">
+          <span className="font-display text-[17px] font-bold text-[#F5F5F0]">
             ECHO <span className="text-[#B6F20D]">SCRIBE</span>
           </span>
         </div>
+        <div className="eyebrow">
+          <span className="pulse" /> STUDENT TO STUDENT. ON CAMPUS.
+        </div>
         <h1>
-          Student to student.<br />
-          <span>On campus.</span>
+          Get back<br />
+          to <span>your thing.</span>
         </h1>
-        <p>Handwritten manuals, Echo Wallet, verified notes &amp; 7-stage QR tracking.</p>
-        <div className="echo-stage-stats">
-          <div>
-            <b>₹10+</b>
-            <small>Wallet Top-Up</small>
-          </div>
-          <div>
-            <b>70%</b>
-            <small>Creator Share</small>
-          </div>
-          <div>
-            <b>₹25</b>
-            <small>Referral Bonus</small>
-          </div>
+        <p>
+          Sign in to create manual requests, track 7-stage handovers, or pick up verified campus writing &amp; runner tasks.
+        </p>
+        <div className="auth-quote">
+          &ldquo;A little more breathing room changes the whole week.&rdquo;
+          <span>— THE ECHO IDEA</span>
         </div>
       </div>
 
