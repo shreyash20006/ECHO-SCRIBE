@@ -10,6 +10,7 @@ import {
   Lock,
   Plus,
   RefreshCw,
+  RotateCcw,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -21,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { AdminRefundModal, type RefundModalTarget } from './AdminRefundModal';
 import {
   exportMentorshipParticipantsCsv,
   formatMentorshipPrice,
@@ -42,6 +44,7 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
   const [selectedSessionId, setSelectedSessionId] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [refundTarget, setRefundTarget] = useState<RefundModalTarget | null>(null);
   const [speakerFormError, setSpeakerFormError] = useState('');
   const [sessionFormError, setSessionFormError] = useState('');
   const [uploadingCover, setUploadingCover] = useState(false);
@@ -845,6 +848,23 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
                   <button type="button" className="subtle-button" onClick={() => void handleToggleAttendance(b)}>
                     {b.attended ? 'Mark Unattended' : 'Mark Attended'}
                   </button>
+                  {b.payment_status === 'success' && Number(b.amount_paise || 0) > 0 && (
+                    <button
+                      type="button"
+                      className="subtle-button text-[#FCA5A5]"
+                      onClick={() =>
+                        setRefundTarget({
+                          targetType: 'mentorship_booking',
+                          targetId: b.id,
+                          label: `Mentorship · ${b.student_name}`,
+                          maxRefundPaise: Number(b.amount_paise || 0),
+                          hasCashfreeOrderId: Boolean((b as any).cashfree_order_id),
+                        })
+                      }
+                    >
+                      <RotateCcw size={13} /> Refund
+                    </button>
+                  )}
                 </div>
               </article>
             ))}
@@ -1395,6 +1415,17 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
             </form>
           </div>
         </div>
+      )}
+
+      {refundTarget && (
+        <AdminRefundModal
+          target={refundTarget}
+          onClose={() => setRefundTarget(null)}
+          onSuccess={msg => {
+            onMessage(msg);
+            void loadAllData();
+          }}
+        />
       )}
     </div>
   );

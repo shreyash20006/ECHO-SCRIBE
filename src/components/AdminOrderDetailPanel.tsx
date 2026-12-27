@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Clock3, IndianRupee, Package, ShieldAlert, Truck, UserRound, X } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock3, IndianRupee, Package, RotateCcw, ShieldAlert, Truck, UserRound, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { AdminCodControls } from './AdminCodControls';
+import { AdminRefundModal, type RefundModalTarget } from './AdminRefundModal';
 import { OrderReferenceFilesList } from './StudentReferenceUploader';
 import { formatMoneyInr } from '../lib/workflowState';
 
@@ -72,25 +73,50 @@ export function AdminOrderDetailPanel({
 }: AdminOrderDetailPanelProps) {
   const [orderFiles, setOrderFiles] = useState<Array<{ id: string; object_path: string; original_name: string; mime_type: string; byte_size: number }>>([]);
   const [filesLoading, setFilesLoading] = useState(false);
+  const [orderPayments, setOrderPayments] = useState<Array<{ id: string; amount_paise: number; status: string; cashfree_order_id: string | null; cf_payment_id: string | null; refunded_paise: number }>>([]);
+  const [refundTarget, setRefundTarget] = useState<RefundModalTarget | null>(null);
 
   useEffect(() => {
     if (!supabase || !order?.id) {
       setOrderFiles([]);
+      setOrderPayments([]);
       return;
     }
     let active = true;
     setFilesLoading(true);
-    void supabase
-      .from('order_files')
-      .select('id,object_path,original_name,mime_type,byte_size')
-      .eq('order_id', order.id)
-      .then(({ data }) => {
-        if (!active) return;
-        setOrderFiles(data ?? []);
-        setFilesLoading(false);
-      });
+    void Promise.all([
+      supabase
+        .from('order_files')
+        .select('id,object_path,original_name,mime_type,byte_size')
+        .eq('order_id', order.id),
+      supabase
+        .from('payments')
+        .select('id,amount_paise,status,cashfree_order_id,cf_payment_id')
+        .eq('order_id', order.id)
+        .in('status', ['captured', 'partially_refunded', 'refunded'])
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('refunds')
+        .select('payment_id,amount_paise,status')
+        .eq('order_id', order.id),
+    ]).then(([fRes, pRes, rRes]) => {
+      if (!active) return;
+      setOrderFiles(fRes.data ?? []);
+      const refundedByPayment = new Map<string, number>();
+      for (const r of (rRes.data ?? []) as Array<{ payment_id: string; amount_paise: number; status: string }>) {
+        if (['failed', 'rejected'].includes(String(r.status))) continue;
+        refundedByPayment.set(r.payment_id, (refundedByPayment.get(r.payment_id) ?? 0) + Number(r.amount_paise || 0));
+      }
+      setOrderPayments(
+        ((pRes.data ?? []) as Array<{ id: string; amount_paise: number; status: string; cashfree_order_id: string | null; cf_payment_id: string | null }>).map(p => ({
+          ...p,
+          refunded_paise: refundedByPayment.get(p.id) ?? 0,
+        })),
+      );
+      setFilesLoading(false);
+    });
     return () => { active = false; };
-  }, [order?.id]);
+  }, [order?.id, paidPaise]);
 
   const orderTasks = runnerTasks.filter(t => t.order_id === order.id);
   const orderHandovers = handovers.filter(h => h.order_id === order.id);
@@ -245,6 +271,46 @@ export function AdminOrderDetailPanel({
           )}
 
           <AdminCodControls order={order} onMessage={onMessage} onUpdate={onReload} />
+
+          {orderPayments.length > 0 && (
+            <div className="flex flex-col gap-2 pt-2 border-t border-[#292D28]">
+              <span className="text-[11px] text-[#92978F] uppercase font-semibold">Captured Payments &amp; Refunds</span>
+              {orderPayments.map(p => {
+                const remaining = Math.max(Number(p.amount_paise) - p.refunded_paise, 0);
+                const canRefund = remaining >= 100 && ['captured', 'partially_refunded'].includes(p.status);
+                return (
+                  <div key={p.id} className="p-2.5 rounded-[10px] bg-[#171817] border border-[#292D28] flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                    <div>
+                      <b className="text-[#F5F5F0] font-mono-code">
+                        {formatMoneyInr(Number(p.amount_paise))} · {p.status.replaceAll('_', ' ').toUpperCase()}
+                      </b>
+                      <small className="block text-[#92978F] font-mono-code">
+                        {p.cf_payment_id || p.cashfree_order_id || p.id.slice(0, 8)}
+                        {p.refunded_paise > 0 ? ` · refunded ${formatMoneyInr(p.refunded_paise)}` : ''}
+                      </small>
+                    </div>
+                    {canRefund && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRefundTarget({
+                            targetType: 'order_payment',
+                            targetId: p.id,
+                            label: `Order #${String(order.id).slice(0, 8).toUpperCase()}`,
+                            maxRefundPaise: remaining,
+                            hasCashfreeOrderId: Boolean(p.cashfree_order_id),
+                          })
+                        }
+                        className="subtle-button text-[#FCA5A5]"
+                      >
+                        <RotateCcw size={13} /> Refund
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Panel 3: Writer & Runner Assignment */}
@@ -383,6 +449,17 @@ export function AdminOrderDetailPanel({
           </div>
         </div>
       </div>
+
+      {refundTarget && (
+        <AdminRefundModal
+          target={refundTarget}
+          onClose={() => setRefundTarget(null)}
+          onSuccess={msg => {
+            onMessage(msg);
+            onReload();
+          }}
+        />
+      )}
     </section>
   );
 }

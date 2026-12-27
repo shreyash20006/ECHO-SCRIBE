@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, RotateCcw } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { AdminRefundModal, type RefundModalTarget } from './AdminRefundModal';
 
 type FinanceTab = 'summary' | 'payments' | 'captures' | 'webhooks' | 'commission' | 'writer' | 'runner' | 'payouts' | 'cod' | 'refunds' | 'reconciliation' | 'audit';
 const tabs: { id: FinanceTab; label: string }[] = [
@@ -68,6 +69,8 @@ export function AdminFinanceControlRoom() {
   const [data, setData] = useState<Record<string, any[]>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [refundTarget, setRefundTarget] = useState<RefundModalTarget | null>(null);
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -145,6 +148,11 @@ export function AdminFinanceControlRoom() {
           {error} <button className="subtle-button" type="button" onClick={() => void load()}>Retry</button>
         </div>
       )}
+      {notice && (
+        <div className="p-3 rounded-[12px] bg-[#143520] border border-[#22C55E]/40 text-[#86EFAC] text-[13px]" role="status">
+          {notice}
+        </div>
+      )}
       {tab === 'summary' && (
         <>
           <div className="finance-metrics">
@@ -165,12 +173,70 @@ export function AdminFinanceControlRoom() {
       )}
       {tab === 'payments' && (
         <Rows rows={payments} page={page} onPage={setPage} empty="No payment attempts recorded.">
-          {p => <><b>Order {String(p.order_id).slice(0, 8)} · {money(p.amount_paise)} · {p.status}</b><small>{p.payment_gateway === 'razorpay' || p.razorpay_order_id ? 'Legacy Razorpay' : 'Cashfree'} · {p.payment_type.replaceAll('_', ' ')} · {p.payment_method || 'method pending'} · {p.cf_payment_id || p.cashfree_order_id || p.razorpay_payment_id || p.razorpay_order_id || 'No provider reference'} · {when(p.captured_at || p.created_at)}</small>{p.failure_code && <small>Failure: {p.failure_code} · {p.failure_description}</small>}</>}
+          {p => {
+            const refundedSum = refunds
+              .filter(r => r.payment_id === p.id && !['failed', 'rejected'].includes(String(r.status)))
+              .reduce((sum, r) => sum + Number(r.amount_paise || 0), 0);
+            const remaining = Math.max(Number(p.amount_paise || 0) - refundedSum, 0);
+            const canRefund = remaining >= 100 && ['captured', 'partially_refunded'].includes(String(p.status));
+            return (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', width: '100%' }}>
+                <div>
+                  <b>Order {String(p.order_id).slice(0, 8)} · {money(p.amount_paise)} · {p.status}</b>
+                  <small>{p.payment_gateway === 'razorpay' || p.razorpay_order_id ? 'Legacy Razorpay' : 'Cashfree'} · {p.payment_type.replaceAll('_', ' ')} · {p.payment_method || 'method pending'} · {p.cf_payment_id || p.cashfree_order_id || p.razorpay_payment_id || p.razorpay_order_id || 'No provider reference'} · {when(p.captured_at || p.created_at)}</small>
+                  {p.failure_code && <small>Failure: {p.failure_code} · {p.failure_description}</small>}
+                </div>
+                {canRefund && (
+                  <button
+                    type="button"
+                    className="subtle-button text-[#FCA5A5]"
+                    onClick={() => setRefundTarget({
+                      targetType: 'order_payment',
+                      targetId: p.id,
+                      label: `Order #${String(p.order_id).slice(0, 8).toUpperCase()}`,
+                      maxRefundPaise: remaining,
+                      hasCashfreeOrderId: Boolean(p.cashfree_order_id),
+                    })}
+                  >
+                    <RotateCcw size={13} /> Refund
+                  </button>
+                )}
+              </div>
+            );
+          }}
         </Rows>
       )}
       {tab === 'captures' && (
         <Rows rows={captures} page={page} onPage={setPage} empty="No captured payments recorded yet.">
-          {p => <><b>Captured {money(p.amount_paise)} · Order {String(p.order_id).slice(0, 8)}</b><small>{p.payment_type.replaceAll('_', ' ')} · {p.payment_method || (p.cf_payment_id ? 'Cashfree' : 'Gateway')} · Payment {p.cf_payment_id || p.razorpay_payment_id} · {when(p.captured_at)}</small></>}
+          {p => {
+            const refundedSum = refunds
+              .filter(r => r.payment_id === p.id && !['failed', 'rejected'].includes(String(r.status)))
+              .reduce((sum, r) => sum + Number(r.amount_paise || 0), 0);
+            const remaining = Math.max(Number(p.amount_paise || 0) - refundedSum, 0);
+            return (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', width: '100%' }}>
+                <div>
+                  <b>Captured {money(p.amount_paise)} · Order {String(p.order_id).slice(0, 8)}</b>
+                  <small>{p.payment_type.replaceAll('_', ' ')} · {p.payment_method || (p.cf_payment_id ? 'Cashfree' : 'Gateway')} · Payment {p.cf_payment_id || p.razorpay_payment_id} · {when(p.captured_at)}</small>
+                </div>
+                {remaining >= 100 && (
+                  <button
+                    type="button"
+                    className="subtle-button text-[#FCA5A5]"
+                    onClick={() => setRefundTarget({
+                      targetType: 'order_payment',
+                      targetId: p.id,
+                      label: `Order #${String(p.order_id).slice(0, 8).toUpperCase()}`,
+                      maxRefundPaise: remaining,
+                      hasCashfreeOrderId: Boolean(p.cashfree_order_id),
+                    })}
+                  >
+                    <RotateCcw size={13} /> Refund
+                  </button>
+                )}
+              </div>
+            );
+          }}
         </Rows>
       )}
       {tab === 'webhooks' && (
@@ -215,6 +281,16 @@ export function AdminFinanceControlRoom() {
         <Rows rows={data.audit || []} page={page} onPage={setPage} empty="No finance audit actions yet.">
           {a => <><b>{a.action} · {a.entity_type} {String(a.entity_id).slice(0, 12)}</b><small>Actor {a.actor_id ? String(a.actor_id).slice(0, 8) : 'system'} · {when(a.created_at)}</small></>}
         </Rows>
+      )}
+      {refundTarget && (
+        <AdminRefundModal
+          target={refundTarget}
+          onClose={() => setRefundTarget(null)}
+          onSuccess={msg => {
+            setNotice(msg);
+            void load();
+          }}
+        />
       )}
     </section>
   );
