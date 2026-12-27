@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { FileText, FileUp, Maximize2, RefreshCw, Replace, RotateCcw, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FileText, Maximize2, RefreshCw, Replace, RotateCcw, Trash2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { EchoCloudDropzone, type EchoCloudPhase, type EchoCloudTokenSignal } from './EchoCloudDropzone';
 import {
   ALLOWED_REFERENCE_MIME_TYPES,
   buildStorageObjectPath,
@@ -63,6 +64,7 @@ export function StudentReferenceUploader({
   const [bannerError, setBannerError] = useState('');
   const [bannerSuccess, setBannerSuccess] = useState('');
   const [previewTarget, setPreviewTarget] = useState<PreviewFileItem | null>(null);
+  const [tokenSignal, setTokenSignal] = useState<EchoCloudTokenSignal | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
   const replaceTargetId = useRef<string | null>(null);
@@ -114,6 +116,8 @@ export function StudentReferenceUploader({
 
     const controller = new AbortController();
     controllers.current.set(item.id, controller);
+    const extLabel = (item.name.split('.').pop() || 'FILE').toUpperCase().slice(0, 4);
+    setTokenSignal({ id: `${item.id}-in-${Date.now()}`, ext: extLabel, dir: 'in' });
 
     try {
       onChange(prev =>
@@ -167,6 +171,7 @@ export function StudentReferenceUploader({
     } catch (err) {
       if (controller.signal.aborted) return;
       const msg = err instanceof Error ? err.message : 'Upload failed. Please retry.';
+      setTokenSignal({ id: `${item.id}-eject-${Date.now()}`, ext: extLabel, dir: 'eject' });
       onChange(prev => prev.map(x => (x.id === item.id ? { ...x, status: 'failed', error: msg } : x)));
     } finally {
       controllers.current.delete(item.id);
@@ -278,10 +283,44 @@ export function StudentReferenceUploader({
     });
   };
 
+  const cloudMetrics = useMemo(() => {
+    if (!items.length) return { phase: 'idle' as EchoCloudPhase, progress: 0, text: '' };
+    const failedCount = items.filter(x => x.status === 'failed').length;
+    const uploadingCount = items.filter(x => x.status === 'uploading' || x.status === 'processing').length;
+    const completedCount = items.filter(x => x.status === 'completed').length;
+    const avg = items.reduce((sum, x) => sum + (x.status === 'completed' ? 100 : x.progress), 0) / items.length;
+    if (failedCount > 0 && uploadingCount === 0) {
+      return {
+        phase: 'error' as EchoCloudPhase,
+        progress: Math.max(15, Math.round(avg)),
+        text: `${failedCount} file${failedCount > 1 ? 's' : ''} failed — click Retry below.`,
+      };
+    }
+    if (uploadingCount > 0) {
+      return {
+        phase: 'uploading' as EchoCloudPhase,
+        progress: Math.round(avg),
+        text: `${Math.round(avg)}% · Uploading ${completedCount + 1} of ${items.length} file${items.length > 1 ? 's' : ''}`,
+      };
+    }
+    return {
+      phase: 'done' as EchoCloudPhase,
+      progress: 100,
+      text: `100% · ${completedCount} file${completedCount > 1 ? 's' : ''} ready for submission`,
+    };
+  }, [items]);
+
   return (
     <div className="uploader-root">
-      <div
-        className={`uploader-dropzone${dragActive ? ' drag-active' : ''}`}
+      <EchoCloudDropzone
+        phase={cloudMetrics.phase}
+        progress={cloudMetrics.progress}
+        statusText={cloudMetrics.text}
+        dragActive={dragActive}
+        maxFileBytesLabel={formatBytes(config.maxFileBytes)}
+        maxFiles={config.maxFiles}
+        tokenSignal={tokenSignal}
+        onBrowse={() => fileInputRef.current?.click()}
         onDragOver={e => {
           e.preventDefault();
           setDragActive(true);
@@ -297,6 +336,7 @@ export function StudentReferenceUploader({
           ref={fileInputRef}
           type="file"
           multiple
+          style={{ display: 'none' }}
           accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
           onChange={e => {
             void enqueueFiles(Array.from(e.target.files || []));
@@ -316,19 +356,7 @@ export function StudentReferenceUploader({
             if (file && targetId) void enqueueFiles([file], targetId);
           }}
         />
-        <div className="uploader-drop-copy">
-          <FileUp size={22} />
-          <div>
-            <strong>Drop PDF or image files here, or click to browse</strong>
-            <small>
-              PDF, JPG, JPEG, PNG, WEBP · up to {formatBytes(config.maxFileBytes)} per file · max {config.maxFiles} files · Direct &amp; resumable uploads
-            </small>
-          </div>
-          <button type="button" className="subtle-button" onClick={() => fileInputRef.current?.click()}>
-            Select files
-          </button>
-        </div>
-      </div>
+      </EchoCloudDropzone>
 
       {bannerError && <div className="inline-message" role="alert">{bannerError}</div>}
       {bannerSuccess && <div className="inline-message" role="status">{bannerSuccess}</div>}
