@@ -175,6 +175,38 @@ function extractInteractionsText(data: any): string {
   return "";
 }
 
+async function callModalLlm(prompt: string): Promise<{ ok: boolean; reply?: string; model?: string; status?: number; error?: string }> {
+  const rawUrl = env("MODAL_LLM_URL");
+  if (!rawUrl) return { ok: false, status: 503, error: "MODAL_LLM_URL is not configured." };
+  const apiKey = env("MODAL_LLM_API_KEY");
+  const endpoint = rawUrl.replace(/\/+$/, "");
+
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      messages: [{ role: "user", content: prompt }],
+      temperature: 0.3,
+      max_tokens: 700,
+    }),
+    signal: AbortSignal.timeout(55_000),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const msg = String(data?.detail || data?.error || `Modal LLM HTTP ${res.status}`);
+    return { ok: false, status: res.status, error: msg.slice(0, 260) };
+  }
+  const reply = String(data?.choices?.[0]?.message?.content || data?.reply || "").trim();
+  const model = String(data?.model || "Qwen2.5-7B-Instruct (Modal L4)");
+  if (!reply) {
+    return { ok: false, status: 502, model, error: "Modal LLM returned an empty response." };
+  }
+  return { ok: true, reply, model };
+}
+
 async function callGeminiInteractions(prompt: string): Promise<{ ok: boolean; reply?: string; model?: string; status?: number; error?: string }> {
   const apiKey = env("GEMINI_API_KEY");
   if (!apiKey) return { ok: false, status: 503, error: "GEMINI_API_KEY secret is not configured." };
@@ -250,12 +282,13 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Please enter a question." }, 400, corsFor(req));
     }
 
+    const hasModal = Boolean(env("MODAL_LLM_URL"));
     const hasGemini = Boolean(env("GEMINI_API_KEY"));
     const hasGroq = Boolean(env("GROQ_API_KEY"));
-    if (!hasGemini && !hasGroq) {
+    if (!hasModal && !hasGemini && !hasGroq) {
       return json(
         {
-          error: "Add GEMINI_API_KEY (from https://aistudio.google.com/apikey) inside Supabase Edge Functions → Secrets to activate AI Copilot.",
+          error: "Add MODAL_LLM_URL (+ MODAL_LLM_API_KEY), GEMINI_API_KEY, or GROQ_API_KEY inside Supabase Edge Functions → Secrets to activate AI Copilot.",
           configured: false,
         },
         503,
@@ -284,6 +317,36 @@ Deno.serve(async (req: Request) => {
       `ADMIN QUESTION: ${question}`,
     ].join("\n");
 
+    // Priority 1: Private Self-Hosted Modal.com GPU LLM
+    if (hasModal) {
+      const modalRes = await callModalLlm(fullPrompt).catch(err => ({
+        ok: false as const,
+        status: 504,
+        model: undefined,
+        error: err instanceof Error ? err.message : "Modal GPU request timed out.",
+      }));
+      if (modalRes.ok && modalRes.reply) {
+        return json(
+          {
+            reply: modalRes.reply,
+            provider: "modal-gpu",
+            model: modalRes.model,
+            snapshot_at: new Date().toISOString(),
+          },
+          200,
+          corsFor(req),
+        );
+      }
+      if (!hasGemini && !hasGroq) {
+        return json(
+          { error: modalRes.error || "Modal LLM request failed." },
+          modalRes.status === 401 ? 401 : 502,
+          corsFor(req),
+        );
+      }
+    }
+
+    // Priority 2: Google Gemini Interactions API
     if (hasGemini) {
       const gemini = await callGeminiInteractions(fullPrompt);
       if (gemini.ok && gemini.reply) {

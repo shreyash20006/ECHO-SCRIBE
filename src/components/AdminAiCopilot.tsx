@@ -172,7 +172,7 @@ export function AdminAiCopilot() {
 
               {busy && (
                 <div className="self-start px-3.5 py-2.5 rounded-[14px] bg-[#171817] border border-[#343834] text-[12.5px] text-[#B6F20D]">
-                  Analyzing live ECHO stats…
+                  Analyzing live ECHO stats… (private Modal GPU may take ~25s to wake from idle)
                 </div>
               )}
               {error && (
