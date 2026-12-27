@@ -25,6 +25,7 @@ import {
 import { signOut } from '../components/SiteLayout';
 import { BrandedSplashScreen } from '../components/BrandedSplashScreen';
 import { LoginBackdrop3D } from '../components/LoginBackdrop3D';
+import { EchoTwofoldOtp, type EchoOtpVisualState } from '../components/EchoTwofoldOtp';
 import { BUSINESS_CONTACT_EMAIL, BUSINESS_WEBSITE_URL } from '../components/FounderSection';
 import { StudentReferenceUploader, type UploadedReferenceItem } from '../components/StudentReferenceUploader';
 import { formatApkBytes, validateUpdateManifest, type UpdateManifest } from '../lib/appUpdateCore.js';
@@ -320,6 +321,8 @@ export function LoginPage() {
   const [email, setEmail] = useState('');
   const [sentEmail, setSentEmail] = useState('');
   const [otp, setOtp] = useState('');
+  const [otpVisualState, setOtpVisualState] = useState<EchoOtpVisualState>('idle');
+  const [otpRejectedCode, setOtpRejectedCode] = useState('');
   const [stage, setStage] = useState<'start' | 'otp' | 'forgot' | 'forgot_reset' | 'forgot_done'>(
     initialMode === 'reset' ? 'forgot_reset' : 'start',
   );
@@ -389,6 +392,8 @@ export function LoginPage() {
     setBusyAction('idle');
     setStage('start');
     setOtp('');
+    setOtpVisualState('idle');
+    setOtpRejectedCode('');
     setSentEmail('');
     setMessage('');
     setMessageKind('info');
@@ -872,10 +877,11 @@ export function LoginPage() {
     }
   };
 
-  const verify = async () => {
+  const verify = async (overrideCode?: string) => {
     if (inFlightRef.current) return;
 
-    const otpCheck = validateOtpInput(otp);
+    const rawOtp = overrideCode ?? otp;
+    const otpCheck = validateOtpInput(rawOtp);
     if (!otpCheck.ok) {
       setMessageKind('error');
       setMessage(otpCheck.error);
@@ -892,6 +898,8 @@ export function LoginPage() {
     const epoch = flowEpochRef.current;
     inFlightRef.current = true;
     setBusyAction('verify');
+    setOtpVisualState('checking');
+    setOtpRejectedCode('');
     setMessage('');
     setMessageKind('info');
 
@@ -916,8 +924,16 @@ export function LoginPage() {
 
       if (!result.ok) {
         void triggerNativeHaptic('error');
+        setOtpVisualState('wrong');
+        setOtpRejectedCode(otpCheck.token);
         setMessageKind('error');
         setMessage(result.message);
+        window.setTimeout(() => {
+          if (!mountedRef.current || flowEpochRef.current !== epoch) return;
+          setOtpVisualState('idle');
+          setOtp('');
+          otpInputRef.current?.focus();
+        }, 1150);
         return;
       }
 
@@ -925,21 +941,36 @@ export function LoginPage() {
         const profileResult = await ensureUserProfile(supabase, result.session.user);
         if (!profileResult.ok) {
           void triggerNativeHaptic('error');
+          setOtpVisualState('wrong');
           setMessageKind('error');
           setMessage(profileResult.message);
+          window.setTimeout(() => {
+            if (mountedRef.current && flowEpochRef.current === epoch) setOtpVisualState('idle');
+          }, 900);
           return;
         }
       }
 
       void triggerNativeHaptic('success');
+      setOtpVisualState('verified');
+      await new Promise(resolve => window.setTimeout(resolve, 700));
+      if (!mountedRef.current || flowEpochRef.current !== epoch) return;
       setOtp('');
       await refreshSession().catch(() => {});
     } catch (err) {
       console.warn('[ECHO Auth]', safeAuthDiagnostic('otp_verify_unexpected', err));
       if (mountedRef.current && flowEpochRef.current === epoch) {
         void triggerNativeHaptic('error');
+        setOtpVisualState('wrong');
+        setOtpRejectedCode(otpCheck.token);
         setMessageKind('error');
         setMessage(mapOtpVerifyError(err));
+        window.setTimeout(() => {
+          if (!mountedRef.current || flowEpochRef.current !== epoch) return;
+          setOtpVisualState('idle');
+          setOtp('');
+          otpInputRef.current?.focus();
+        }, 1150);
       }
     } finally {
       inFlightRef.current = false;
@@ -1302,23 +1333,22 @@ export function LoginPage() {
               <span className="pill">{OTP_LENGTH}-DIGIT EMAIL CODE</span>
             </div>
             <label htmlFor="login-otp">Verification code sent to <strong>{activeOtpEmail}</strong></label>
-            <input
-              ref={otpInputRef}
+            <EchoTwofoldOtp
               id="login-otp"
-              className="auth-otp-input w-full"
-              required
-              type="text"
-              inputMode="numeric"
-              pattern={`[0-9]{${OTP_LENGTH}}`}
-              maxLength={OTP_LENGTH}
-              autoComplete="one-time-code"
-              enterKeyHint="done"
-              placeholder={'0'.repeat(OTP_LENGTH)}
-              aria-label={`${OTP_LENGTH}-digit email verification code`}
-              aria-describedby="login-otp-hint"
+              length={OTP_LENGTH === 6 ? 6 : 8}
               value={otp}
-              onChange={e => {
-                setOtp(normalizeOtpInput(e.target.value));
+              state={otpVisualState}
+              rejectedCode={otpRejectedCode}
+              disabled={busy}
+              inputRef={otpInputRef}
+              ariaLabel={`${OTP_LENGTH}-digit email verification code`}
+              ariaDescribedBy="login-otp-hint"
+              verifiedText="Verified! Signing you in to ECHO SCRIBE…"
+              onChange={digits => {
+                setOtp(normalizeOtpInput(digits));
+                if (otpVisualState !== 'idle' && otpVisualState !== 'checking') {
+                  setOtpVisualState('idle');
+                }
                 if (messageKind === 'error' && message) {
                   setMessage('');
                   setMessageKind('info');
@@ -1329,10 +1359,13 @@ export function LoginPage() {
                   verifyButtonRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
                 }, 180);
               }}
+              onComplete={code => {
+                void verify(code);
+              }}
             />
-            <p id="login-otp-hint" className="auth-otp-hint">Enter or paste the {OTP_LENGTH}-digit code from your email.</p>
-            <button ref={verifyButtonRef} type="submit" className="button full" disabled={busy}>
-              {busyAction === 'verify' ? 'Verifying…' : 'Verify & continue'} <ArrowRight />
+            <p id="login-otp-hint" className="auth-otp-hint">Enter or paste the {OTP_LENGTH}-digit code from your email — verifies automatically on the last digit.</p>
+            <button ref={verifyButtonRef} type="submit" className="button full" disabled={busy || otpVisualState === 'verified'}>
+              {otpVisualState === 'verified' ? 'Verified ✓' : busyAction === 'verify' ? 'Verifying…' : 'Verify & continue'} <ArrowRight />
             </button>
             <div className="auth-otp-actions">
               <button
