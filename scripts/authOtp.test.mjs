@@ -341,7 +341,7 @@ test('12. First-attempt login holds loading until roles hydrate and LoginPage au
   assert.match(authProviderTsx, /if \(queryResult\.error[\s\S]*setTimeout\(resolve, 250\)[\s\S]*from\('current_user_roles'\)/);
 
   assert.match(pagesTsx, /if \(user\) \{[\s\S]*if \(authLoading\) \{[\s\S]*<BrandedSplashScreen/);
-  assert.match(pagesTsx, /const landingTarget = nextPath === '\/app' \? getRoleLandingPath\(roles\) : nextPath;[\s\S]*return <Navigate to=\{landingTarget\} replace \/>;/);
+  assert.match(pagesTsx, /const landingTarget = hasExplicitNext \? nextPath : getPostLoginLandingPath\(roles\);[\s\S]*return <Navigate to=\{landingTarget\} replace \/>;/);
   assert.doesNotMatch(pagesTsx, /Continue to ECHO/);
   assert.match(pagesTsx, /if \(isResend && otpVerifyType === 'signup' && supabase\)[\s\S]*auth\.resend\(\{[\s\S]*type: 'signup'/);
 });

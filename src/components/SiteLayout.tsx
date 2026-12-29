@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType, type NavigateFunction } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, ChevronDown, ClipboardList, Home, Instagram, Linkedin, LogOut, Mail, Menu, PenTool, PlusCircle, Settings, ShieldCheck, Truck, UserRound, WifiOff, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ChevronDown, ClipboardList, Compass, Home, Instagram, Linkedin, LogOut, Mail, Menu, PenTool, PlusCircle, Settings, ShieldCheck, Truck, UserRound, Wallet, WifiOff, X } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { signOutAndRedirect } from '../auth/signOut.js';
 import { clearAllNativeAuthStorage } from '../lib/supabaseStorage';
@@ -121,8 +121,10 @@ function getNativeHeaderMeta(pathname: string, roles: string[]): { title: string
 
 const bottomNavIcons: Record<MobileNavItem['id'], typeof Home> = {
   home: Home,
+  manuals: Compass,
   orders: ClipboardList,
   new_order: PlusCircle,
+  wallet: Wallet,
   writer: PenTool,
   runner: Truck,
   admin: ShieldCheck,
@@ -167,7 +169,8 @@ export function SiteLayout() {
     || pathname === '/app/services'
     || pathname === '/app/refer'
   );
-  const hideWebChrome = isWebAdminConsole || isWebRunnerConsole || isWebWriterConsole || isWebStudentConsole || isStandaloneMentorship || isStandaloneLibrary || isStandaloneRoadmap;
+  const isLoggedInPublicHome = Boolean(user) && pathname === '/';
+  const hideWebChrome = isWebAdminConsole || isWebRunnerConsole || isWebWriterConsole || isWebStudentConsole || isStandaloneMentorship || isStandaloneLibrary || isStandaloneRoadmap || isLoggedInPublicHome;
   const showInstagramSection = !nativeApp && !isWorkspaceRoute && !isStandaloneMentorship && !isStandaloneLibrary && !isStandaloneRoadmap;
   const showFooter = !nativeApp && !hideWebChrome;
   const mobileNavItems = nativeApp && user && (isWorkspaceRoute || pathname === '/') ? getAuthorizedMobileNavItems(roles) : [];

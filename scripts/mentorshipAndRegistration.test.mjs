@@ -18,7 +18,7 @@ test('1. Mentorship route /app/mentorship is allowed in deep links, navigation, 
   assert.match(shellTsx, /to:\s*'\/app\/mentorship'/);
 
   const pagesTsx = read('src/pages/Pages.tsx');
-  assert.match(pagesTsx, /const landingTarget = nextPath === '\/app' \? getRoleLandingPath\(roles\) : nextPath/);
+  assert.match(pagesTsx, /const landingTarget = hasExplicitNext \? nextPath : getPostLoginLandingPath\(roles\)/);
   assert.match(pagesTsx, /ensureUserProfile\(supabase,\s*result\.session\.user\)/);
   assert.match(pagesTsx, /ensureUserProfile\(supabase,\s*data\.session\.user\)/);
 });

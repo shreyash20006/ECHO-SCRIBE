@@ -311,7 +311,7 @@ export function initNativeAppListeners(options: {
             return;
           }
           void triggerNativeHaptic('success');
-          options.navigate('/app');
+          options.navigate('/login');
           return;
         }
         const { data, error } = await supabase.auth.setSession({
@@ -324,7 +324,7 @@ export function initNativeAppListeners(options: {
           return;
         }
         void triggerNativeHaptic('success');
-        options.navigate('/app');
+        options.navigate('/login');
       } catch {
         void triggerNativeHaptic('error');
         options.navigate('/login?oauth_error=1');

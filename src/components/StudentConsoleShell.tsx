@@ -77,8 +77,9 @@ export function StudentConsoleShell({
 
   const mobileBottomNav: Array<{ id: StudentConsoleTab; label: string; to: string; icon: typeof Home }> = [
     { id: 'home', label: 'Home', to: '/app', icon: Home },
-    { id: 'explore', label: 'Explore', to: '/app/explore', icon: Compass },
+    { id: 'explore', label: 'Manuals', to: '/app/explore', icon: Compass },
     { id: 'orders', label: 'Orders', to: '/app/orders', icon: Package },
+    { id: 'wallet', label: 'Wallet', to: '/app/wallet', icon: Wallet },
     { id: 'profile', label: 'Profile', to: '/app/profile', icon: UserRound },
   ];
 

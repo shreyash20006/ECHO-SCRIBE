@@ -264,12 +264,11 @@ export function AdminConsoleShell({
         </div>
 
         <Link
-          to="/app?home=1"
-          state={{ fromHomeNav: true }}
+          to="/app"
           onClick={() => setMobileOpen(false)}
-          className="min-h-[38px] px-3 rounded-[10px] bg-[#222522] border border-[#343834] text-[#F5F5F0] text-[12px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap hover:border-[#B6F20D] no-underline"
+          className="campus-student-view-link min-h-[38px] px-3 rounded-[10px] bg-[#222522] border border-[#343834] text-[#F5F5F0] text-[12px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap hover:border-[#B6F20D] no-underline"
         >
-          Student Home
+          Student view
         </Link>
 
         <div className="flex gap-2">

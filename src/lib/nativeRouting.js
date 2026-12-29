@@ -227,8 +227,9 @@ export function getAuthorizedMobileNavItems(roles = []) {
 
   // Student / Customer portal
   items.push({ id: 'home', label: 'Home', to: '/app' });
+  items.push({ id: 'manuals', label: 'Manuals', to: '/app/explore' });
   items.push({ id: 'orders', label: 'Orders', to: '/app/orders' });
-  items.push({ id: 'new_order', label: 'New', to: '/app/orders/new' });
+  items.push({ id: 'wallet', label: 'Wallet', to: '/app/wallet' });
   items.push({ id: 'profile', label: 'Profile', to: '/app/profile' });
   return items;
 }
