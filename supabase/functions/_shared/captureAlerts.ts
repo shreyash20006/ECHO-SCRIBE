@@ -89,6 +89,27 @@ export async function sendWalletTopupNotifications(params: {
   }
 }
 
+function formatScheduleIst(dateStr: string, startTimeStr: string, durationMinutes: number, timeZone = "Asia/Kolkata"): string {
+  if (!dateStr) return "Check your Mentorship dashboard for slot details";
+  const cleanTime = String(startTimeStr || "10:00").slice(0, 5);
+  const offset = timeZone === "Asia/Kolkata" ? "+05:30" : "+05:30";
+  const parsed = new Date(`${dateStr}T${cleanTime}:00${offset}`);
+  if (Number.isNaN(parsed.getTime())) {
+    return `${dateStr} · ${cleanTime} IST (${durationMinutes} min)`;
+  }
+  const formatted = parsed.toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+  return `${formatted} IST (${durationMinutes} min)`;
+}
+
 export async function sendMentorshipConfirmedNotifications(params: {
   bookingId: string;
   sessionId: string;
@@ -151,9 +172,7 @@ export async function sendMentorshipConfirmedNotifications(params: {
   const studentName = params.studentName || contact?.name || "Student";
   const studentPhone = params.studentPhone || contact?.phone || "";
   const amountLabel = formatInr(params.amountPaise);
-  const scheduleLabel = sessionDate
-    ? `${sessionDate}${startTime ? ` · ${startTime}` : ""} (${durationMinutes} min, ${timeZone})`
-    : "Check your Mentorship dashboard for slot details";
+  const scheduleLabel = formatScheduleIst(sessionDate, startTime, durationMinutes, timeZone);
 
   const studentEmailKey = `mentorship_confirmed:email:${params.bookingId}`;
   if (studentEmail && await claimNotificationKey(studentEmailKey, "email", "mentorship_confirmed", studentEmail)) {
@@ -176,22 +195,23 @@ export async function sendMentorshipConfirmedNotifications(params: {
       eyebrowColor: "#86EFAC",
       title: sessionTitle,
       greetingName: studentName,
-      introText: "your payment is verified and your mentorship seat is officially locked in!",
+      introText: "your booking is confirmed! Your session details and Google Meet link are below. We'll also send you a reminder 30 minutes before the call starts.",
       highlights: [
-        { label: "Amount Paid", value: amountLabel, tone: "positive" },
+        { label: params.amountPaise > 0 ? "Amount Paid" : "Session Fee", value: params.amountPaise > 0 ? amountLabel : "FREE", tone: "positive" },
         { label: "Seat Status", value: "Confirmed", tone: "lime" },
       ],
       calloutHtml: meetCallout,
       rows: [
+        { label: "Mentor", value: mentorName },
         { label: "Schedule", value: scheduleLabel },
         { label: "Payment Method", value: (params.methodName || "Cashfree").toUpperCase() },
-        { label: "Cashfree Payment ID", value: params.cfPaymentId, mono: true },
+        ...(params.amountPaise > 0 ? [{ label: "Cashfree Payment ID", value: params.cfPaymentId, mono: true }] : []),
         { label: "Booking ID", value: params.bookingId.slice(0, 8).toUpperCase(), mono: true },
         ...(studentQuestions ? [{ label: "Your questions", value: studentQuestions }] : []),
       ],
-      ctaLabel: meetUrl ? "Join Google Meet / Dashboard →" : "Open My Mentorship Dashboard →",
+      ctaLabel: meetUrl ? "Join Google Meet →" : "Open My Mentorship Dashboard →",
       ctaUrl: meetUrl || "https://echoscribe.shop/app/mentorship",
-      preheader: `Seat confirmed for ${sessionTitle}. ${meetUrl ? "Google Meet link inside!" : "View schedule inside."}`,
+      preheader: `Confirmed: ${sessionTitle} with ${mentorName}. ${meetUrl ? "Google Meet link inside!" : "Reminder will arrive 30 mins before start."}`,
     });
 
     const res = await sendBrevoEmail({
@@ -246,7 +266,7 @@ export async function sendMentorshipConfirmedNotifications(params: {
         eyebrowColor: "#B6F20D",
         title: sessionTitle,
         greetingName: mentorName,
-        introText: "a student booking is confirmed. Session details and the Google Meet link are below.",
+        introText: "a student booking is confirmed! Session details and your Google Meet link are below. We'll also send you a reminder 30 minutes before the call starts.",
         calloutHtml: meetUrl
           ? `<div style="background-color:#1F2B00;border:1px solid #5D8200;border-radius:14px;padding:14px 16px;">
               <div style="font-size:10.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#D7FF81;">GOOGLE MEET LINK</div>
@@ -289,4 +309,126 @@ export async function sendMentorshipConfirmedNotifications(params: {
       await updateNotificationLog(waKey, wa.sent ? "sent" : wa.skipped ? "skipped" : "failed", wa.error);
     }
   }
+}
+
+export async function sendMentorshipReminderNotifications(params: {
+  bookingId: string;
+  sessionTitle: string;
+  sessionDate: string;
+  startTime: string;
+  durationMinutes: number;
+  timeZone?: string;
+  minutesUntilStart: number;
+  meetUrl: string;
+  studentId: string;
+  studentName?: string;
+  studentEmail?: string;
+  studentQuestions?: string;
+  mentorName?: string;
+  mentorEmail?: string;
+}): Promise<{ studentSent: boolean; mentorSent: boolean; skipped: boolean; errors: string[] }> {
+  const errors: string[] = [];
+  let studentSent = false;
+  let mentorSent = false;
+  let skipped = false;
+
+  const contact = (!params.studentEmail || !params.studentName)
+    ? await lookupUserContact(params.studentId)
+    : null;
+  const studentEmail = String(params.studentEmail || contact?.email || "").trim();
+  const studentName = String(params.studentName || contact?.name || "Student").trim();
+  const mentorEmail = String(params.mentorEmail || "").trim();
+  const mentorName = String(params.mentorName || "Mentor").trim();
+  const meetUrl = String(params.meetUrl || "").trim();
+  const minsLabel = Math.max(1, Math.round(params.minutesUntilStart));
+  const scheduleLabel = formatScheduleIst(
+    params.sessionDate,
+    params.startTime,
+    params.durationMinutes,
+    params.timeZone || "Asia/Kolkata",
+  );
+
+  const meetCallout = meetUrl
+    ? `<div style="background-color:#1F2B00;border:1px solid #5D8200;border-radius:14px;padding:14px 16px;">
+        <div style="font-size:10.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#D7FF81;">JOIN GOOGLE MEET</div>
+        <div style="font-size:13px;font-weight:700;color:#B6F20D;margin-top:4px;word-break:break-all;">
+          <a href="${escapeHtml(meetUrl)}" style="color:#B6F20D;text-decoration:underline;">${escapeHtml(meetUrl)}</a>
+        </div>
+        <div style="font-size:11.5px;color:#D7FF81;margin-top:5px;">Join 2–3 minutes early to check audio and camera.</div>
+      </div>`
+    : `<div style="background-color:#261E09;border:1px solid #664C12;border-radius:14px;padding:14px 16px;">
+        <div style="font-size:12.5px;color:#FDE68A;">Open your ECHO SCRIBE Mentorship dashboard for the latest joining link.</div>
+      </div>`;
+
+  if (studentEmail) {
+    const sKey = `mentorship_reminder_30m:student:${params.bookingId}`;
+    if (await claimNotificationKey(sKey, "email", "mentorship_reminder_30m", studentEmail)) {
+      const sHtml = buildEchoEmailHtml({
+        badge: "REMINDER",
+        eyebrow: `STARTS IN ~${minsLabel} MIN`,
+        eyebrowColor: "#FCD34D",
+        title: params.sessionTitle,
+        greetingName: studentName,
+        introText: `your 1:1 mentorship session with ${mentorName} starts in about ${minsLabel} minutes! Keep your notes and questions ready.`,
+        calloutHtml: meetCallout,
+        rows: [
+          { label: "Mentor", value: mentorName },
+          { label: "Schedule", value: scheduleLabel },
+          { label: "Booking ID", value: params.bookingId.slice(0, 8).toUpperCase(), mono: true },
+          ...(params.studentQuestions ? [{ label: "Your questions", value: params.studentQuestions }] : []),
+        ],
+        ctaLabel: meetUrl ? "Join Google Meet Now →" : "Open My Mentorship Dashboard →",
+        ctaUrl: meetUrl || "https://echoscribe.shop/app/mentorship",
+        preheader: `Reminder: ${params.sessionTitle} starts in ~${minsLabel} min. Google Meet link inside!`,
+      });
+      const sRes = await sendBrevoEmail({
+        toEmail: studentEmail,
+        toName: studentName,
+        subject: `Reminder (${minsLabel} min): ${params.sessionTitle} | ECHO SCRIBE`,
+        htmlContent: sHtml,
+        tags: ["mentorship-reminder-30m", "student"],
+      });
+      await updateNotificationLog(sKey, sRes.sent ? "sent" : sRes.skipped ? "skipped" : "failed", sRes.error);
+      if (sRes.sent) studentSent = true;
+      else if (sRes.skipped) skipped = true;
+      else if (sRes.error) errors.push(`student: ${sRes.error}`);
+    }
+  }
+
+  if (mentorEmail) {
+    const mKey = `mentorship_reminder_30m:mentor:${params.bookingId}`;
+    if (await claimNotificationKey(mKey, "email", "mentorship_reminder_30m_mentor", mentorEmail)) {
+      const mHtml = buildEchoEmailHtml({
+        badge: "REMINDER",
+        eyebrow: `STARTS IN ~${minsLabel} MIN`,
+        eyebrowColor: "#FCD34D",
+        title: params.sessionTitle,
+        greetingName: mentorName,
+        introText: `your mentorship session with ${studentName} starts in about ${minsLabel} minutes! Join link and student questions are below.`,
+        calloutHtml: meetCallout,
+        rows: [
+          { label: "Student", value: studentName },
+          { label: "Schedule", value: scheduleLabel },
+          { label: "Booking ID", value: params.bookingId.slice(0, 8).toUpperCase(), mono: true },
+          ...(params.studentQuestions ? [{ label: "Student questions", value: params.studentQuestions }] : []),
+        ],
+        ctaLabel: meetUrl ? "Join Google Meet Now →" : "Open ECHO SCRIBE →",
+        ctaUrl: meetUrl || "https://echoscribe.shop/mentorship",
+        preheader: `Reminder: ${params.sessionTitle} with ${studentName} starts in ~${minsLabel} min.`,
+      });
+      const mRes = await sendBrevoEmail({
+        toEmail: mentorEmail,
+        toName: mentorName,
+        subject: `Reminder (${minsLabel} min): ${params.sessionTitle} with ${studentName}`,
+        htmlContent: mHtml,
+        tags: ["mentorship-reminder-30m", "mentor"],
+      });
+      await updateNotificationLog(mKey, mRes.sent ? "sent" : mRes.skipped ? "skipped" : "failed", mRes.error);
+      if (mRes.sent) mentorSent = true;
+      else if (mRes.skipped) skipped = true;
+      else if (mRes.error) errors.push(`mentor: ${mRes.error}`);
+    }
+  }
+
+  return { studentSent, mentorSent, skipped, errors };
 }

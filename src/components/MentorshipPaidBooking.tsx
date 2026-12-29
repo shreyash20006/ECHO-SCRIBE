@@ -383,6 +383,7 @@ export function MentorshipPaidBooking({
       if (!bookingId) throw new Error('Could not reserve this slot.');
 
       if (selectedSlot.is_free) {
+        await supabase.functions.invoke('mentorship-fulfill', { body: { booking_id: bookingId } }).catch(() => undefined);
         await loadResult(bookingId);
         setResultState('success');
         await Promise.all([loadUpcoming(), loadSlots()]);
