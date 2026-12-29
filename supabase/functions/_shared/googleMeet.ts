@@ -7,19 +7,31 @@ type MeetResult = {
   error?: string;
 };
 
+function googleSecret(primary: string, fallback: string) {
+  return env(primary) || env(fallback);
+}
+
+function googleClientId() {
+  return googleSecret("GOOGLE_CALENDAR_CLIENT_ID", "GOOGLE_CLIENT_ID");
+}
+
+function googleClientSecret() {
+  return googleSecret("GOOGLE_CALENDAR_CLIENT_SECRET", "GOOGLE_CLIENT_SECRET");
+}
+
+function googleRefreshToken() {
+  return googleSecret("GOOGLE_CALENDAR_REFRESH_TOKEN", "GOOGLE_REFRESH_TOKEN");
+}
+
 function googleConfigured() {
-  return Boolean(
-    env("GOOGLE_CALENDAR_CLIENT_ID") &&
-    env("GOOGLE_CALENDAR_CLIENT_SECRET") &&
-    env("GOOGLE_CALENDAR_REFRESH_TOKEN"),
-  );
+  return Boolean(googleClientId() && googleClientSecret() && googleRefreshToken());
 }
 
 async function googleAccessToken(): Promise<string> {
   const body = new URLSearchParams({
-    client_id: env("GOOGLE_CALENDAR_CLIENT_ID"),
-    client_secret: env("GOOGLE_CALENDAR_CLIENT_SECRET"),
-    refresh_token: env("GOOGLE_CALENDAR_REFRESH_TOKEN"),
+    client_id: googleClientId(),
+    client_secret: googleClientSecret(),
+    refresh_token: googleRefreshToken(),
     grant_type: "refresh_token",
   });
   const response = await fetch("https://oauth2.googleapis.com/token", {

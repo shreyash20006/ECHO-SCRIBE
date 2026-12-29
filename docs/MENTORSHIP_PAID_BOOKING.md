@@ -15,11 +15,11 @@ Already used by Cashfree / Brevo / WhatsApp:
 - `WHATSAPP_ACCESS_TOKEN` (optional)
 - `WHATSAPP_PHONE_NUMBER_ID` (optional)
 
-New Google Calendar secrets, stored only in Supabase Edge Function secrets:
+Google Calendar secrets, stored only in Supabase Edge Function secrets. Either name set works; the `GOOGLE_CALENDAR_*` names are preferred when both are present:
 
-- `GOOGLE_CALENDAR_CLIENT_ID`
-- `GOOGLE_CALENDAR_CLIENT_SECRET`
-- `GOOGLE_CALENDAR_REFRESH_TOKEN`
+- `GOOGLE_CALENDAR_CLIENT_ID` or `GOOGLE_CLIENT_ID`
+- `GOOGLE_CALENDAR_CLIENT_SECRET` or `GOOGLE_CLIENT_SECRET`
+- `GOOGLE_CALENDAR_REFRESH_TOKEN` or `GOOGLE_REFRESH_TOKEN`
 - `GOOGLE_CALENDAR_ID` (optional, defaults to `primary`)
 
 ### How to obtain the Google secrets
@@ -34,14 +34,14 @@ New Google Calendar secrets, stored only in Supabase Edge Function secrets:
    - Use your own OAuth credentials.
    - Authorize scope `https://www.googleapis.com/auth/calendar`.
    - Exchange the code for tokens and copy the **refresh token**.
-8. In Supabase Dashboard → Edge Functions → Secrets, set the four Google names above.
+8. In Supabase Dashboard → Edge Functions → Secrets, set either Google name set above. Production may already have the older `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, and `GOOGLE_CALENDAR_ID` names.
 
-If these secrets are unset or Calendar fails, the booking is still confirmed, `meet_status` is flagged, and Admin can paste or regenerate a Meet link.
+If neither name set is present, or Calendar fails, the booking is still confirmed, `meet_status` is flagged, and Admin can paste or regenerate a Meet link.
 
 ## Deploy order
 
 1. Apply `supabase/migrations/20261229143000_mentorship_paid_slot_booking.sql` in the Supabase SQL editor.
-2. Set the Google Calendar secrets listed above.
+2. Confirm one Google secret name set is present: `GOOGLE_CALENDAR_*` or the older `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REFRESH_TOKEN`.
 3. Deploy Edge Functions, including `_shared` files:
    - `mentorship-cashfree` (JWT on)
    - `mentorship-fulfill` (JWT on)
