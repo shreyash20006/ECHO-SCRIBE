@@ -1,0 +1,3 @@
+# SPA fallback so client routes like /app load on Netlify previews.
+# Existing files still win over this catch-all.
+/*    /index.html   200
