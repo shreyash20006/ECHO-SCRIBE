@@ -4,10 +4,15 @@ import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
 import {
   SESSION_TYPE_TO_SLOT,
+  SLOT_TYPE_LABELS,
+  SLOT_TYPE_TO_LABEL,
   formatMentorshipPrice,
+  formatSlotDateIst,
+  formatSlotTimeIst,
   isMissingMentorshipSchemaError,
   type MentorshipSession,
   type MentorshipSlot,
+  type MentorshipSlotType,
 } from '../lib/mentorshipCore';
 
 const SESSION_TYPES = [
@@ -117,9 +122,11 @@ function sessionToSlot(session: MentorshipSession): MentorshipSlot {
 export function MentorshipPaidBooking({
   sessions,
   previewSessionId,
+  onSlotsLoaded,
 }: {
   sessions: MentorshipSession[];
   previewSessionId?: string;
+  onSlotsLoaded?: (slots: MentorshipSlot[]) => void;
 }) {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -128,6 +135,7 @@ export function MentorshipPaidBooking({
   const [step, setStep] = useState(0);
   const [stepDir, setStepDir] = useState<'fwd' | 'back'>('fwd');
   const [selectedType, setSelectedType] = useState('One-to-one');
+  const [showAllTypes, setShowAllTypes] = useState(false);
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedSlotId, setSelectedSlotId] = useState('');
   const [questions, setQuestions] = useState('');
@@ -136,32 +144,40 @@ export function MentorshipPaidBooking({
   const [resultState, setResultState] = useState<ResultState>('idle');
   const [result, setResult] = useState<BookingResult | null>(null);
   const [upcoming, setUpcoming] = useState<UpcomingBooking[]>([]);
+  const [autoPickedType, setAutoPickedType] = useState(false);
 
   const loadSlots = useCallback(async () => {
     if (!supabase) {
-      setSlots(sessions.map(sessionToSlot));
+      const fallback = sessions.map(sessionToSlot);
+      setSlots(fallback);
       setUsingFallbackSessions(true);
+      onSlotsLoaded?.(fallback);
       return;
     }
     await supabase.rpc('release_expired_mentorship_holds').then(() => undefined, () => undefined);
-    const slotRes = await supabase.from('public_mentorship_slots').select('*').order('slot_date', { ascending: true });
+    const slotRes = await supabase.from('public_mentorship_slots').select('*').order('slot_date', { ascending: true }).order('start_time', { ascending: true });
     if (slotRes.error) {
       if (!isMissingMentorshipSchemaError(slotRes.error)) {
         setError(slotRes.error.message);
       }
-      setSlots(sessions.map(sessionToSlot));
+      const fallback = sessions.map(sessionToSlot);
+      setSlots(fallback);
       setUsingFallbackSessions(true);
+      onSlotsLoaded?.(fallback);
       return;
     }
     const rows = (slotRes.data ?? []) as MentorshipSlot[];
     if (rows.length === 0 && sessions.length > 0) {
-      setSlots(sessions.map(sessionToSlot));
+      const fallback = sessions.map(sessionToSlot);
+      setSlots(fallback);
       setUsingFallbackSessions(true);
+      onSlotsLoaded?.(fallback);
       return;
     }
     setSlots(rows);
     setUsingFallbackSessions(false);
-  }, [sessions]);
+    onSlotsLoaded?.(rows);
+  }, [onSlotsLoaded, sessions]);
 
   const loadUpcoming = useCallback(async () => {
     if (!supabase || !user?.id) {
@@ -189,16 +205,47 @@ export function MentorshipPaidBooking({
     if (!previewSessionId) return;
     const match = slots.find(slot => slot.session_id === previewSessionId || slot.id === previewSessionId);
     if (!match) return;
+    setSelectedType(SLOT_TYPE_TO_LABEL[match.session_type] || 'One-to-one');
+    setShowAllTypes(false);
     setSelectedDate(match.slot_date);
     setSelectedSlotId(match.id);
     setStep(4);
   }, [previewSessionId, slots]);
 
+  // Auto-select the first session type that has live slots (preferring One-to-one when available)
+  useEffect(() => {
+    if (autoPickedType || slots.length === 0 || usingFallbackSessions) return;
+    const hasOneToOne = slots.some(slot => slot.session_type === 'one_to_one');
+    if (!hasOneToOne) {
+      const firstType = slots[0]?.session_type;
+      if (firstType && SLOT_TYPE_TO_LABEL[firstType]) {
+        setSelectedType(SLOT_TYPE_TO_LABEL[firstType]);
+      }
+    }
+    setAutoPickedType(true);
+  }, [autoPickedType, slots, usingFallbackSessions]);
+
+  const countsByType = useMemo(() => {
+    const counts: Record<MentorshipSlotType, number> = {
+      one_to_one: 0,
+      group: 0,
+      career: 0,
+      exam: 0,
+      research: 0,
+    };
+    for (const slot of slots) {
+      if (slot.session_type in counts) {
+        counts[slot.session_type] += 1;
+      }
+    }
+    return counts;
+  }, [slots]);
+
   const typedSlots = useMemo(() => {
+    if (showAllTypes || usingFallbackSessions) return slots;
     const wanted = SESSION_TYPE_TO_SLOT[selectedType];
-    const filtered = slots.filter(slot => slot.session_type === wanted || usingFallbackSessions);
-    return filtered.length > 0 ? filtered : slots;
-  }, [slots, selectedType, usingFallbackSessions]);
+    return slots.filter(slot => slot.session_type === wanted);
+  }, [slots, selectedType, showAllTypes, usingFallbackSessions]);
 
   const dates = useMemo(
     () => Array.from(new Set(typedSlots.map(slot => slot.slot_date))).sort(),
@@ -206,12 +253,32 @@ export function MentorshipPaidBooking({
   );
 
   const times = useMemo(
-    () => typedSlots.filter(slot => slot.slot_date === selectedDate),
+    () => typedSlots
+      .filter(slot => slot.slot_date === selectedDate)
+      .sort((a, b) => String(a.start_time || '').localeCompare(String(b.start_time || ''))),
     [typedSlots, selectedDate],
   );
 
-  const selectedSlot = typedSlots.find(slot => slot.id === selectedSlotId) || times[0] || null;
+  const selectedSlot = typedSlots.find(slot => slot.id === selectedSlotId) || null;
   const progress = (step + 1) / BOOKING_STEPS.length;
+
+  useEffect(() => {
+    if (dates.length === 1 && !selectedDate) {
+      setSelectedDate(dates[0]);
+    }
+  }, [dates, selectedDate]);
+
+  useEffect(() => {
+    if (selectedDate && times.length === 1 && !selectedSlotId) {
+      setSelectedSlotId(times[0].id);
+    }
+  }, [selectedDate, times, selectedSlotId]);
+
+  const canContinue =
+    step === 0 ? true
+      : step === 1 ? Boolean(selectedDate && dates.includes(selectedDate))
+        : step === 2 ? Boolean(selectedSlot)
+          : step < BOOKING_STEPS.length - 1;
 
   const goToStep = (next: number) => {
     setStepDir(next >= step ? 'fwd' : 'back');
@@ -246,7 +313,7 @@ export function MentorshipPaidBooking({
         await supabase.functions.invoke('mentorship-fulfill', { body: { booking_id: bookingId } }).catch(() => undefined);
         await loadResult(bookingId);
         setResultState('success');
-        await loadUpcoming();
+        await Promise.all([loadUpcoming(), loadSlots()]);
       } else if (payload?.status === 'failed') {
         await supabase.rpc('release_mentorship_hold', { p_booking_id: bookingId });
         setResultState('failed');
@@ -318,7 +385,7 @@ export function MentorshipPaidBooking({
       if (selectedSlot.is_free) {
         await loadResult(bookingId);
         setResultState('success');
-        await loadUpcoming();
+        await Promise.all([loadUpcoming(), loadSlots()]);
         return;
       }
 
@@ -328,7 +395,7 @@ export function MentorshipPaidBooking({
         await supabase.functions.invoke('mentorship-fulfill', { body: { booking_id: bookingId } });
         await loadResult(bookingId);
         setResultState('success');
-        await loadUpcoming();
+        await Promise.all([loadUpcoming(), loadSlots()]);
         return;
       }
 
@@ -382,7 +449,7 @@ export function MentorshipPaidBooking({
               <div className="mc-review">
                 <div><strong>Session:</strong> {result?.session_title || selectedSlot?.title || 'Mentorship session'}</div>
                 <div><strong>Mentor:</strong> {result?.mentor_name || selectedSlot?.mentor_name || 'ECHO Mentor'}</div>
-                <div><strong>Schedule:</strong> {result?.session_date || selectedSlot?.slot_date} · {String(result?.start_time || selectedSlot?.start_time || '').slice(0, 5)} IST</div>
+                <div><strong>Schedule:</strong> {formatSlotDateIst(result?.session_date || selectedSlot?.slot_date)} · {formatSlotTimeIst(result?.start_time || selectedSlot?.start_time)}</div>
                 <div><strong>Questions:</strong> {result?.student_questions || questions || 'None added'}</div>
               </div>
               {meetUrl ? (
@@ -450,63 +517,144 @@ export function MentorshipPaidBooking({
           <span className="mc-progress-fill" style={{ transform: `scaleX(${progress})` }} />
         </div>
 
+        {(selectedSlot || selectedDate) && step < 4 && (
+          <div className="mc-selection-bar" aria-live="polite">
+            <span>
+              Selected:{' '}
+              <strong>
+                {showAllTypes ? 'All types' : selectedType}
+                {selectedDate ? ` · ${formatSlotDateIst(selectedDate)}` : ''}
+                {selectedSlot ? ` · ${formatSlotTimeIst(selectedSlot.start_time)} · ${selectedSlot.duration_minutes}m` : ''}
+              </strong>
+            </span>
+            {selectedSlot && (
+              <span className="mc-slot-price">{formatMentorshipPrice(selectedSlot.price_paise, selectedSlot.is_free)}</span>
+            )}
+          </div>
+        )}
+
         <div key={step} className={`mc-pane mc-pane-${stepDir}`} aria-live="polite">
           <h3>{step + 1}. {BOOKING_STEPS[step][0]}</h3>
           <p className="mc-muted">{BOOKING_STEPS[step][1]}</p>
 
           {step === 0 && (
             <div className="mc-choice-row">
-              {SESSION_TYPES.map(type => (
+              {SESSION_TYPES.map(type => {
+                const count = countsByType[SESSION_TYPE_TO_SLOT[type]];
+                return (
+                  <button
+                    key={type}
+                    type="button"
+                    className="mc-chip"
+                    aria-pressed={!showAllTypes && selectedType === type}
+                    onClick={() => {
+                      setShowAllTypes(false);
+                      setSelectedType(type);
+                      setSelectedDate('');
+                      setSelectedSlotId('');
+                    }}
+                  >
+                    {type}
+                    {slots.length > 0 && <span className="mc-chip-count">{count}</span>}
+                  </button>
+                );
+              })}
+              {slots.length > 0 && (
                 <button
-                  key={type}
                   type="button"
                   className="mc-chip"
-                  aria-pressed={selectedType === type}
+                  aria-pressed={showAllTypes}
                   onClick={() => {
-                    setSelectedType(type);
+                    setShowAllTypes(true);
                     setSelectedDate('');
                     setSelectedSlotId('');
                   }}
                 >
-                  {type}
+                  All Open Slots
+                  <span className="mc-chip-count">{slots.length}</span>
                 </button>
-              ))}
+              )}
             </div>
           )}
 
           {step === 1 && (
-            <div className="mc-choice-row">
-              {dates.length > 0 ? dates.map(date => (
-                <button
-                  key={date}
-                  type="button"
-                  className="mc-chip"
-                  aria-pressed={selectedDate === date}
-                  onClick={() => {
-                    setSelectedDate(date);
-                    setSelectedSlotId('');
-                  }}
-                >
-                  {date}
-                </button>
-              )) : <p className="mc-muted">No dates published yet.</p>}
-            </div>
+            dates.length > 0 ? (
+              <div className="mc-choice-row">
+                {dates.map(date => {
+                  const dateCount = typedSlots.filter(slot => slot.slot_date === date).length;
+                  return (
+                    <button
+                      key={date}
+                      type="button"
+                      className="mc-chip"
+                      aria-pressed={selectedDate === date}
+                      onClick={() => {
+                        setSelectedDate(date);
+                        setSelectedSlotId('');
+                      }}
+                    >
+                      {formatSlotDateIst(date)}
+                      <span className="mc-chip-count">{dateCount}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="mc-empty-inline">
+                <p className="mc-muted">
+                  {slots.length === 0
+                    ? 'No dates published yet. Check back soon!'
+                    : `No ${selectedType} dates published yet.`}
+                </p>
+                {slots.length > 0 && !showAllTypes && (
+                  <button
+                    type="button"
+                    className="mc-btn"
+                    onClick={() => {
+                      setShowAllTypes(true);
+                      setSelectedDate('');
+                      setSelectedSlotId('');
+                    }}
+                  >
+                    Show all {slots.length} open slots
+                  </button>
+                )}
+              </div>
+            )
           )}
 
           {step === 2 && (
-            <div className="mc-choice-row">
-              {times.length > 0 ? times.map(slot => (
-                <button
-                  key={slot.id}
-                  type="button"
-                  className="mc-chip"
-                  aria-pressed={selectedSlot?.id === slot.id}
-                  onClick={() => setSelectedSlotId(slot.id)}
-                >
-                  {String(slot.start_time || '').slice(0, 5)} IST · {slot.duration_minutes} mins · {slot.mentor_name || slot.title}
-                </button>
-              )) : <p className="mc-muted">{selectedDate ? 'No open slots on this date.' : 'Select a date first.'}</p>}
-            </div>
+            times.length > 0 ? (
+              <div className="mc-slot-grid">
+                {times.map(slot => (
+                  <button
+                    key={slot.id}
+                    type="button"
+                    className="mc-slot-option"
+                    aria-pressed={selectedSlot?.id === slot.id}
+                    onClick={() => setSelectedSlotId(slot.id)}
+                  >
+                    <div className="mc-slot-option-top">
+                      <span className="mc-slot-time">{formatSlotTimeIst(slot.start_time)}</span>
+                      <span className="mc-slot-price">{formatMentorshipPrice(slot.price_paise, slot.is_free)}</span>
+                    </div>
+                    <span className="mc-slot-title">{slot.title}</span>
+                    <div className="mc-slot-meta">
+                      <span className={`mc-slot-badge${slot.session_type === 'one_to_one' ? ' mc-slot-badge--one' : ''}`}>
+                        {SLOT_TYPE_LABELS[slot.session_type] || slot.session_type}
+                      </span>
+                      <span>{slot.duration_minutes} mins</span>
+                      <span>{slot.capacity <= 1 ? '1 seat (private)' : `${slot.capacity} seats`}</span>
+                      {slot.mentor_name && <span>· {slot.mentor_name}</span>}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="mc-muted" style={{ marginTop: 12 }}>
+                {selectedDate ? 'No open slots on this date.' : 'Go back and select a date first.'}
+              </p>
+            )
           )}
 
           {step === 3 && (
@@ -522,10 +670,10 @@ export function MentorshipPaidBooking({
 
           {step === 4 && (
             <div className="mc-review">
-              <div><strong>Format:</strong> {selectedType}</div>
+              <div><strong>Format:</strong> {selectedSlot ? (SLOT_TYPE_LABELS[selectedSlot.session_type] || selectedType) : selectedType}</div>
               <div><strong>Session:</strong> {selectedSlot?.title || 'Select a published slot'}</div>
               <div><strong>Mentor:</strong> {selectedSlot?.mentor_name || 'Verified Host'}</div>
-              <div><strong>Schedule:</strong> {selectedSlot ? `${selectedSlot.slot_date} · ${String(selectedSlot.start_time || '').slice(0, 5)} IST (${selectedSlot.duration_minutes} mins)` : 'TBD'}</div>
+              <div><strong>Schedule:</strong> {selectedSlot ? `${formatSlotDateIst(selectedSlot.slot_date)} · ${formatSlotTimeIst(selectedSlot.start_time)} (${selectedSlot.duration_minutes} mins)` : 'TBD'}</div>
               <div><strong>Questions:</strong> {questions.trim() || 'None added'}</div>
               <div><strong>Fee:</strong> <span className="mc-fee">{selectedSlot ? formatMentorshipPrice(selectedSlot.price_paise, selectedSlot.is_free) : '—'}</span></div>
             </div>
@@ -549,7 +697,7 @@ export function MentorshipPaidBooking({
                 </button>
                 {selectedSlot && !selectedSlot.is_free && (
                   <button type="button" className="mc-btn" disabled={busy} onClick={() => void startCheckout('wallet')}>
-                    Pay with Echo Wallet
+                    Pay with Echo Wallet · {formatMentorshipPrice(selectedSlot.price_paise, false)}
                   </button>
                 )}
               </div>
@@ -566,7 +714,7 @@ export function MentorshipPaidBooking({
           <button
             type="button"
             className="mc-btn p"
-            disabled={step === BOOKING_STEPS.length - 1 || busy}
+            disabled={!canContinue || busy}
             onClick={() => goToStep(Math.min(BOOKING_STEPS.length - 1, step + 1))}
           >
             Continue
@@ -584,7 +732,7 @@ export function MentorshipPaidBooking({
                 <div>
                   <h3>{booking.session?.title || 'Mentorship session'}</h3>
                   <p className="mc-muted">
-                    {booking.session?.session_date || 'Date pending'} · {String(booking.session?.start_time || '').slice(0, 5)} IST · {booking.booking_status.replaceAll('_', ' ')}
+                    {formatSlotDateIst(booking.session?.session_date)} · {formatSlotTimeIst(booking.session?.start_time)} · {booking.booking_status.replaceAll('_', ' ')}
                   </p>
                 </div>
                 {booking.google_meet_url && (booking.booking_status === 'confirmed' || booking.booking_status === 'paid') ? (

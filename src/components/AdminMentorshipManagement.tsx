@@ -24,8 +24,12 @@ import {
 import { supabase } from '../lib/supabase';
 import { AdminRefundModal, type RefundModalTarget } from './AdminRefundModal';
 import {
+  SLOT_TYPE_LABELS,
   exportMentorshipParticipantsCsv,
   formatMentorshipPrice,
+  formatSlotDateIst,
+  formatSlotTimeIst,
+  getIstDateOffset,
   isMissingMentorshipSchemaError,
   validateGuestSpeakerInput,
   validateSessionInput,
@@ -34,10 +38,23 @@ import {
   type MentorshipBooking,
   type MentorshipSession,
   type MentorshipSlot,
+  type MentorshipSlotType,
 } from '../lib/mentorshipCore';
 
+const SLOT_TYPE_DEFAULT_TITLES: Record<MentorshipSlotType, string> = {
+  one_to_one: '1:1 Mentorship Call',
+  group: 'Group Mentorship Session',
+  career: 'Career Guidance 1:1',
+  exam: 'Exam Strategy Session',
+  research: 'Research Guidance 1:1',
+};
+
+const QUICK_TIMES = ['11:00', '14:00', '17:00', '18:00', '19:00', '20:00'];
+const QUICK_DURATIONS = [30, 45, 60, 90];
+const QUICK_PRICES = [99, 199, 299, 499, 999];
+
 export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: string) => void }) {
-  const [tab, setTab] = useState<'sessions' | 'speakers' | 'bookings' | 'analytics'>('sessions');
+  const [tab, setTab] = useState<'slots' | 'sessions' | 'speakers' | 'bookings'>('slots');
   const [speakers, setSpeakers] = useState<GuestSpeaker[]>([]);
   const [sessions, setSessions] = useState<MentorshipSession[]>([]);
   const [bookings, setBookings] = useState<MentorshipBooking[]>([]);
@@ -52,14 +69,20 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
   const [uploadingSpeakerPhoto, setUploadingSpeakerPhoto] = useState(false);
   const [schemaUnprovisioned, setSchemaUnprovisioned] = useState(false);
   const [slots, setSlots] = useState<MentorshipSlot[]>([]);
+  const [slotsError, setSlotsError] = useState('');
+  const [editingSlot, setEditingSlot] = useState<MentorshipSlot | null>(null);
   const [slotMentorId, setSlotMentorId] = useState('');
-  const [slotDate, setSlotDate] = useState('');
+  const [slotDate, setSlotDate] = useState(() => getIstDateOffset(1));
   const [slotTime, setSlotTime] = useState('18:00');
   const [slotDuration, setSlotDuration] = useState(45);
-  const [slotType, setSlotType] = useState('one_to_one');
-  const [slotTitle, setSlotTitle] = useState('1:1 mentorship session');
+  const [slotType, setSlotType] = useState<MentorshipSlotType>('one_to_one');
+  const [slotTitle, setSlotTitle] = useState('1:1 Mentorship Call');
+  const [slotIsFree, setSlotIsFree] = useState(false);
   const [slotPrice, setSlotPrice] = useState(499);
+  const [slotCapacity, setSlotCapacity] = useState(1);
+  const [slotFormError, setSlotFormError] = useState('');
   const [slotBusy, setSlotBusy] = useState(false);
+  const [slotFilter, setSlotFilter] = useState<'all' | 'published' | 'draft' | 'cancelled'>('all');
   const [meetDrafts, setMeetDrafts] = useState<Record<string, string>>({});
 
   // Speaker Modal / Form State
@@ -128,7 +151,16 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
         supabase.rpc('admin_mentorship_analytics'),
         supabase.from('mentorship_slots').select('*').order('slot_date', { ascending: true }),
       ]);
-      if (!slotRes.error) setSlots((slotRes.data ?? []) as MentorshipSlot[]);
+      if (slotRes.error) {
+        if (isMissingMentorshipSchemaError(slotRes.error)) {
+          setSlotsError('Slots table not provisioned yet. Run 20261229143000_mentorship_paid_slot_booking.sql in Supabase SQL Editor.');
+        } else {
+          setSlotsError(`Could not load slots: ${slotRes.error.message}`);
+        }
+      } else {
+        setSlotsError('');
+        setSlots((slotRes.data ?? []) as MentorshipSlot[]);
+      }
 
       const firstErr = spRes.error || ssRes.error || bkRes.error;
       if (firstErr) {
@@ -144,7 +176,9 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
       }
 
       setSchemaUnprovisioned(false);
-      setSpeakers(spRes.data ?? []);
+      const loadedSpeakers = (spRes.data ?? []) as GuestSpeaker[];
+      setSpeakers(loadedSpeakers);
+      setSlotMentorId(prev => prev || loadedSpeakers[0]?.id || '');
       setSessions(ssRes.data ?? []);
       setBookings(bkRes.data ?? []);
       if (anRes.data) setAnalytics(anRes.data);
@@ -442,6 +476,206 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
     }
   };
 
+  const resetSlotForm = () => {
+    setEditingSlot(null);
+    setSlotFormError('');
+    setSlotType('one_to_one');
+    setSlotTitle(SLOT_TYPE_DEFAULT_TITLES.one_to_one);
+    setSlotDate(getIstDateOffset(1));
+    setSlotTime('18:00');
+    setSlotDuration(45);
+    setSlotIsFree(false);
+    setSlotPrice(499);
+    setSlotCapacity(1);
+    setSlotMentorId(speakers[0]?.id || '');
+  };
+
+  const openEditSlot = (slot: MentorshipSlot) => {
+    setEditingSlot(slot);
+    setSlotFormError('');
+    setSlotMentorId(slot.mentor_id);
+    setSlotType(slot.session_type);
+    setSlotTitle(slot.title);
+    setSlotDate(String(slot.slot_date || '').slice(0, 10));
+    setSlotTime(String(slot.start_time || '18:00').slice(0, 5));
+    setSlotDuration(Number(slot.duration_minutes) || 45);
+    setSlotIsFree(Boolean(slot.is_free || Number(slot.price_paise) <= 0));
+    setSlotPrice(Math.round(Number(slot.price_paise || 0) / 100));
+    setSlotCapacity(Math.max(1, Number(slot.capacity) || 1));
+    setTab('slots');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSaveSlot = async (targetStatus: 'published' | 'draft') => {
+    if (!supabase) return;
+    setSlotFormError('');
+    const cleanTitle = slotTitle.trim();
+    if (!slotMentorId) {
+      setSlotFormError('Select a verified mentor first.');
+      return;
+    }
+    if (!cleanTitle || cleanTitle.length < 3) {
+      setSlotFormError('Enter a clear slot title (minimum 3 characters).');
+      return;
+    }
+    if (!slotDate || !slotTime) {
+      setSlotFormError('Choose both a date and IST start time.');
+      return;
+    }
+    const cleanDuration = Math.max(15, Math.min(240, Math.round(Number(slotDuration) || 45)));
+    const cleanCapacity = Math.max(1, Math.min(50, Math.round(Number(slotCapacity) || 1)));
+    const cleanPriceRupees = slotIsFree ? 0 : Number(slotPrice) || 0;
+    if (!slotIsFree && cleanPriceRupees < 1) {
+      setSlotFormError('Enter a price of at least ₹1 or switch to Free.');
+      return;
+    }
+    const pricePaise = Math.round(cleanPriceRupees * 100);
+    const normalizedTime = slotTime.length === 5 ? `${slotTime}:00` : slotTime;
+
+    setSlotBusy(true);
+    try {
+      if (editingSlot?.id) {
+        const { error: slotUpdateErr } = await supabase
+          .from('mentorship_slots')
+          .update({
+            mentor_id: slotMentorId,
+            slot_date: slotDate,
+            start_time: normalizedTime,
+            duration_minutes: cleanDuration,
+            session_type: slotType,
+            title: cleanTitle,
+            price_paise: pricePaise,
+            is_free: slotIsFree,
+            capacity: cleanCapacity,
+            status: targetStatus,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', editingSlot.id);
+        if (slotUpdateErr) throw slotUpdateErr;
+
+        if (editingSlot.session_id) {
+          const linkedCategory = slotType === 'career' ? 'career' : slotType === 'exam' || slotType === 'research' ? 'academic' : 'general';
+          const { error: sessionSyncErr } = await supabase
+            .from('mentorship_sessions')
+            .update({
+              guest_speaker_id: slotMentorId,
+              title: cleanTitle,
+              short_description: cleanTitle,
+              category: linkedCategory,
+              session_date: slotDate,
+              start_time: normalizedTime,
+              duration_minutes: cleanDuration,
+              price_paise: pricePaise,
+              is_free: slotIsFree,
+              max_seats: cleanCapacity,
+              status: targetStatus,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', editingSlot.session_id);
+          if (sessionSyncErr) {
+            onMessage(`Slot updated, but session sync warned: ${sessionSyncErr.message}`);
+          }
+        }
+        onMessage(targetStatus === 'published' ? '1:1 slot updated & LIVE.' : '1:1 slot saved as Draft.');
+        resetSlotForm();
+      } else {
+        const { data: createdSlotId, error: rpcErr } = await supabase.rpc('admin_publish_mentorship_slot', {
+          p_mentor_id: slotMentorId,
+          p_slot_date: slotDate,
+          p_start_time: slotTime,
+          p_duration_minutes: cleanDuration,
+          p_session_type: slotType,
+          p_title: cleanTitle,
+          p_price_paise: pricePaise,
+          p_capacity: cleanCapacity,
+        });
+        if (rpcErr) throw rpcErr;
+
+        if (targetStatus === 'draft' && createdSlotId) {
+          const { data: createdRow } = await supabase
+            .from('mentorship_slots')
+            .select('session_id')
+            .eq('id', createdSlotId)
+            .maybeSingle();
+          await supabase.from('mentorship_slots').update({ status: 'draft', updated_at: new Date().toISOString() }).eq('id', createdSlotId);
+          if (createdRow?.session_id) {
+            await supabase.from('mentorship_sessions').update({ status: 'draft', updated_at: new Date().toISOString() }).eq('id', createdRow.session_id);
+          }
+          onMessage('Slot saved as Draft (not visible to students yet).');
+        } else {
+          onMessage('Slot published LIVE! It is now bookable on /mentorship.');
+        }
+        resetSlotForm();
+      }
+      await loadAllData();
+    } catch (err: any) {
+      const code = String(err?.code || '');
+      const msg = code === '23505'
+        ? 'A slot already exists for this mentor at that exact date & time. Pick a different time.'
+        : (err?.message || 'Could not save slot.');
+      setSlotFormError(msg);
+      onMessage(msg);
+    } finally {
+      setSlotBusy(false);
+    }
+  };
+
+  const handleSlotStatusChange = async (slot: MentorshipSlot, nextStatus: MentorshipSlot['status']) => {
+    if (!supabase) return;
+    setSlotBusy(true);
+    try {
+      const { error } = await supabase
+        .from('mentorship_slots')
+        .update({ status: nextStatus, updated_at: new Date().toISOString() })
+        .eq('id', slot.id);
+      if (error) throw error;
+      if (slot.session_id) {
+        await supabase
+          .from('mentorship_sessions')
+          .update({ status: nextStatus, updated_at: new Date().toISOString() })
+          .eq('id', slot.session_id);
+      }
+      onMessage(`Slot marked ${nextStatus.toUpperCase()}.`);
+      await loadAllData();
+    } catch (err: any) {
+      onMessage(`Status update failed: ${err?.message || 'Error'}`);
+    } finally {
+      setSlotBusy(false);
+    }
+  };
+
+  const handleDeleteSlot = async (slot: MentorshipSlot) => {
+    if (!supabase) return;
+    const confirmedBookings = bookings.filter(b => (b.slot_id === slot.id || (slot.session_id && b.session_id === slot.session_id)) && (b.booking_status === 'paid' || b.booking_status === 'confirmed')).length;
+    if (confirmedBookings > 0) {
+      onMessage('This slot already has paid/confirmed bookings. Cancel it instead of deleting.');
+      return;
+    }
+    if (!window.confirm(`Delete slot "${slot.title}" (${formatSlotDateIst(slot.slot_date)} · ${formatSlotTimeIst(slot.start_time)})?`)) {
+      return;
+    }
+    setSlotBusy(true);
+    try {
+      const { error } = await supabase.from('mentorship_slots').delete().eq('id', slot.id);
+      if (error) throw error;
+      if (slot.session_id) {
+        await supabase.from('mentorship_sessions').update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('id', slot.session_id);
+      }
+      if (editingSlot?.id === slot.id) resetSlotForm();
+      onMessage('Slot deleted.');
+      await loadAllData();
+    } catch (err: any) {
+      onMessage(`Delete failed: ${err?.message || 'Error'}`);
+    } finally {
+      setSlotBusy(false);
+    }
+  };
+
+  const speakersById = new Map<string, GuestSpeaker>(speakers.map(sp => [sp.id, sp]));
+  const selectedSlotMentor = speakersById.get(slotMentorId) || null;
+  const visibleSlots = slots.filter(slot => slotFilter === 'all' || slot.status === slotFilter);
+  const liveSlotsCount = slots.filter(slot => slot.status === 'published').length;
+
   const filteredBookings = selectedSessionId
     ? bookings.filter(b => b.session_id === selectedSessionId)
     : bookings;
@@ -493,19 +727,22 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
           <span>From confirmed paid seats</span>
         </div>
         <div className="mentorship-kpi">
-          <small>Live / Draft Sessions</small>
-          <b>{liveSessionsCount} / {sessions.length}</b>
-          <span>{draftSessionsCount} draft saved</span>
+          <small>Published 1:1 / Slots</small>
+          <b>{liveSlotsCount} / {slots.length}</b>
+          <span>{liveSessionsCount} live sessions · {draftSessionsCount} drafts</span>
         </div>
         <div className="mentorship-kpi">
           <small>Guest Speakers</small>
           <b>{speakers.length}</b>
-          <span>Verified mentor profiles</span>
+          <span>{speakers.filter(sp => !sp.mentor_email?.trim()).length} missing invite email</span>
         </div>
       </div>
 
       {/* Navigation Tabs */}
       <div className="tab-row" role="tablist">
+        <button className={tab === 'slots' ? 'tab active' : 'tab'} onClick={() => setTab('slots')}>
+          <Video size={15} /> 1:1 Slots ({slots.length})
+        </button>
         <button className={tab === 'sessions' ? 'tab active' : 'tab'} onClick={() => setTab('sessions')}>
           <Calendar size={15} /> Sessions ({sessions.length})
         </button>
@@ -517,87 +754,398 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
         </button>
       </div>
 
+      {/* 1:1 SLOTS TAB */}
+      {tab === 'slots' && (
+        <div className="tab-pane">
+          {slotsError && <div className="inline-message inline-message-error" role="alert">{slotsError}</div>}
+
+          <section className={`mentorship-slot-studio${editingSlot ? ' mentorship-slot-studio--editing' : ''}`}>
+            <div className="mentorship-slot-studio-head">
+              <div>
+                <span className="eyebrow">{editingSlot ? 'EDIT SLOT' : 'CREATE 1:1 / PAID SLOT'}</span>
+                <h3>{editingSlot ? `Editing: ${editingSlot.title}` : 'Publish a 1:1 Slot (Price, Date & Time)'}</h3>
+                <p>Instantly syncs to <code>/mentorship</code> booking flow, Cashfree / Echo Wallet checkout, and Google Meet invites.</p>
+              </div>
+              {editingSlot && (
+                <button type="button" className="subtle-button" onClick={resetSlotForm}>
+                  <X size={14} /> Cancel Edit
+                </button>
+              )}
+            </div>
+
+            {speakers.length === 0 && (
+              <div className="mentorship-slot-warn">
+                <span>Add a verified mentor/speaker first before publishing 1:1 slots.</span>
+                <button
+                  type="button"
+                  className="button button-small"
+                  onClick={() => {
+                    setEditingSpeaker(null);
+                    setTab('speakers');
+                    setShowSpeakerForm(true);
+                  }}
+                >
+                  <UserPlus size={14} /> Add Mentor First
+                </button>
+              </div>
+            )}
+
+            {selectedSlotMentor && !selectedSlotMentor.mentor_email?.trim() && (
+              <div className="mentorship-slot-warn">
+                <span>
+                  <strong>{selectedSlotMentor.full_name}</strong> has no <code>mentor_email</code> set — Google Calendar invites will only go to the student.
+                </span>
+                <button
+                  type="button"
+                  className="subtle-button"
+                  onClick={() => {
+                    setSpeakerFormError('');
+                    setEditingSpeaker(selectedSlotMentor);
+                    setSpeakerForm(selectedSlotMentor);
+                    setShowSpeakerForm(true);
+                  }}
+                >
+                  Add Mentor Email
+                </button>
+              </div>
+            )}
+
+            {slotFormError && (
+              <div className="inline-message inline-message-error" role="alert">{slotFormError}</div>
+            )}
+
+            <div className="mentorship-slot-field">
+              <label>Session Type</label>
+              <div className="mentorship-type-pills" role="group" aria-label="Slot session type">
+                {(Object.keys(SLOT_TYPE_LABELS) as MentorshipSlotType[]).map(typeKey => (
+                  <button
+                    key={typeKey}
+                    type="button"
+                    className={`mentorship-type-pill${slotType === typeKey ? ' is-active' : ''}`}
+                    onClick={() => {
+                      setSlotType(typeKey);
+                      if (!editingSlot) {
+                        setSlotTitle(SLOT_TYPE_DEFAULT_TITLES[typeKey]);
+                        setSlotCapacity(typeKey === 'group' ? 8 : 1);
+                      }
+                    }}
+                  >
+                    {SLOT_TYPE_LABELS[typeKey]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mentorship-slot-grid">
+              <div className="mentorship-slot-field">
+                <label htmlFor="slot-mentor-select">Mentor *</label>
+                <select
+                  id="slot-mentor-select"
+                  value={slotMentorId}
+                  onChange={e => setSlotMentorId(e.target.value)}
+                >
+                  <option value="">Select mentor</option>
+                  {speakers.map(sp => (
+                    <option key={sp.id} value={sp.id}>
+                      {sp.full_name}{sp.mentor_email?.trim() ? '' : ' (no email)'}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="mentorship-slot-field">
+                <label htmlFor="slot-title-input">Slot Title *</label>
+                <input
+                  id="slot-title-input"
+                  type="text"
+                  placeholder="e.g. 1:1 Resume & Placement Prep"
+                  value={slotTitle}
+                  onChange={e => setSlotTitle(e.target.value)}
+                />
+              </div>
+
+              <div className="mentorship-slot-field">
+                <label htmlFor="slot-date-input">Date *</label>
+                <input
+                  id="slot-date-input"
+                  type="date"
+                  value={slotDate}
+                  onChange={e => setSlotDate(e.target.value)}
+                />
+              </div>
+
+              <div className="mentorship-slot-field">
+                <label htmlFor="slot-time-input">Start Time (IST) *</label>
+                <input
+                  id="slot-time-input"
+                  type="time"
+                  value={slotTime}
+                  onChange={e => setSlotTime(e.target.value)}
+                />
+                <div className="mentorship-quick-chips">
+                  {QUICK_TIMES.map(t => (
+                    <button
+                      key={t}
+                      type="button"
+                      className={`mentorship-quick-chip${slotTime.slice(0, 5) === t ? ' is-active' : ''}`}
+                      onClick={() => setSlotTime(t)}
+                    >
+                      {formatSlotTimeIst(t).replace(' IST', '')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mentorship-slot-field">
+                <label htmlFor="slot-duration-input">Duration (mins) *</label>
+                <input
+                  id="slot-duration-input"
+                  type="number"
+                  min={15}
+                  max={240}
+                  value={slotDuration}
+                  onChange={e => setSlotDuration(Number(e.target.value) || 45)}
+                />
+                <div className="mentorship-quick-chips">
+                  {QUICK_DURATIONS.map(d => (
+                    <button
+                      key={d}
+                      type="button"
+                      className={`mentorship-quick-chip${slotDuration === d ? ' is-active' : ''}`}
+                      onClick={() => setSlotDuration(d)}
+                    >
+                      {d}m
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mentorship-slot-field">
+                <label htmlFor="slot-capacity-input">Seats / Capacity</label>
+                <input
+                  id="slot-capacity-input"
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={slotCapacity}
+                  onChange={e => setSlotCapacity(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
+                />
+                <small style={{ fontSize: 11, color: '#92978F' }}>
+                  {slotCapacity === 1 ? 'Private 1:1 seat (locks after 1 booking).' : `${slotCapacity} students can book this slot.`}
+                </small>
+              </div>
+            </div>
+
+            <div className="mentorship-slot-grid">
+              <div className="mentorship-slot-field">
+                <label>Pricing Mode</label>
+                <div className="modal-segmented" role="group" aria-label="Slot pricing mode">
+                  <button
+                    type="button"
+                    className={!slotIsFree ? 'is-active' : ''}
+                    onClick={() => {
+                      setSlotIsFree(false);
+                      if (slotPrice <= 0) setSlotPrice(499);
+                    }}
+                  >
+                    Paid (INR)
+                  </button>
+                  <button
+                    type="button"
+                    className={slotIsFree ? 'is-active' : ''}
+                    onClick={() => {
+                      setSlotIsFree(true);
+                      setSlotPrice(0);
+                    }}
+                  >
+                    Free Session
+                  </button>
+                </div>
+              </div>
+
+              {!slotIsFree && (
+                <div className="mentorship-slot-field">
+                  <label htmlFor="slot-price-input">Price (INR ₹) *</label>
+                  <input
+                    id="slot-price-input"
+                    type="number"
+                    min={1}
+                    value={slotPrice}
+                    onChange={e => setSlotPrice(Number(e.target.value) || 0)}
+                  />
+                  <div className="mentorship-quick-chips">
+                    {QUICK_PRICES.map(p => (
+                      <button
+                        key={p}
+                        type="button"
+                        className={`mentorship-quick-chip${slotPrice === p ? ' is-active' : ''}`}
+                        onClick={() => setSlotPrice(p)}
+                      >
+                        ₹{p}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="mentorship-slot-footer">
+              <div className="mentorship-slot-preview">
+                <span>Live student preview</span>
+                <strong>
+                  {SLOT_TYPE_LABELS[slotType]} · {formatSlotDateIst(slotDate)} · {formatSlotTimeIst(slotTime)} · {slotDuration}m · {slotIsFree ? 'FREE' : `₹${slotPrice || 0}`}
+                </strong>
+              </div>
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="subtle-button"
+                  disabled={slotBusy || !slotMentorId || !slotDate || !slotTime}
+                  onClick={() => void handleSaveSlot('draft')}
+                >
+                  {slotBusy ? 'Saving…' : 'Save as Draft'}
+                </button>
+                <button
+                  type="button"
+                  className="button button-small"
+                  disabled={slotBusy || !slotMentorId || !slotDate || !slotTime}
+                  onClick={() => void handleSaveSlot('published')}
+                >
+                  <Plus size={15} /> {slotBusy ? 'Publishing…' : editingSlot ? 'Update & Live' : 'Publish Slot Live'}
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <div className="pane-header">
+            <h3>Published &amp; Saved Slots ({visibleSlots.length})</h3>
+            <div className="mentorship-quick-chips">
+              {(['all', 'published', 'draft', 'cancelled'] as const).map(f => (
+                <button
+                  key={f}
+                  type="button"
+                  className={`mentorship-quick-chip${slotFilter === f ? ' is-active' : ''}`}
+                  onClick={() => setSlotFilter(f)}
+                >
+                  {f.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mentorship-list">
+            {visibleSlots.map(slot => {
+              const mentor = speakersById.get(slot.mentor_id);
+              const slotBookings = bookings.filter(
+                b => b.slot_id === slot.id || (slot.session_id && b.session_id === slot.session_id),
+              );
+              const takenCount = slotBookings.filter(b =>
+                b.booking_status === 'paid' || b.booking_status === 'confirmed',
+              ).length;
+              const statusClass =
+                slot.status === 'published'
+                  ? 'mentorship-status-pill mentorship-status-pill--live'
+                  : slot.status === 'cancelled'
+                    ? 'mentorship-status-pill mentorship-status-pill--cancelled'
+                    : 'mentorship-status-pill mentorship-status-pill--draft';
+
+              return (
+                <article key={slot.id} className="mentorship-card">
+                  <div className="mentorship-card-head">
+                    <div className="mentorship-card-title">
+                      <b>{slot.title}</b>
+                      <small>
+                        {formatSlotDateIst(slot.slot_date)} · {formatSlotTimeIst(slot.start_time)} ({slot.duration_minutes} mins) · {mentor?.full_name || 'Mentor'}
+                      </small>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <span className="mentorship-slot-price-pill">
+                        {formatMentorshipPrice(slot.price_paise, slot.is_free)}
+                      </span>
+                      <span className={statusClass}>
+                        {slot.status === 'published' ? 'LIVE' : slot.status.toUpperCase()}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="mentorship-meta-row">
+                    <span className="mentorship-meta-chip">{SLOT_TYPE_LABELS[slot.session_type] || slot.session_type}</span>
+                    <span className="mentorship-meta-chip">Booked: <strong>{takenCount} / {slot.capacity}</strong></span>
+                    {mentor && !mentor.mentor_email?.trim() && (
+                      <span className="mentorship-meta-chip" style={{ borderColor: 'rgba(245, 158, 11, 0.45)', color: '#FCD34D' }}>
+                        No mentor_email (no invite)
+                      </span>
+                    )}
+                  </div>
+                  <div className="mentorship-card-actions">
+                    <button type="button" className="subtle-button" onClick={() => openEditSlot(slot)}>
+                      Edit Price / Time
+                    </button>
+                    {slot.status !== 'published' && (
+                      <button
+                        type="button"
+                        className="button button-small"
+                        disabled={slotBusy}
+                        onClick={() => void handleSlotStatusChange(slot, 'published')}
+                      >
+                        Go Live
+                      </button>
+                    )}
+                    {slot.status === 'published' && (
+                      <>
+                        <button
+                          type="button"
+                          className="subtle-button"
+                          disabled={slotBusy}
+                          onClick={() => void handleSlotStatusChange(slot, 'draft')}
+                        >
+                          Move to Draft
+                        </button>
+                        <button
+                          type="button"
+                          className="subtle-button"
+                          disabled={slotBusy}
+                          onClick={() => void handleSlotStatusChange(slot, 'cancelled')}
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    )}
+                    {slot.session_id && (
+                      <button
+                        type="button"
+                        className="subtle-button"
+                        onClick={() => {
+                          setSelectedSessionId(slot.session_id || '');
+                          setTab('bookings');
+                        }}
+                      >
+                        Bookings ({slotBookings.length})
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="subtle-button text-[#FCA5A5]"
+                      disabled={slotBusy}
+                      onClick={() => void handleDeleteSlot(slot)}
+                    >
+                      <Trash2 size={13} /> Delete
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+            {visibleSlots.length === 0 && (
+              <div className="mentorship-empty-card">
+                No {slotFilter === 'all' ? '' : `${slotFilter} `}slots yet. Use the form above to publish your first <strong>1:1 Slot</strong>.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* SESSIONS TAB */}
       {tab === 'sessions' && (
         <div className="tab-pane">
-          <div className="pane-header">
-            <h3>Publish mentor dates &amp; slots</h3>
-          </div>
-          <div className="mentorship-admin-note">
-            Publish a date and IST time for a mentor. These slots feed the public Book a session steps.
-          </div>
-          <div className="modal-grid-2" style={{ marginBottom: 16 }}>
-            <label>Mentor
-              <select value={slotMentorId} onChange={e => setSlotMentorId(e.target.value)}>
-                <option value="">Select mentor</option>
-                {speakers.map(sp => <option key={sp.id} value={sp.id}>{sp.full_name}</option>)}
-              </select>
-            </label>
-            <label>Title
-              <input value={slotTitle} onChange={e => setSlotTitle(e.target.value)} />
-            </label>
-            <label>Date
-              <input type="date" value={slotDate} onChange={e => setSlotDate(e.target.value)} />
-            </label>
-            <label>Start time (IST)
-              <input type="time" value={slotTime} onChange={e => setSlotTime(e.target.value)} />
-            </label>
-            <label>Duration (mins)
-              <input type="number" min={15} max={240} value={slotDuration} onChange={e => setSlotDuration(Number(e.target.value) || 45)} />
-            </label>
-            <label>Price (INR)
-              <input type="number" min={0} value={slotPrice} onChange={e => setSlotPrice(Number(e.target.value) || 0)} />
-            </label>
-            <label>Session type
-              <select value={slotType} onChange={e => setSlotType(e.target.value)}>
-                <option value="one_to_one">One-to-one</option>
-                <option value="group">Group</option>
-                <option value="career">Career guidance</option>
-                <option value="exam">Exam strategy</option>
-                <option value="research">Research guidance</option>
-              </select>
-            </label>
-          </div>
-          <button
-            type="button"
-            className="button button-small"
-            disabled={slotBusy || !slotMentorId || !slotDate || !slotTime}
-            onClick={() => {
-              if (!supabase) return;
-              setSlotBusy(true);
-              void supabase.rpc('admin_publish_mentorship_slot', {
-                p_mentor_id: slotMentorId,
-                p_slot_date: slotDate,
-                p_start_time: slotTime,
-                p_duration_minutes: slotDuration,
-                p_session_type: slotType,
-                p_title: slotTitle,
-                p_price_paise: Math.round(slotPrice * 100),
-                p_capacity: slotType === 'group' ? 8 : 1,
-              }).then(({ error }) => {
-                setSlotBusy(false);
-                if (error) onMessage(error.message);
-                else {
-                  onMessage('Slot published. It will appear on the public booking flow.');
-                  void loadAllData();
-                }
-              });
-            }}
-          >
-            {slotBusy ? 'Publishing…' : 'Publish slot'}
-          </button>
-          <div className="mentorship-list" style={{ margin: '16px 0 28px' }}>
-            {slots.map(slot => (
-              <article key={slot.id} className="mentorship-card">
-                <div className="mentorship-card-title">
-                  <b>{slot.title}</b>
-                  <small>{slot.slot_date} · {String(slot.start_time).slice(0, 5)} IST · {slot.session_type} · {formatMentorshipPrice(slot.price_paise, slot.is_free)}</small>
-                </div>
-              </article>
-            ))}
-            {slots.length === 0 && <div className="mentorship-empty-card">No availability slots published yet.</div>}
-          </div>
-
           <div className="pane-header">
             <h3>Mentorship Sessions</h3>
             <button
@@ -849,6 +1397,15 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
                   <span className="mentorship-meta-chip">
                     <CheckCircle size={13} /> Consent Recorded
                   </span>
+                  {sp.mentor_email?.trim() ? (
+                    <span className="mentorship-meta-chip" style={{ borderColor: 'rgba(182, 242, 13, 0.4)', color: '#D7FF81' }}>
+                      Invite Email: {sp.mentor_email}
+                    </span>
+                  ) : (
+                    <span className="mentorship-meta-chip" style={{ borderColor: 'rgba(245, 158, 11, 0.45)', color: '#FCD34D' }}>
+                      Missing mentor_email
+                    </span>
+                  )}
                 </div>
                 {sp.admin_notes && (
                   <div className="mentorship-admin-note">
@@ -927,9 +1484,20 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
                 </div>
                 <div className="mentorship-meta-row">
                   <span className="mentorship-meta-chip">Payment: <strong>{String(b.payment_status || 'pending').toUpperCase()}</strong></span>
+                  {b.meet_status && <span className="mentorship-meta-chip">Meet: <strong>{b.meet_status.toUpperCase()}</strong></span>}
                   {b.payment_reference && <span className="mentorship-meta-chip">Ref: <code>{b.payment_reference}</code></span>}
                   {b.attended && <span className="mentorship-status-pill mentorship-status-pill--live">Attended</span>}
                 </div>
+                {b.student_questions && (
+                  <div className="mentorship-admin-note">
+                    <span><b>Student questions:</b> {b.student_questions}</span>
+                  </div>
+                )}
+                {(b as { meet_error?: string | null }).meet_error && (
+                  <div className="mentorship-slot-warn">
+                    <span><b>Meet error:</b> {(b as { meet_error?: string | null }).meet_error}</span>
+                  </div>
+                )}
                 <div className="mentorship-card-actions">
                   {b.booking_status !== 'confirmed' && (
                     <button type="button" className="button button-small" onClick={() => void handleVerifyBookingPayment(b)}>
@@ -940,11 +1508,11 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
                     {b.attended ? 'Mark Unattended' : 'Mark Attended'}
                   </button>
                   {(b.booking_status === 'paid' || b.booking_status === 'confirmed' || b.meet_status === 'failed') && (
-                    <div className="mentorship-card-actions">
+                    <div className="mentorship-meet-row">
                       <input
                         type="url"
-                        placeholder="Paste Google Meet link"
-                        value={meetDrafts[b.id] || b.google_meet_url || ''}
+                        placeholder="Paste Google Meet link (https://meet.google.com/...)"
+                        value={meetDrafts[b.id] ?? b.google_meet_url ?? ''}
                         onChange={e => setMeetDrafts(prev => ({ ...prev, [b.id]: e.target.value }))}
                       />
                       <button
@@ -952,8 +1520,11 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
                         className="subtle-button"
                         onClick={() => {
                           if (!supabase) return;
-                          const url = (meetDrafts[b.id] || '').trim();
-                          if (!url) return;
+                          const url = (meetDrafts[b.id] ?? b.google_meet_url ?? '').trim();
+                          if (!url.startsWith('https://')) {
+                            onMessage('Enter a valid https:// Google Meet URL first.');
+                            return;
+                          }
                           void supabase.rpc('admin_set_mentorship_booking_meet', {
                             p_booking_id: b.id,
                             p_meet_url: url,
@@ -975,10 +1546,12 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
                           if (!supabase) return;
                           void supabase.functions.invoke('mentorship-fulfill', {
                             body: { booking_id: b.id, action: 'regenerate' },
-                          }).then(({ error }) => {
-                            if (error) onMessage('Could not regenerate the Meet link.');
-                            else {
-                              onMessage('Meet link regeneration requested.');
+                          }).then(({ data, error }) => {
+                            if (error) {
+                              onMessage('Could not regenerate the Meet link.');
+                            } else {
+                              const payload = data as { meet_url?: string | null; message?: string } | null;
+                              onMessage(payload?.message || (payload?.meet_url ? 'Google Meet link generated!' : 'Meet link still pending.'));
                               void loadAllData();
                             }
                           });

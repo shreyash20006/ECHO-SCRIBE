@@ -113,6 +113,59 @@ export const SESSION_TYPE_TO_SLOT: Record<string, MentorshipSlotType> = {
   'Research guidance': 'research',
 };
 
+export const SLOT_TYPE_LABELS: Record<MentorshipSlotType, string> = {
+  one_to_one: '1:1 Session',
+  group: 'Group',
+  career: 'Career guidance',
+  exam: 'Exam strategy',
+  research: 'Research guidance',
+};
+
+export const SLOT_TYPE_TO_LABEL: Record<MentorshipSlotType, string> = {
+  one_to_one: 'One-to-one',
+  group: 'Group',
+  career: 'Career guidance',
+  exam: 'Exam strategy',
+  research: 'Research guidance',
+};
+
+export function formatSlotDateIst(dateStr?: string | null): string {
+  if (!dateStr) return 'Date TBD';
+  const parsed = new Date(`${String(dateStr).slice(0, 10)}T00:00:00+05:30`);
+  if (Number.isNaN(parsed.getTime())) return String(dateStr);
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(parsed);
+}
+
+export function formatSlotTimeIst(timeStr?: string | null): string {
+  if (!timeStr) return 'Time TBD';
+  const match = /^(\d{1,2}):(\d{2})/.exec(String(timeStr).trim());
+  if (!match) return `${String(timeStr).slice(0, 5)} IST`;
+  const hours = Number(match[1]);
+  const minutes = match[2];
+  if (!Number.isFinite(hours) || hours < 0 || hours > 23) return `${String(timeStr).slice(0, 5)} IST`;
+  const suffix = hours >= 12 ? 'PM' : 'AM';
+  const h12 = hours % 12 === 0 ? 12 : hours % 12;
+  return `${h12}:${minutes} ${suffix} IST`;
+}
+
+export function getIstDateOffset(daysAhead = 1): string {
+  const target = new Date(Date.now() + daysAhead * 86_400_000);
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(target);
+  const pick = (type: string) => parts.find(p => p.type === type)?.value || '01';
+  return `${pick('year')}-${pick('month')}-${pick('day')}`;
+}
+
 export interface MentorshipAnalytics {
   total_guests: number;
   total_sessions: number;

@@ -1,8 +1,16 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Calendar, Clock, Search, Video } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { formatMentorshipPrice, type GuestSpeaker, type MentorshipSession } from '../lib/mentorshipCore';
+import {
+  SLOT_TYPE_LABELS,
+  formatMentorshipPrice,
+  formatSlotDateIst,
+  formatSlotTimeIst,
+  type GuestSpeaker,
+  type MentorshipSession,
+  type MentorshipSlot,
+} from '../lib/mentorshipCore';
 import type { MentorshipMetrics } from '../lib/mentorshipPresence';
 import { useHideOnScroll } from '../lib/useHideOnScroll';
 import { UserAvatar } from '../components/UserAvatar';
@@ -243,10 +251,14 @@ function createId(): string | null {
 export function MentorshipComingSoonPage() {
   const [metrics, setMetrics] = useState<MentorshipMetrics>({ liveNow: null, totalVisits: null });
   const [sessions, setSessions] = useState<MentorshipSession[]>([]);
+  const [liveSlots, setLiveSlots] = useState<MentorshipSlot[]>([]);
   const [search, setSearch] = useState('');
   const [activeChip, setActiveChip] = useState('All');
   const [selectedSessionId, setSelectedSessionId] = useState('');
   const [previewSessionId, setPreviewSessionId] = useState('');
+  const handleSlotsLoaded = useCallback((loaded: MentorshipSlot[]) => {
+    setLiveSlots(loaded);
+  }, []);
   const [visitId] = useState(createId);
   const [tabId] = useState(createId);
   const badgeRef = useRef<HTMLDivElement>(null);
@@ -355,7 +367,16 @@ export function MentorshipComingSoonPage() {
     });
   }, [sessions, search, activeChip]);
 
+  const slotBySessionId = useMemo(() => {
+    const map = new Map<string, MentorshipSlot>();
+    for (const slot of liveSlots) {
+      if (slot.session_id) map.set(slot.session_id, slot);
+    }
+    return map;
+  }, [liveSlots]);
+
   const featuredSession = sessions.find(s => s.id === selectedSessionId) || sessions[0] || null;
+  const featuredSlot = featuredSession ? slotBySessionId.get(featuredSession.id) : undefined;
   const heroSpeaker = featuredSession?.guest_speaker;
 
   return (
@@ -427,7 +448,7 @@ export function MentorshipComingSoonPage() {
                   </div>
                 </div>
                 <div className="mc-tags">
-                  <span>{featuredSession ? String(featuredSession.category).toUpperCase() : 'Expertise'}</span>
+                  <span>{featuredSlot ? SLOT_TYPE_LABELS[featuredSlot.session_type] : featuredSession ? String(featuredSession.category).toUpperCase() : 'Expertise'}</span>
                   <span>{featuredSession?.meeting_platform || 'Google Meet'}</span>
                 </div>
               </div>
@@ -436,7 +457,7 @@ export function MentorshipComingSoonPage() {
                 <h3>{featuredSession?.title || 'Session details'}</h3>
                 <p>
                   {featuredSession
-                    ? `${featuredSession.duration_minutes} mins · ${featuredSession.session_date} · ${formatMentorshipPrice(featuredSession.price_paise, featuredSession.is_free)}`
+                    ? `${featuredSession.duration_minutes} mins · ${formatSlotDateIst(featuredSession.session_date)} · ${formatSlotTimeIst(featuredSession.start_time)} · ${formatMentorshipPrice(featuredSession.price_paise, featuredSession.is_free)}`
                     : 'Format, duration, date and price'}
                 </p>
               </div>
@@ -486,7 +507,10 @@ export function MentorshipComingSoonPage() {
                 </div>
               ) : (
                 <div className="mc-grid">
-                  {filteredSessions.map((s, index) => (
+                  {filteredSessions.map((s, index) => {
+                    const matchedSlot = slotBySessionId.get(s.id);
+                    const isOneToOne = matchedSlot?.session_type === 'one_to_one' || Number(s.max_seats) === 1;
+                    return (
                     <article
                       key={s.id}
                       className="mc-tile"
@@ -495,6 +519,12 @@ export function MentorshipComingSoonPage() {
                       {s.cover_image_url && (
                         <img src={s.cover_image_url} alt={s.title} className="mc-cover" />
                       )}
+                      <div className="mc-tile-badge-row">
+                        <span className={`mc-slot-badge${isOneToOne ? ' mc-slot-badge--one' : ''}`}>
+                          {matchedSlot ? SLOT_TYPE_LABELS[matchedSlot.session_type] : isOneToOne ? '1:1 Session' : `${s.max_seats} Seats`}
+                        </span>
+                        <span className="mc-slot-price">{formatMentorshipPrice(s.price_paise, s.is_free)}</span>
+                      </div>
                       <div className="mc-who">
                         <MentorAvatar src={s.guest_speaker?.photo_url} name={s.guest_speaker?.full_name} />
                         <div>
@@ -506,35 +536,36 @@ export function MentorshipComingSoonPage() {
                       <p className="mc-muted mc-tile-copy">{s.short_description}</p>
                       <div className="mc-tags">
                         <span>{String(s.category || 'career').toUpperCase()}</span>
-                        <span><Calendar size={12} aria-hidden="true" />{s.session_date}</span>
-                        <span><Clock size={12} aria-hidden="true" />{String(s.start_time || '').slice(0, 5)} IST</span>
-                        <span><Video size={12} aria-hidden="true" />{formatMentorshipPrice(s.price_paise, s.is_free)}</span>
+                        <span><Calendar size={12} aria-hidden="true" />{formatSlotDateIst(s.session_date)}</span>
+                        <span><Clock size={12} aria-hidden="true" />{formatSlotTimeIst(s.start_time)}</span>
+                        <span><Video size={12} aria-hidden="true" />{s.duration_minutes} mins</span>
                       </div>
                       <div className="mc-tile-actions">
-                        <Link to="/app/mentorship" className="mc-btn p">
-                          {s.is_free ? 'Reserve Free Seat →' : `Book · ${formatMentorshipPrice(s.price_paise, false)} →`}
-                        </Link>
                         <button
                           type="button"
-                          className="mc-btn"
+                          className="mc-btn p"
                           onClick={() => {
                             setSelectedSessionId(s.id);
                             setPreviewSessionId(s.id);
                             document.getElementById('book')?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
                           }}
                         >
-                          Preview Booking
+                          {s.is_free ? 'Book Free Seat →' : `Book ${isOneToOne ? '1:1 ' : ''}· ${formatMentorshipPrice(s.price_paise, false)} →`}
                         </button>
+                        <Link to="/app/mentorship" className="mc-btn">
+                          My Bookings
+                        </Link>
                       </div>
                     </article>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </section>
           </Reveal>
 
           <Reveal delay={80}>
-            <MentorshipPaidBooking sessions={sessions} previewSessionId={previewSessionId} />
+            <MentorshipPaidBooking sessions={sessions} previewSessionId={previewSessionId} onSlotsLoaded={handleSlotsLoaded} />
           </Reveal>
 
           <Reveal delay={60}>
