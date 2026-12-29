@@ -7,7 +7,8 @@ import { ensureUserProfile } from '../lib/profileBootstrap';
 import { triggerOrderLifecycleEmail } from '../lib/orderEmails';
 import { getCachedCatalogueSnapshot, invalidateCatalogueCache } from '../lib/catalogueCache';
 import { getAuthEmailRedirectUrl, isNativeApp, registerBackOverlayHandler, setActiveWorkflowGuard, startGoogleOAuth, startMicrosoftOAuth, subscribeNetworkStatus } from '../lib/nativeBridge';
-import { getRoleLandingPath } from '../lib/nativeRouting.js';
+import { getPostLoginLandingPath } from '../lib/postLoginLanding';
+import { CampusLoggedInBar } from '../components/CampusLoggedInBar';
 import { formatOrderLifecycleLabel } from '../lib/workflowState.js';
 import { triggerNativeHaptic } from '../lib/nativeCapabilities';
 import {
@@ -129,7 +130,7 @@ export function LandingPage() {
       return <BrandedSplashScreen message="Signing you in…" />;
     }
     if (user) {
-      return <Navigate to={getRoleLandingPath(roles)} replace />;
+      return <Navigate to={getPostLoginLandingPath(roles)} replace />;
     }
   }
   if (isNativeApp()) {
@@ -137,7 +138,18 @@ export function LandingPage() {
       return <div className="state-screen native-loading-screen">Checking your ECHO account…</div>;
     }
     if (user) {
-      return <Navigate to={getRoleLandingPath(roles)} replace />;
+      const landingPath = getPostLoginLandingPath(roles);
+      if (landingPath !== '/') {
+        return <Navigate to={landingPath} replace />;
+      }
+      return (
+        <section className="section-wrap native-welcome-wrap">
+          <CampusLoggedInBar />
+          <div className="native-welcome-actions" style={{ marginTop: 18 }}>
+            <Link className="button full" to="/app">Open Campus Home</Link>
+          </div>
+        </section>
+      );
     }
     return (
       <section className={`section-wrap native-welcome-wrap${animateFirstVisit ? ' homepage-intro' : ''}`}>
@@ -222,6 +234,7 @@ function FaqAccordion({ items = HOME_FAQ_ITEMS }: { items?: [string, string][] }
   const primaryTarget = user ? '/app/orders/new' : '/login';
   return (
     <>
+      {user ? <CampusLoggedInBar /> : null}
       <ScrollStory
         links={{
           order: primaryTarget,
@@ -343,24 +356,26 @@ export function LoginPage() {
   const otpInputRef = useRef<HTMLInputElement | null>(null);
   const verifyButtonRef = useRef<HTMLButtonElement | null>(null);
 
-  let nextPath = '/app';
+  let nextPath = '/login';
+  let hasExplicitNext = false;
   let callbackError = '';
   try {
-    const target = new URL(requested || '/app', location.origin);
+    const target = new URL(requested || '/login', location.origin);
     callbackError =
       target.searchParams.get('error_description')
       || target.searchParams.get('error')
       || searchParams.get('error_description')
       || searchParams.get('error')
       || '';
-    if (target.origin === location.origin && /^\/(app|admin)(\/|$)/.test(target.pathname)) {
+    if (requested && target.origin === location.origin && /^\/(app|admin)(\/|$)/.test(target.pathname)) {
       target.searchParams.delete('error');
       target.searchParams.delete('error_code');
       target.searchParams.delete('error_description');
       nextPath = `${target.pathname}${target.search}${target.hash}`;
+      hasExplicitNext = true;
     }
   } catch {
-    // Keep safe /app fallback for malformed next parameter.
+    // Keep safe /login fallback for malformed next parameter.
   }
 
   useEffect(() => {
@@ -427,7 +442,7 @@ export function LoginPage() {
     if (authLoading) {
       return <BrandedSplashScreen message="Signing you in…" />;
     }
-    const landingTarget = nextPath === '/app' ? getRoleLandingPath(roles) : nextPath;
+    const landingTarget = hasExplicitNext ? nextPath : getPostLoginLandingPath(roles);
     return <Navigate to={landingTarget} replace />;
   }
 

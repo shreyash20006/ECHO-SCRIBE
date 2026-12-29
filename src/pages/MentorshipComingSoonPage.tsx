@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Calendar, Clock, Search, Video } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import {
@@ -255,7 +255,8 @@ export function MentorshipComingSoonPage() {
   const [search, setSearch] = useState('');
   const [activeChip, setActiveChip] = useState('All');
   const [selectedSessionId, setSelectedSessionId] = useState('');
-  const [previewSessionId, setPreviewSessionId] = useState('');
+  const [searchParams] = useSearchParams();
+  const [previewSessionId, setPreviewSessionId] = useState(() => searchParams.get('slot') || '');
   const handleSlotsLoaded = useCallback((loaded: MentorshipSlot[]) => {
     setLiveSlots(loaded);
   }, []);

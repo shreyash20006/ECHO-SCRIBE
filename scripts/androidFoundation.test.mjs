@@ -87,7 +87,7 @@ test('resolveNativeBackDecision protects overlays, unsaved workflows, sub-routes
 
 test('getAuthorizedMobileNavItems enforces role-scoped portal navigation without exposing unauthorized tabs', () => {
   const studentTabs = getAuthorizedMobileNavItems(['customer']).map(t => t.id);
-  assert.deepEqual(studentTabs, ['home', 'orders', 'new_order', 'profile']);
+  assert.deepEqual(studentTabs, ['home', 'manuals', 'orders', 'wallet', 'profile']);
   assert.equal(studentTabs.includes('admin'), false);
   assert.equal(studentTabs.includes('writer'), false);
   assert.equal(studentTabs.includes('runner'), false);

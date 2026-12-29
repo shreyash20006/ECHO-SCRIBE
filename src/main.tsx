@@ -5,10 +5,13 @@ import { AuthProvider } from './auth/AuthProvider';
 import { ThemeProvider } from './theme/ThemeProvider';
 import { RouteErrorBoundary } from './components/RouteErrorBoundary';
 import App from './App';
+import { consumeDevLandingQuery } from './lib/postLoginLanding';
 import './index.css';
 import './android-shell.css';
 import './student-console.css';
 import './web-premium.css';
+
+consumeDevLandingQuery();
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

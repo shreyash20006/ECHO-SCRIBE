@@ -1,8 +1,8 @@
 import { lazy } from 'react';
-import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { SiteLayout, Protected } from './components/SiteLayout';
-import { useAuth } from './auth/AuthProvider';
-import { getRoleLandingPath } from './lib/nativeRouting.js';
+import { PostLoginLandingSwitcher } from './components/PostLoginLandingSwitcher';
+
 
 const LandingPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.LandingPage })));
 const InfoPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.InfoPage })));
@@ -11,7 +11,7 @@ const AboutFounderPage = lazy(() => import('./pages/AboutFounderPage').then(m =>
 const PricingPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.PricingPage })));
 const PricingRatesPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.PricingRatesPage })));
 const LoginPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.LoginPage })));
-const DashboardPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.DashboardPage })));
+const CampusHomePage = lazy(() => import('./pages/CampusHomePage').then(m => ({ default: m.CampusHomePage })));
 const OrderPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.OrderPage })));
 const LegalPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.LegalPage })));
 const DownloadPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.DownloadPage })));
@@ -58,24 +58,13 @@ const ComponentShowcase = lazy(() =>
 );
 
 function RoleHome() {
-  const { roles } = useAuth();
-  const [searchParams] = useSearchParams();
-  const location = useLocation();
-  const state = location.state as { fromBack?: boolean; fromHomeNav?: boolean } | null;
-
-  if (searchParams.get('home') === '1' || state?.fromBack || state?.fromHomeNav) {
-    return <DashboardPage />;
-  }
-
-  const landingPath = getRoleLandingPath(roles);
-  if (landingPath !== '/app') {
-    return <Navigate to={landingPath} replace />;
-  }
-  return <DashboardPage />;
+  return <CampusHomePage />;
 }
 
 export default function App() {
   return (
+    <>
+      {import.meta.env.DEV ? <PostLoginLandingSwitcher /> : null}
       <Routes>
         <Route element={<SiteLayout />}>
           <Route index element={<LandingPage />} />
@@ -129,5 +118,6 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
+    </>
   );
 }

@@ -21,6 +21,7 @@ import { handoverStageToEmailEvent, triggerOrderLifecycleEmail, writerStatusToEm
 import { RunnerConsoleShell, type RunnerConsoleTab } from '../components/RunnerConsoleShell';
 import { WriterConsoleShell, type WriterConsoleTab } from '../components/WriterConsoleShell';
 import { StudentConsoleShell } from '../components/StudentConsoleShell';
+import { ProfileCampusActivity } from '../components/ProfileCampusActivity';
 import { UserAvatar } from '../components/UserAvatar';
 import { EchoOrderTrackingView } from '../components/EchoOrderTrackingView';
 import { PayoutPanel } from '../components/PayoutPanel';
@@ -3661,6 +3662,7 @@ export function ProfileWorkspace() {
         </span>
       }
     >
+      <ProfileCampusActivity />
       <div id="account-settings" className="role-profile grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* LEFT 7 COLUMNS: Academic & Role Profile Form */}
         <form className="xl:col-span-7 form-card profile-form flex flex-col gap-5 min-w-0" onSubmit={save} noValidate>

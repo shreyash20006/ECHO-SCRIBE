@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, BookOpen, Compass, FileText, GraduationCap, Search, Sparkles, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { getCachedCatalogueSnapshot } from '../lib/catalogueCache';
@@ -20,6 +20,7 @@ interface SubjectEntry {
 
 export function ExploreManualsPage() {
   const nav = useNavigate();
+  const [searchParams] = useSearchParams();
   const [courses, setCourses] = useState<any[]>([]);
   const [branches, setBranches] = useState<any[]>([]);
   const [terms, setTerms] = useState<any[]>([]);
@@ -29,7 +30,7 @@ export function ExploreManualsPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => searchParams.get('q') || '');
   const [selectedCourseId, setSelectedCourseId] = useState<string>('all');
   const [selectedTermId, setSelectedTermId] = useState<string>('all');
   const [selectedSubject, setSelectedSubject] = useState<SubjectEntry | null>(null);

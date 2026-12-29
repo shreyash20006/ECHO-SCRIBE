@@ -23,7 +23,7 @@ interface ServiceDef {
   icon: typeof FileText;
 }
 
-const MINI_SERVICES: ServiceDef[] = [
+export const MINI_SERVICES: ServiceDef[] = [
   {
     key: 'viva_qa_pack',
     title: 'Viva Q&A Revision Pack',
