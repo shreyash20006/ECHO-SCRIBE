@@ -845,6 +845,57 @@
   padding-top: 8px;
 }
 
+.mc-checkout {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.mc-book-error {
+  color: #ffb4a8;
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+
+.mc-result {
+  display: grid;
+  gap: 14px;
+  margin-top: 12px;
+  justify-items: start;
+}
+
+.mc-result .mc-btn.p {
+  width: auto;
+}
+
+.mc-result-success h2,
+.mc-result h2 {
+  margin: 0;
+}
+
+.mc-upcoming-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.mc-upcoming-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 18px;
+  border: 1px solid var(--mc-b);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.mc-upcoming-item h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
 .mc-become .mc-sub {
   margin-top: 8px;
 }

@@ -6,6 +6,7 @@ import { formatMentorshipPrice, type GuestSpeaker, type MentorshipSession } from
 import type { MentorshipMetrics } from '../lib/mentorshipPresence';
 import { useHideOnScroll } from '../lib/useHideOnScroll';
 import { UserAvatar } from '../components/UserAvatar';
+import { MentorshipPaidBooking } from '../components/MentorshipPaidBooking';
 import './mentorship-coming-soon.css';
 
 const FILTER_CHIPS = [
@@ -19,23 +20,6 @@ const FILTER_CHIPS = [
   'Career Guidance',
   'Medical & Pharmacy Careers',
 ];
-
-const SESSION_TYPES = [
-  'One-to-one',
-  'Group',
-  'Career guidance',
-  'Exam strategy',
-  'Research guidance',
-];
-
-const BOOKING_STEPS = [
-  ['Select session type', 'Choose the format that fits your goal best.'],
-  ['Choose a date', 'Available upcoming dates for your selected mentor session.'],
-  ['Choose a time slot', 'Live slots shown in IST — open slots ready to reserve.'],
-  ['Your questions', 'Tell the mentor what you want help with during the session.'],
-  ['Review booking', 'Confirm your session, date, time, and fee before checkout.'],
-  ['Checkout', 'Continue to Cashfree Checkout in My Bookings to pay & unlock your meeting link.'],
-] as const;
 
 const PIPELINE_STEPS = [
   { id: 'draft', label: 'Draft', detail: 'Start your mentor profile' },
@@ -261,11 +245,8 @@ export function MentorshipComingSoonPage() {
   const [sessions, setSessions] = useState<MentorshipSession[]>([]);
   const [search, setSearch] = useState('');
   const [activeChip, setActiveChip] = useState('All');
-  const [step, setStep] = useState(0);
-  const [stepDir, setStepDir] = useState<'fwd' | 'back'>('fwd');
-  const [selectedType, setSelectedType] = useState('Group');
   const [selectedSessionId, setSelectedSessionId] = useState('');
-  const [questions, setQuestions] = useState('');
+  const [previewSessionId, setPreviewSessionId] = useState('');
   const [visitId] = useState(createId);
   const [tabId] = useState(createId);
   const badgeRef = useRef<HTMLDivElement>(null);
@@ -376,12 +357,6 @@ export function MentorshipComingSoonPage() {
 
   const featuredSession = sessions.find(s => s.id === selectedSessionId) || sessions[0] || null;
   const heroSpeaker = featuredSession?.guest_speaker;
-  const progress = (step + 1) / BOOKING_STEPS.length;
-
-  const goToStep = (next: number) => {
-    setStepDir(next >= step ? 'fwd' : 'back');
-    setStep(next);
-  };
 
   return (
     <div className="echo-connect">
@@ -544,7 +519,7 @@ export function MentorshipComingSoonPage() {
                           className="mc-btn"
                           onClick={() => {
                             setSelectedSessionId(s.id);
-                            goToStep(4);
+                            setPreviewSessionId(s.id);
                             document.getElementById('book')?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
                           }}
                         >
@@ -559,128 +534,7 @@ export function MentorshipComingSoonPage() {
           </Reveal>
 
           <Reveal delay={80}>
-            <section id="book" className="mc-book-shell mc-section">
-              <div className="mc-book-head">
-                <div>
-                  <p className="mc-eye">Booking</p>
-                  <h2>Book a session</h2>
-                </div>
-                <p className="mc-step-count" aria-live="polite">Step {step + 1} of {BOOKING_STEPS.length}</p>
-              </div>
-
-              <ol className="mc-stepper" aria-label="Booking progress">
-                {BOOKING_STEPS.map(([title], i) => (
-                  <li
-                    key={title}
-                    className={i < step ? 'is-done' : i === step ? 'is-current' : ''}
-                    aria-current={i === step ? 'step' : undefined}
-                  >
-                    <span className="mc-stepper-index">{i + 1}</span>
-                    <span className="mc-stepper-label">{title}</span>
-                  </li>
-                ))}
-              </ol>
-              <div className="mc-progress-track" aria-hidden="true">
-                <span className="mc-progress-fill" style={{ transform: `scaleX(${progress})` }} />
-              </div>
-
-              <div key={step} className={`mc-pane mc-pane-${stepDir}`} aria-live="polite">
-                <h3>{step + 1}. {BOOKING_STEPS[step][0]}</h3>
-                <p className="mc-muted">{BOOKING_STEPS[step][1]}</p>
-
-                {step === 0 && (
-                  <div className="mc-choice-row">
-                    {SESSION_TYPES.map(t => (
-                      <button
-                        key={t}
-                        type="button"
-                        className="mc-chip"
-                        aria-pressed={selectedType === t}
-                        onClick={() => setSelectedType(t)}
-                      >
-                        {t}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {step === 1 && (
-                  <div className="mc-choice-row">
-                    {sessions.length > 0 ? sessions.map(s => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        className="mc-chip"
-                        aria-pressed={featuredSession?.id === s.id}
-                        onClick={() => setSelectedSessionId(s.id)}
-                      >
-                        {s.session_date} · {s.title}
-                      </button>
-                    )) : <p className="mc-muted">No dates published yet.</p>}
-                  </div>
-                )}
-
-                {step === 2 && (
-                  <div className="mc-choice-row">
-                    {featuredSession ? (
-                      <button type="button" className="mc-chip" aria-pressed="true">
-                        {String(featuredSession.start_time || '').slice(0, 5)} IST · {featuredSession.duration_minutes} mins ({featuredSession.meeting_platform || 'Google Meet'})
-                      </button>
-                    ) : <p className="mc-muted">Select a session first.</p>}
-                  </div>
-                )}
-
-                {step === 3 && (
-                  <textarea
-                    rows={3}
-                    className="mc-textarea"
-                    aria-label="Questions for the mentor"
-                    placeholder="Write what you'd like help with (e.g. resume review, placement prep, research advice)..."
-                    value={questions}
-                    onChange={e => setQuestions(e.target.value)}
-                  />
-                )}
-
-                {step === 4 && (
-                  <div className="mc-review">
-                    <div><strong>Format:</strong> {selectedType}</div>
-                    <div><strong>Session:</strong> {featuredSession?.title || 'Select a published session'}</div>
-                    <div><strong>Mentor:</strong> {featuredSession?.guest_speaker?.full_name || 'Verified Host'}</div>
-                    <div><strong>Schedule:</strong> {featuredSession ? `${featuredSession.session_date} · ${String(featuredSession.start_time || '').slice(0, 5)} IST (${featuredSession.duration_minutes} mins)` : 'TBD'}</div>
-                    <div><strong>Fee:</strong> <span className="mc-fee">{featuredSession ? formatMentorshipPrice(featuredSession.price_paise, featuredSession.is_free) : '—'}</span></div>
-                  </div>
-                )}
-
-                {step === 5 && (
-                  <div className="mc-choice-row">
-                    <Link to="/app/mentorship" className="mc-btn p">
-                      {featuredSession && !featuredSession.is_free
-                        ? `Open Cashfree Checkout (${formatMentorshipPrice(featuredSession.price_paise, false)}) →`
-                        : 'Open My Bookings →'}
-                    </Link>
-                  </div>
-                )}
-              </div>
-
-              <div className="mc-book-nav">
-                <button
-                  type="button"
-                  className="mc-btn"
-                  disabled={step === 0}
-                  onClick={() => goToStep(Math.max(0, step - 1))}
-                >
-                  Back
-                </button>
-                <button
-                  type="button"
-                  className="mc-btn p"
-                  disabled={step === BOOKING_STEPS.length - 1}
-                  onClick={() => goToStep(Math.min(BOOKING_STEPS.length - 1, step + 1))}
-                >
-                  Continue
-                </button>
-              </div>
-            </section>
+            <MentorshipPaidBooking sessions={sessions} previewSessionId={previewSessionId} />
           </Reveal>
 
           <Reveal delay={60}>

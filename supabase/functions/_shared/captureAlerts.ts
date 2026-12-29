@@ -108,10 +108,20 @@ export async function sendMentorshipConfirmedNotifications(params: {
   let durationMinutes = 60;
   let timeZone = "Asia/Kolkata";
   let meetUrl = "";
+  let studentQuestions = "";
+  let mentorEmail = "";
+  let mentorName = "Mentor";
 
   try {
+    const bookingRows = await serviceRest(
+      `mentorship_bookings?id=eq.${encodeURIComponent(params.bookingId)}&select=google_meet_url,student_questions`,
+    );
+    const booking = Array.isArray(bookingRows) ? bookingRows[0] : null;
+    meetUrl = String(booking?.google_meet_url || "").trim();
+    studentQuestions = String(booking?.student_questions || "").trim();
+
     const sRows = await serviceRest(
-      `mentorship_sessions?id=eq.${encodeURIComponent(params.sessionId)}&select=title,session_date,start_time,duration_minutes,time_zone,google_meet_url`,
+      `mentorship_sessions?id=eq.${encodeURIComponent(params.sessionId)}&select=title,session_date,start_time,duration_minutes,time_zone,google_meet_url,guest_speaker_id`,
     );
     const s = Array.isArray(sRows) ? sRows[0] : null;
     if (s) {
@@ -120,7 +130,15 @@ export async function sendMentorshipConfirmedNotifications(params: {
       startTime = String(s.start_time || "").slice(0, 5);
       durationMinutes = Number(s.duration_minutes || 60);
       timeZone = String(s.time_zone || "Asia/Kolkata");
-      meetUrl = String(s.google_meet_url || "").trim();
+      if (!meetUrl) meetUrl = String(s.google_meet_url || "").trim();
+      if (s.guest_speaker_id) {
+        const mentorRows = await serviceRest(
+          `guest_speakers?id=eq.${encodeURIComponent(String(s.guest_speaker_id))}&select=full_name,mentor_email`,
+        );
+        const mentor = Array.isArray(mentorRows) ? mentorRows[0] : null;
+        mentorName = String(mentor?.full_name || mentorName);
+        mentorEmail = String(mentor?.mentor_email || "").trim();
+      }
     }
   } catch {
     // Fallback to safe defaults if session metadata read fails.
@@ -169,6 +187,7 @@ export async function sendMentorshipConfirmedNotifications(params: {
         { label: "Payment Method", value: (params.methodName || "Cashfree").toUpperCase() },
         { label: "Cashfree Payment ID", value: params.cfPaymentId, mono: true },
         { label: "Booking ID", value: params.bookingId.slice(0, 8).toUpperCase(), mono: true },
+        ...(studentQuestions ? [{ label: "Your questions", value: studentQuestions }] : []),
       ],
       ctaLabel: meetUrl ? "Join Google Meet / Dashboard →" : "Open My Mentorship Dashboard →",
       ctaUrl: meetUrl || "https://echoscribe.shop/app/mentorship",
@@ -215,6 +234,46 @@ export async function sendMentorshipConfirmedNotifications(params: {
         tags: ["admin-alert", "mentorship"],
       });
       await updateNotificationLog(adminKey, res.sent ? "sent" : res.skipped ? "skipped" : "failed", res.error);
+    }
+  }
+
+  if (mentorEmail) {
+    const mentorKey = `mentorship_confirmed:mentor:${params.bookingId}`;
+    if (await claimNotificationKey(mentorKey, "email", "mentorship_mentor_confirmed", mentorEmail)) {
+      const mentorHtml = buildEchoEmailHtml({
+        badge: "MENTORSHIP",
+        eyebrow: "NEW CONFIRMED SESSION",
+        eyebrowColor: "#B6F20D",
+        title: sessionTitle,
+        greetingName: mentorName,
+        introText: "a student booking is confirmed. Session details and the Google Meet link are below.",
+        calloutHtml: meetUrl
+          ? `<div style="background-color:#1F2B00;border:1px solid #5D8200;border-radius:14px;padding:14px 16px;">
+              <div style="font-size:10.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#D7FF81;">GOOGLE MEET LINK</div>
+              <div style="font-size:13px;font-weight:700;color:#B6F20D;margin-top:4px;word-break:break-all;">
+                <a href="${escapeHtml(meetUrl)}" style="color:#B6F20D;text-decoration:underline;">${escapeHtml(meetUrl)}</a>
+              </div>
+            </div>`
+          : `<div style="background-color:#261E09;border:1px solid #664C12;border-radius:14px;padding:14px 16px;">
+              <div style="font-size:12.5px;color:#FDE68A;">The Meet link is being prepared. Admin will share it if automatic generation is delayed.</div>
+            </div>`,
+        rows: [
+          { label: "Student", value: studentName },
+          { label: "Schedule", value: scheduleLabel },
+          ...(studentQuestions ? [{ label: "Student questions", value: studentQuestions }] : []),
+        ],
+        ctaLabel: meetUrl ? "Join Google Meet →" : "Open ECHO SCRIBE →",
+        ctaUrl: meetUrl || "https://echoscribe.shop/mentorship",
+        preheader: `Confirmed mentorship session: ${sessionTitle}`,
+      });
+      const mentorRes = await sendBrevoEmail({
+        toEmail: mentorEmail,
+        toName: mentorName,
+        subject: `Session Confirmed: ${sessionTitle} | ECHO SCRIBE`,
+        htmlContent: mentorHtml,
+        tags: ["mentorship-mentor-confirmed", params.source],
+      });
+      await updateNotificationLog(mentorKey, mentorRes.sent ? "sent" : mentorRes.skipped ? "skipped" : "failed", mentorRes.error);
     }
   }
 
