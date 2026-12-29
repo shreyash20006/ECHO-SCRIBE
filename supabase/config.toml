@@ -95,6 +95,9 @@ verify_jwt = true
 [functions.mentorship-cashfree]
 verify_jwt = true
 
+[functions.mentorship-fulfill]
+verify_jwt = true
+
 [functions.growth-notify]
 verify_jwt = true
 

@@ -729,8 +729,8 @@ export function StudentMentorshipHub() {
                 <div className="flex flex-col gap-4">
                   {myBookings.map(b => {
                     const isConfirmed =
-                      b.booking_status === 'confirmed' && (b.payment_status === 'free' || b.payment_status === 'success');
-                    const unlockedUrl = unlockedMeetUrls[b.id];
+                      (b.booking_status === 'confirmed' || b.booking_status === 'paid') && (b.payment_status === 'free' || b.payment_status === 'success');
+                    const unlockedUrl = unlockedMeetUrls[b.id] || b.google_meet_url || '';
 
                     return (
                       <article

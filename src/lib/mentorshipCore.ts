@@ -18,7 +18,30 @@ export interface GuestSpeaker {
   consent_notes?: string;
   guest_fee_paise?: number;
   admin_notes?: string;
+  mentor_email?: string;
+  mentor_phone?: string;
   created_at?: string;
+}
+
+export type MentorshipSlotType = 'one_to_one' | 'group' | 'career' | 'exam' | 'research';
+
+export interface MentorshipSlot {
+  id: string;
+  mentor_id: string;
+  session_id?: string | null;
+  slot_date: string;
+  start_time: string;
+  duration_minutes: number;
+  session_type: MentorshipSlotType;
+  title: string;
+  price_paise: number;
+  is_free: boolean;
+  capacity: number;
+  status: 'draft' | 'published' | 'cancelled';
+  mentor_name?: string;
+  mentor_designation?: string;
+  mentor_organization?: string;
+  mentor_photo_url?: string;
 }
 
 export interface MentorshipSession {
@@ -64,7 +87,7 @@ export interface MentorshipBooking {
   student_name: string;
   student_email: string;
   student_phone?: string;
-  booking_status: 'pending_payment' | 'payment_verification_pending' | 'confirmed' | 'cancelled' | 'refunded';
+  booking_status: 'pending_payment' | 'payment_verification_pending' | 'paid' | 'confirmed' | 'cancelled' | 'failed' | 'refunded';
   payment_status: 'free' | 'pending' | 'success' | 'failed' | 'refunded';
   payment_reference?: string;
   amount_paise: number;
@@ -72,9 +95,23 @@ export interface MentorshipBooking {
   attended: boolean;
   certificate_issued: boolean;
   certificate_url?: string;
+  slot_id?: string | null;
+  student_questions?: string | null;
+  session_type?: string | null;
+  google_meet_url?: string | null;
+  meet_status?: string | null;
+  hold_expires_at?: string | null;
   created_at?: string;
   session?: MentorshipSession;
 }
+
+export const SESSION_TYPE_TO_SLOT: Record<string, MentorshipSlotType> = {
+  'One-to-one': 'one_to_one',
+  Group: 'group',
+  'Career guidance': 'career',
+  'Exam strategy': 'exam',
+  'Research guidance': 'research',
+};
 
 export interface MentorshipAnalytics {
   total_guests: number;

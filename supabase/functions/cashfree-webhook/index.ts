@@ -13,6 +13,7 @@ import {
   sendWalletTopupNotifications,
 } from "../_shared/captureAlerts.ts";
 import { sendCashfreePaymentReceiptEmail } from "../_shared/transactionalEmail.ts";
+import { fulfillMentorshipBooking } from "../_shared/googleMeet.ts";
 
 async function sha256Hex(bytes: Uint8Array) {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
@@ -166,6 +167,7 @@ Deno.serve(async (req: Request) => {
           p_method: methodName,
         });
         await markEvent(eventId, "processed");
+        await fulfillMentorshipBooking(String(booking.id)).catch(() => undefined);
         if (newlyCaptured === true) {
           await sendMentorshipConfirmedNotifications({
             bookingId: String(booking.id),

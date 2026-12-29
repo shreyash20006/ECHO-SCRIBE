@@ -33,6 +33,7 @@ import {
   type MentorshipAnalytics,
   type MentorshipBooking,
   type MentorshipSession,
+  type MentorshipSlot,
 } from '../lib/mentorshipCore';
 
 export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: string) => void }) {
@@ -50,6 +51,16 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingSpeakerPhoto, setUploadingSpeakerPhoto] = useState(false);
   const [schemaUnprovisioned, setSchemaUnprovisioned] = useState(false);
+  const [slots, setSlots] = useState<MentorshipSlot[]>([]);
+  const [slotMentorId, setSlotMentorId] = useState('');
+  const [slotDate, setSlotDate] = useState('');
+  const [slotTime, setSlotTime] = useState('18:00');
+  const [slotDuration, setSlotDuration] = useState(45);
+  const [slotType, setSlotType] = useState('one_to_one');
+  const [slotTitle, setSlotTitle] = useState('1:1 mentorship session');
+  const [slotPrice, setSlotPrice] = useState(499);
+  const [slotBusy, setSlotBusy] = useState(false);
+  const [meetDrafts, setMeetDrafts] = useState<Record<string, string>>({});
 
   // Speaker Modal / Form State
   const [showSpeakerForm, setShowSpeakerForm] = useState(false);
@@ -110,12 +121,14 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
     setLoadError('');
 
     try {
-      const [spRes, ssRes, bkRes, anRes] = await Promise.all([
+      const [spRes, ssRes, bkRes, anRes, slotRes] = await Promise.all([
         supabase.from('guest_speakers').select('*').order('created_at', { ascending: false }),
         supabase.from('mentorship_sessions').select('*, guest_speaker:guest_speakers(*)').order('created_at', { ascending: false }),
         supabase.from('mentorship_bookings').select('*, session:mentorship_sessions(*)').order('created_at', { ascending: false }),
         supabase.rpc('admin_mentorship_analytics'),
+        supabase.from('mentorship_slots').select('*').order('slot_date', { ascending: true }),
       ]);
+      if (!slotRes.error) setSlots((slotRes.data ?? []) as MentorshipSlot[]);
 
       const firstErr = spRes.error || ssRes.error || bkRes.error;
       if (firstErr) {
@@ -508,6 +521,84 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
       {tab === 'sessions' && (
         <div className="tab-pane">
           <div className="pane-header">
+            <h3>Publish mentor dates &amp; slots</h3>
+          </div>
+          <div className="mentorship-admin-note">
+            Publish a date and IST time for a mentor. These slots feed the public Book a session steps.
+          </div>
+          <div className="modal-grid-2" style={{ marginBottom: 16 }}>
+            <label>Mentor
+              <select value={slotMentorId} onChange={e => setSlotMentorId(e.target.value)}>
+                <option value="">Select mentor</option>
+                {speakers.map(sp => <option key={sp.id} value={sp.id}>{sp.full_name}</option>)}
+              </select>
+            </label>
+            <label>Title
+              <input value={slotTitle} onChange={e => setSlotTitle(e.target.value)} />
+            </label>
+            <label>Date
+              <input type="date" value={slotDate} onChange={e => setSlotDate(e.target.value)} />
+            </label>
+            <label>Start time (IST)
+              <input type="time" value={slotTime} onChange={e => setSlotTime(e.target.value)} />
+            </label>
+            <label>Duration (mins)
+              <input type="number" min={15} max={240} value={slotDuration} onChange={e => setSlotDuration(Number(e.target.value) || 45)} />
+            </label>
+            <label>Price (INR)
+              <input type="number" min={0} value={slotPrice} onChange={e => setSlotPrice(Number(e.target.value) || 0)} />
+            </label>
+            <label>Session type
+              <select value={slotType} onChange={e => setSlotType(e.target.value)}>
+                <option value="one_to_one">One-to-one</option>
+                <option value="group">Group</option>
+                <option value="career">Career guidance</option>
+                <option value="exam">Exam strategy</option>
+                <option value="research">Research guidance</option>
+              </select>
+            </label>
+          </div>
+          <button
+            type="button"
+            className="button button-small"
+            disabled={slotBusy || !slotMentorId || !slotDate || !slotTime}
+            onClick={() => {
+              if (!supabase) return;
+              setSlotBusy(true);
+              void supabase.rpc('admin_publish_mentorship_slot', {
+                p_mentor_id: slotMentorId,
+                p_slot_date: slotDate,
+                p_start_time: slotTime,
+                p_duration_minutes: slotDuration,
+                p_session_type: slotType,
+                p_title: slotTitle,
+                p_price_paise: Math.round(slotPrice * 100),
+                p_capacity: slotType === 'group' ? 8 : 1,
+              }).then(({ error }) => {
+                setSlotBusy(false);
+                if (error) onMessage(error.message);
+                else {
+                  onMessage('Slot published. It will appear on the public booking flow.');
+                  void loadAllData();
+                }
+              });
+            }}
+          >
+            {slotBusy ? 'Publishing…' : 'Publish slot'}
+          </button>
+          <div className="mentorship-list" style={{ margin: '16px 0 28px' }}>
+            {slots.map(slot => (
+              <article key={slot.id} className="mentorship-card">
+                <div className="mentorship-card-title">
+                  <b>{slot.title}</b>
+                  <small>{slot.slot_date} · {String(slot.start_time).slice(0, 5)} IST · {slot.session_type} · {formatMentorshipPrice(slot.price_paise, slot.is_free)}</small>
+                </div>
+              </article>
+            ))}
+            {slots.length === 0 && <div className="mentorship-empty-card">No availability slots published yet.</div>}
+          </div>
+
+          <div className="pane-header">
             <h3>Mentorship Sessions</h3>
             <button
               className="button button-small"
@@ -848,6 +939,55 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
                   <button type="button" className="subtle-button" onClick={() => void handleToggleAttendance(b)}>
                     {b.attended ? 'Mark Unattended' : 'Mark Attended'}
                   </button>
+                  {(b.booking_status === 'paid' || b.booking_status === 'confirmed' || b.meet_status === 'failed') && (
+                    <div className="mentorship-card-actions">
+                      <input
+                        type="url"
+                        placeholder="Paste Google Meet link"
+                        value={meetDrafts[b.id] || b.google_meet_url || ''}
+                        onChange={e => setMeetDrafts(prev => ({ ...prev, [b.id]: e.target.value }))}
+                      />
+                      <button
+                        type="button"
+                        className="subtle-button"
+                        onClick={() => {
+                          if (!supabase) return;
+                          const url = (meetDrafts[b.id] || '').trim();
+                          if (!url) return;
+                          void supabase.rpc('admin_set_mentorship_booking_meet', {
+                            p_booking_id: b.id,
+                            p_meet_url: url,
+                          }).then(({ error }) => {
+                            if (error) onMessage(error.message);
+                            else {
+                              onMessage('Meet link saved for this booking.');
+                              void loadAllData();
+                            }
+                          });
+                        }}
+                      >
+                        Save Meet link
+                      </button>
+                      <button
+                        type="button"
+                        className="subtle-button"
+                        onClick={() => {
+                          if (!supabase) return;
+                          void supabase.functions.invoke('mentorship-fulfill', {
+                            body: { booking_id: b.id, action: 'regenerate' },
+                          }).then(({ error }) => {
+                            if (error) onMessage('Could not regenerate the Meet link.');
+                            else {
+                              onMessage('Meet link regeneration requested.');
+                              void loadAllData();
+                            }
+                          });
+                        }}
+                      >
+                        Regenerate Meet
+                      </button>
+                    </div>
+                  )}
                   {b.payment_status === 'success' && Number(b.amount_paise || 0) > 0 && (
                     <button
                       type="button"
@@ -983,6 +1123,14 @@ export function AdminMentorshipManagement({ onMessage }: { onMessage: (msg: stri
                         placeholder="e.g. Senior Software Engineer"
                         value={speakerForm.designation || ''}
                         onChange={e => setSpeakerForm(f => ({ ...f, designation: e.target.value }))}
+                      />
+                    </label>
+                    <label>Mentor email
+                      <input
+                        type="email"
+                        placeholder="mentor@example.com"
+                        value={speakerForm.mentor_email || ''}
+                        onChange={e => setSpeakerForm(f => ({ ...f, mentor_email: e.target.value }))}
                       />
                     </label>
                     <label>Current Organization *
