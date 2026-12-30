@@ -213,6 +213,35 @@ export function AdminPhase3Panel({ onMessage }: { onMessage: (msg: string) => vo
     }
   };
 
+  const handleDraftAiReply = async (row: AdminTicket) => {
+    if (!supabase) return;
+    setBusyId(`ai-${row.id}`);
+    try {
+      const { data, error } = await supabase.functions.invoke('admin-ai-assistant', {
+        body: {
+          mode: 'support_reply',
+          ticket: {
+            category: row.category,
+            subject: row.subject,
+            order_reference: row.order_reference,
+            description: row.description,
+            status: row.status,
+          },
+        },
+      });
+      if (error || data?.error || !data?.reply) {
+        onMessage(String(data?.error || error?.message || 'AI draft failed. Redeploy admin-ai-assistant if not updated yet.'));
+        return;
+      }
+      setReplyDrafts(prev => ({ ...prev, [row.id]: String(data.reply).trim() }));
+      onMessage('AI draft reply ready — review it and click Reply & Resolve (or In Review).');
+    } catch (err) {
+      onMessage(err instanceof Error ? err.message : 'Unable to reach AI Copilot.');
+    } finally {
+      setBusyId('');
+    }
+  };
+
   const handleTicketUpdate = async (row: AdminTicket, status: AdminTicket['status']) => {
     if (!supabase) return;
     setBusyId(row.id);
@@ -288,8 +317,18 @@ export function AdminPhase3Panel({ onMessage }: { onMessage: (msg: string) => vo
   };
 
   const visibleTickets = ticketFilter === 'all' ? tickets : tickets.filter(t => t.status === ticketFilter);
-  const openTicketsCount = tickets.filter(t => t.status === 'open' || t.status === 'in_review').length;
+  const openTicketsCount = tickets.filter(t => t.status === 'open').length;
+  const inReviewTicketsCount = tickets.filter(t => t.status === 'in_review').length;
+  const resolvedTicketsCount = tickets.filter(t => t.status === 'resolved' || t.status === 'closed').length;
+  const activeTicketsCount = openTicketsCount + inReviewTicketsCount;
   const pendingMentorsCount = mentorApps.filter(m => m.status === 'submitted' || m.status === 'under_review').length;
+  const ticketCountByFilter: Record<'all' | AdminTicket['status'], number> = {
+    all: tickets.length,
+    open: openTicketsCount,
+    in_review: inReviewTicketsCount,
+    resolved: tickets.filter(t => t.status === 'resolved').length,
+    closed: tickets.filter(t => t.status === 'closed').length,
+  };
 
   return (
     <section className="dashboard-list flex flex-col gap-4">
@@ -316,9 +355,9 @@ export function AdminPhase3Panel({ onMessage }: { onMessage: (msg: string) => vo
           <span>Internships, hackathons &amp; more</span>
         </div>
         <div className="mentorship-kpi">
-          <small>Open Support Tickets</small>
-          <b>{openTicketsCount}</b>
-          <span>{tickets.length} total tickets</span>
+          <small>Support Tickets (All)</small>
+          <b>{activeTicketsCount} Open / {tickets.length} Total</b>
+          <span>{inReviewTicketsCount} in review · {resolvedTicketsCount} resolved/closed</span>
         </div>
         <div className="mentorship-kpi mentorship-kpi--accent">
           <small>Pending Mentor Apps</small>
@@ -332,7 +371,7 @@ export function AdminPhase3Panel({ onMessage }: { onMessage: (msg: string) => vo
           <Sparkles size={15} /> Opportunities ({opportunities.length})
         </button>
         <button type="button" className={tab === 'tickets' ? 'tab active' : 'tab'} onClick={() => setTab('tickets')}>
-          <LifeBuoy size={15} /> Support Tickets ({openTicketsCount})
+          <LifeBuoy size={15} /> Support Tickets ({activeTicketsCount}/{tickets.length})
         </button>
         <button type="button" className={tab === 'mentors' ? 'tab active' : 'tab'} onClick={() => setTab('mentors')}>
           <UserCheck size={15} /> Mentor Apps ({pendingMentorsCount})
@@ -468,7 +507,7 @@ export function AdminPhase3Panel({ onMessage }: { onMessage: (msg: string) => vo
                 className={`mentorship-quick-chip${ticketFilter === f ? ' is-active' : ''}`}
                 onClick={() => setTicketFilter(f)}
               >
-                {f.replace('_', ' ').toUpperCase()}
+                {f.replace('_', ' ').toUpperCase()} ({ticketCountByFilter[f]})
               </button>
             ))}
           </div>
@@ -488,22 +527,34 @@ export function AdminPhase3Panel({ onMessage }: { onMessage: (msg: string) => vo
                   </span>
                 </div>
                 <p className="mentorship-card-desc">{row.description}</p>
-                <div className="mentorship-meet-row">
-                  <input
-                    type="text"
-                    placeholder="Write support reply shown to user…"
+                <div className="flex flex-col gap-2">
+                  <textarea
+                    rows={3}
+                    placeholder="Write support reply shown to user — or click AI Draft Reply below…"
                     value={replyDrafts[row.id] ?? row.admin_reply ?? ''}
                     onChange={e => setReplyDrafts(prev => ({ ...prev, [row.id]: e.target.value }))}
+                    className="w-full rounded-[12px] bg-[#0A0A0A] border border-[#343834] px-3.5 py-2.5 text-[13px] text-[#F5F5F0] leading-relaxed focus:border-[#B6F20D] focus:outline-none"
                   />
-                  <button type="button" className="subtle-button" disabled={busyId === row.id} onClick={() => void handleTicketUpdate(row, 'in_review')}>
-                    In Review
-                  </button>
-                  <button type="button" className="button button-small" disabled={busyId === row.id} onClick={() => void handleTicketUpdate(row, 'resolved')}>
-                    Reply &amp; Resolve
-                  </button>
-                  <button type="button" className="subtle-button" disabled={busyId === row.id} onClick={() => void handleTicketUpdate(row, 'closed')}>
-                    Close
-                  </button>
+                  <div className="mentorship-card-actions">
+                    <button
+                      type="button"
+                      className="subtle-button"
+                      disabled={busyId === `ai-${row.id}` || busyId === row.id}
+                      onClick={() => void handleDraftAiReply(row)}
+                      style={{ borderColor: 'rgba(182, 242, 13, 0.5)', color: '#D7FF81' }}
+                    >
+                      <Sparkles size={14} /> {busyId === `ai-${row.id}` ? 'Drafting AI Reply…' : 'AI Draft Reply'}
+                    </button>
+                    <button type="button" className="subtle-button" disabled={busyId === row.id} onClick={() => void handleTicketUpdate(row, 'in_review')}>
+                      In Review
+                    </button>
+                    <button type="button" className="button button-small" disabled={busyId === row.id} onClick={() => void handleTicketUpdate(row, 'resolved')}>
+                      Reply &amp; Resolve
+                    </button>
+                    <button type="button" className="subtle-button" disabled={busyId === row.id} onClick={() => void handleTicketUpdate(row, 'closed')}>
+                      Close
+                    </button>
+                  </div>
                 </div>
               </article>
             ))}

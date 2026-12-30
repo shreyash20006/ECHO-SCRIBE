@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bot, Send, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react';
+import { Bot, Check, Copy, Send, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { AiMarkdown } from './AiMarkdown';
 
 interface ChatMsg {
   role: 'user' | 'assistant';
@@ -10,9 +11,9 @@ interface ChatMsg {
 
 const STARTER_PROMPTS = [
   'Aaj ka revenue aur orders status batao',
-  'Pending queues (quotes, mini-services, ambassadors, notes) summary do',
+  'Kitne support tickets, mentor apps, B2B requests & pending queues aaye hain?',
   'Kis mentorship session me kitni seats book hui hain?',
-  'Order quote reminder ka polite WhatsApp/email draft karo',
+  'Refund policy & T&C ke hisaab se ek polite student reply draft karo',
 ];
 
 export function AdminAiCopilot() {
@@ -21,7 +22,18 @@ export function AdminAiCopilot() {
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+
+  const copyMessage = async (text: string, idx: number) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedIdx(idx);
+      window.setTimeout(() => setCopiedIdx(cur => (cur === idx ? null : cur)), 1600);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -94,7 +106,7 @@ export function AdminAiCopilot() {
           aria-label="ECHO AI Copilot"
           onClick={e => { if (e.target === e.currentTarget) setOpen(false); }}
         >
-          <aside className="w-full max-w-[440px] h-full bg-[#111311] border-l border-[#343834] flex flex-col shadow-2xl">
+          <aside className="w-full max-w-[500px] h-full bg-[#0F110F] border-l border-[#343834] flex flex-col shadow-2xl">
             <div className="px-5 py-4 border-b border-[#262A26] flex items-center justify-between gap-3 bg-[#151715]">
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="w-9 h-9 rounded-[11px] bg-[#263500] border border-[#B6F20D]/40 text-[#B6F20D] flex items-center justify-center shrink-0">
@@ -153,26 +165,62 @@ export function AdminAiCopilot() {
                   </div>
                 </div>
               ) : (
-                messages.map((m, idx) => (
-                  <div
-                    key={idx}
-                    className={
-                      m.role === 'user'
-                        ? 'self-end max-w-[88%] px-3.5 py-2.5 rounded-[14px] rounded-br-[4px] bg-[#263500] border border-[#B6F20D]/30 text-[13px] text-[#F5F5F0] whitespace-pre-wrap'
-                        : 'self-start max-w-[94%] px-3.5 py-2.5 rounded-[14px] rounded-bl-[4px] bg-[#171817] border border-[#343834] text-[13px] text-[#E6E9E1] leading-relaxed whitespace-pre-wrap'
-                    }
-                  >
-                    <div>{m.content}</div>
-                    {m.meta && (
-                      <div className="mt-1.5 text-[10px] font-mono-code text-[#8A9087]">{m.meta}</div>
-                    )}
-                  </div>
-                ))
+                messages.map((m, idx) =>
+                  m.role === 'user' ? (
+                    <div
+                      key={idx}
+                      className="self-end max-w-[85%] px-4 py-2.5 rounded-[18px] rounded-br-[6px] bg-[#263500] border border-[#B6F20D]/30 text-[13.5px] leading-[1.5] text-[#F5F5F0] whitespace-pre-wrap break-words"
+                    >
+                      {m.content}
+                    </div>
+                  ) : (
+                    <div key={idx} className="self-stretch flex items-start gap-2.5 min-w-0">
+                      <span className="mt-0.5 w-7 h-7 rounded-full bg-[#263500] border border-[#B6F20D]/40 text-[#B6F20D] flex items-center justify-center shrink-0">
+                        <Bot size={14} />
+                      </span>
+                      <div className="flex-1 min-w-0 rounded-[16px] rounded-tl-[6px] bg-[#161816] border border-[#2C302C] px-4 py-3">
+                        <AiMarkdown content={m.content} />
+                        <div className="mt-2.5 pt-2 border-t border-[#252925] flex items-center justify-between gap-2 flex-wrap">
+                          {m.meta ? (
+                            <span className="px-2 py-0.5 rounded-full bg-[#202320] border border-[#2F332F] text-[10px] font-mono-code text-[#9BA197]">
+                              {m.meta}
+                            </span>
+                          ) : (
+                            <span />
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => void copyMessage(m.content, idx)}
+                            aria-label="Copy response"
+                            className="inline-flex items-center gap-1 !min-h-[26px] !px-2.5 !py-0.5 rounded-full bg-[#202320] border border-[#343834] hover:border-[#B6F20D]/55 text-[11px] font-medium text-[#C8CDC4] hover:text-[#F5F5F0] cursor-pointer"
+                          >
+                            {copiedIdx === idx ? (
+                              <Check size={12} className="text-[#B6F20D]" />
+                            ) : (
+                              <Copy size={12} />
+                            )}
+                            <span>{copiedIdx === idx ? 'Copied' : 'Copy'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ),
+                )
               )}
 
               {busy && (
-                <div className="self-start px-3.5 py-2.5 rounded-[14px] bg-[#171817] border border-[#343834] text-[12.5px] text-[#B6F20D]">
-                  Analyzing live ECHO stats… (private Modal GPU may take ~25s to wake from idle)
+                <div className="self-stretch flex items-start gap-2.5">
+                  <span className="mt-0.5 w-7 h-7 rounded-full bg-[#263500] border border-[#B6F20D]/40 text-[#B6F20D] flex items-center justify-center shrink-0">
+                    <Bot size={14} />
+                  </span>
+                  <div className="px-4 py-3 rounded-[16px] rounded-tl-[6px] bg-[#161816] border border-[#2C302C] flex items-center gap-2.5 text-[12.5px] text-[#C8CDC4]">
+                    <span className="inline-flex items-center gap-1" aria-hidden="true">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#B6F20D] animate-bounce [animation-delay:0ms]" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#B6F20D] animate-bounce [animation-delay:120ms]" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#B6F20D] animate-bounce [animation-delay:240ms]" />
+                    </span>
+                    <span>Analyzing live ECHO stats…</span>
+                  </div>
                 </div>
               )}
               {error && (

@@ -21,6 +21,21 @@ async function safeSelect(path: string): Promise<any[]> {
   }
 }
 
+const ECHO_KNOWLEDGE_BASE = [
+  "ECHO SCRIBE FULL KNOWLEDGE BASE & POLICIES (echoscribe.shop):",
+  "- OVERVIEW: Student-powered campus marketplace for handwritten manuals, Digital Library & Notes/PYQ Store, Mini-Services, 1:1 Mentorship, Opportunities, Campus Ambassador referrals, Writer/Runner earning roles, and B2B Organisation bulk orders.",
+  "- AUTHENTICATION: Google Sign-In, Microsoft Sign-In, Email+Password, and 8-digit Email OTP. NO phone number / SMS OTP login is offered (phone is optional contact metadata only).",
+  "- MANUAL ORDER FLOW: (1) Student submits course, manual type, page count, deadline & pickup location. (2) Uploads source notes/reference files (NOT a blank physical manual). (3) Admin reviews scope & sends final quote; work begins ONLY after student confirms the quote. (4) Four-stage physical handover verified with expiring QR or one-time code: customer_to_runner → runner_to_writer → writer_to_runner → runner_to_customer.",
+  "- TERMS & REFUNDS (/terms#refunds): Submitting a request is NOT a confirmed order. Cancellations & Cashfree refunds are reviewed by the ECHO Admin team based on current order stage; approved refunds are issued back to the original payment method. Blank physical manuals are coordinated separately through campus pickup.",
+  "- PRIVACY & SECURITY (/privacy): Reference files & application samples live in private Supabase storage buckets accessible only to the owner, authorised admins, and assigned participants. Users must never upload unrelated sensitive documents. Account deletion is available inside Account Settings (/app/profile#account-settings) or by emailing support@echoscribe.shop from the registered email; accounting ledger entries are retained anonymized.",
+  "- ECHO WALLET (/app/wallet): Top up via Cashfree from ₹10 to ₹5,000 with instant Brevo receipt email showing added amount & updated balance. Credits can be spent on the Notes & PYQ Store and Mini-Services.",
+  "- MINI-SERVICES (/services, /app/services): Viva Q&A Revision Pack ₹99 (24 hrs), ATS Resume Review & Rewrite ₹149 (24–48 hrs), Project Report Formatting ₹199 (48 hrs), SOP / LOR Polish ₹299 (48–72 hrs), 1:1 Mock Interview Call ₹399 (scheduled 45-min call).",
+  "- NOTES & PYQ STORE (/library/store): 70% creator share / 30% platform fee. Referral program (/ambassador, /app/refer): ₹25 / ₹25 bonus.",
+  "- 1:1 MENTORSHIP (/mentorship): Book free or paid slots via Cashfree. Confirmed bookings automatically generate a Google Meet link, send instant Brevo confirmation emails to BOTH student and mentor, and trigger a 30-minute reminder email before the session.",
+  "- ROLES & PAYOUTS: Students, Manual Writers, Campus Runners, Mentors, Organisations (B2B bulk orders & invoices at /app/organisation), and Admin. Writer/Runner payouts are reviewed and processed by Admin.",
+  "- SUPPORT CONTACT: support@echoscribe.shop and /app/support ticket portal.",
+].join("\n");
+
 /**
  * Builds an anonymized operational snapshot strictly excluding PII
  * (no emails, phone numbers, PAN, Aadhaar, passwords, or addresses).
@@ -38,6 +53,12 @@ async function buildAnonymizedSnapshot(): Promise<string> {
     submissions,
     payouts,
     cods,
+    tickets,
+    opportunities,
+    mentorApps,
+    orgs,
+    bulkOrders,
+    invoices,
   ] = await Promise.all([
     safeSelect("orders?select=id,status,page_count,total_amount_paise,writer_earning_paise,runner_fee_paise,platform_commission_paise,deadline_at,created_at&order=created_at.desc&limit=120"),
     safeSelect("payments?select=amount_paise,status,payment_type,created_at&order=created_at.desc&limit=200"),
@@ -50,6 +71,12 @@ async function buildAnonymizedSnapshot(): Promise<string> {
     safeSelect("library_contributor_submissions?select=status,suggested_price_paise,stream_slug,created_at&order=created_at.desc&limit=100"),
     safeSelect("worker_payouts?select=worker_role,amount,status,cycle_monday&order=created_at.desc&limit=100"),
     safeSelect("cod_collections?select=amount_paise,method,collected_at&order=collected_at.desc&limit=100"),
+    safeSelect("support_tickets?select=id,category,subject,order_reference,status,created_at&order=created_at.desc&limit=100"),
+    safeSelect("opportunities?select=category,status,is_verified&order=created_at.desc&limit=100"),
+    safeSelect("mentor_applications?select=status,suggested_fee_inr,created_at&order=created_at.desc&limit=100"),
+    safeSelect("organisations?select=org_type,status,created_at&order=created_at.desc&limit=100"),
+    safeSelect("org_bulk_orders?select=service_type,quantity,quoted_amount_paise,status,created_at&order=created_at.desc&limit=100"),
+    safeSelect("org_invoices?select=amount_paise,status,issued_at&order=issued_at.desc&limit=100"),
   ]);
 
   const now = new Date();
@@ -120,6 +147,30 @@ async function buildAnonymizedSnapshot(): Promise<string> {
     .filter(p => ["pending", "approved", "processing"].includes(String(p.status)))
     .reduce((sum, p) => sum + Number(p.amount || 0), 0);
 
+  // Support tickets (counts + anonymized recent list)
+  const ticketByStatus: Record<string, number> = {};
+  for (const t of tickets) {
+    const s = String(t.status || "open");
+    ticketByStatus[s] = (ticketByStatus[s] ?? 0) + 1;
+  }
+  const recentTicketLines = tickets.slice(0, 12).map(t =>
+    `- [${t.status}] (${t.category}) "${String(t.subject || "").slice(0, 80)}"${t.order_reference ? ` ref=${t.order_reference}` : ""} at ${String(t.created_at || "").slice(0, 10)}`,
+  );
+
+  // Opportunities, Mentor Applications & B2B Organisations
+  const oppPublished = opportunities.filter(o => o.status === "published").length;
+  const mentorPending = mentorApps.filter(m => ["submitted", "under_review"].includes(String(m.status))).length;
+  const mentorApproved = mentorApps.filter(m => m.status === "approved").length;
+  const orgVerified = orgs.filter(o => o.status === "verified").length;
+  const orgPending = orgs.filter(o => o.status === "pending").length;
+  const bulkOpen = bulkOrders.filter(b => !["completed", "cancelled"].includes(String(b.status))).length;
+  const invoicePaidTotal = invoices
+    .filter(inv => inv.status === "paid")
+    .reduce((sum, inv) => sum + Number(inv.amount_paise || 0), 0);
+  const invoiceIssuedTotal = invoices
+    .filter(inv => inv.status === "issued")
+    .reduce((sum, inv) => sum + Number(inv.amount_paise || 0), 0);
+
   return [
     `SNAPSHOT_TIME_IST: ${now.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`,
     `PLATFORM: ECHO SCRIBE (https://echoscribe.shop) — Student-powered campus marketplace (manual writing, Echo Wallet, Mentorship, Mini-Services, Notes Store 70/30, Refer ₹25/₹25)`,
@@ -127,10 +178,14 @@ async function buildAnonymizedSnapshot(): Promise<string> {
     `RECENT_ORDERS:\n${recentOrderSummaries.join("\n") || "none"}`,
     `PAYMENTS: captured_total=${inr(capturedTotal)}, captured_today=${inr(capturedToday)}, failed_attempts=${failedPayCount}, refunded_total=${inr(refundedTotal)}, cod_total=${inr(codTotal)}`,
     `ECHO_WALLETS: wallets=${wallets.length}, total_live_balance=${inr(walletBalance)}, total_credited=${inr(walletCredited)}, total_debited=${inr(walletDebited)}`,
+    `SUPPORT_TICKETS: total=${tickets.length}, by_status=${JSON.stringify(ticketByStatus)}\n${recentTicketLines.join("\n") || "none"}`,
     `MENTORSHIP (${sessions.length} sessions, ${bookings.length} total bookings):\n${sessionLines.join("\n") || "none"}`,
+    `MENTOR_APPLICATIONS: total=${mentorApps.length}, pending=${mentorPending}, approved=${mentorApproved}`,
+    `OPPORTUNITIES: total=${opportunities.length}, published=${oppPublished}`,
     `MINI_SERVICES: total=${miniOrders.length}, paid_wallet_rev=${inr(miniPaidRev)}, by_status=${JSON.stringify(miniByStatus)}`,
     `CAMPUS_AMBASSADORS: pending=${ambPending}, approved=${ambApproved}`,
     `NOTES_SUBMISSIONS: pending_review=${subPending}, total=${submissions.length}`,
+    `B2B_ORGANISATIONS: total=${orgs.length}, verified=${orgVerified}, pending=${orgPending}, open_bulk_orders=${bulkOpen}, invoices_paid=${inr(invoicePaidTotal)}, invoices_outstanding=${inr(invoiceIssuedTotal)}`,
     `WORKER_PAYOUTS: pending_amount=₹${pendingPayoutTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`,
   ].join("\n\n");
 }
@@ -277,9 +332,15 @@ Deno.serve(async (req: Request) => {
     }
 
     const body = await req.json().catch(() => null);
-    const question = String(body?.question ?? "").trim().slice(0, 1500);
+    const mode = body?.mode === "support_reply" ? "support_reply" : "chat";
+    const ticket = mode === "support_reply" && body?.ticket && typeof body.ticket === "object"
+      ? body.ticket as Record<string, unknown>
+      : null;
+    const question = mode === "support_reply"
+      ? String(ticket?.subject ?? "").trim().slice(0, 300)
+      : String(body?.question ?? "").trim().slice(0, 1500);
     if (!question) {
-      return json({ error: "Please enter a question." }, 400, corsFor(req));
+      return json({ error: mode === "support_reply" ? "Ticket details are required." : "Please enter a question." }, 400, corsFor(req));
     }
 
     const hasModal = Boolean(env("MODAL_LLM_URL"));
@@ -304,18 +365,44 @@ Deno.serve(async (req: Request) => {
       : "";
 
     const snapshot = await buildAnonymizedSnapshot();
-    const fullPrompt = [
-      "You are ECHO AI Copilot, the internal operations & growth assistant for the ECHO SCRIBE Super Admin.",
-      "Answer strictly using the live anonymized platform snapshot below when quoting numbers. If data isn't in the snapshot, say so honestly instead of guessing.",
-      "Keep replies crisp, structured with short bullets, and respond in the same language style as the Admin (Hinglish or English).",
-      "NEVER invent student emails, phone numbers, PAN, Aadhaar, or payment IDs.",
-      "",
-      "=== LIVE ANONYMIZED SNAPSHOT ===",
-      snapshot,
-      ...(historyItems ? ["", "=== RECENT CHAT ===", historyItems] : []),
-      "",
-      `ADMIN QUESTION: ${question}`,
-    ].join("\n");
+    const fullPrompt = mode === "support_reply"
+      ? [
+          "You are the official ECHO SCRIBE Support Specialist drafting a reply on behalf of the ECHO Admin team.",
+          "Base your reply strictly on the ECHO SCRIBE Knowledge Base, Terms & Conditions, Refund Policy, Privacy Policy, and live snapshot below.",
+          "Write a warm, clear, concise plain-text reply (2–4 short sentences or up to 3 simple lines — NO markdown headers, NO asterisks, NO raw internal field names).",
+          "Match the language style of the student's ticket (English or polite Hinglish). Never promise an automatic refund/approval without Admin review; instead explain the exact policy & next step clearly. Include support@echoscribe.shop only when helpful.",
+          "",
+          ECHO_KNOWLEDGE_BASE,
+          "",
+          "=== LIVE ANONYMIZED SNAPSHOT ===",
+          snapshot,
+          "",
+          "=== SUPPORT TICKET ===",
+          `Category: ${String(ticket?.category || "general").slice(0, 60)}`,
+          `Order Reference: ${String(ticket?.order_reference || "None provided").slice(0, 80)}`,
+          `Status: ${String(ticket?.status || "open").slice(0, 40)}`,
+          `Subject: ${String(ticket?.subject || "").slice(0, 250)}`,
+          `Description: ${String(ticket?.description || "").slice(0, 1200)}`,
+          "",
+          "Draft ONLY the ready-to-send reply text shown to the student:",
+        ].join("\n")
+      : [
+          "You are ECHO AI Copilot, the internal operations, policy & growth assistant for the ECHO SCRIBE Super Admin.",
+          "You have full read-only access to the ECHO SCRIBE Knowledge Base (Terms, Privacy, Refunds, Pricing, Handover/OTP, Wallet, Mentorship, Mini-Services, Notes Store, B2B) AND the live anonymized platform snapshot below.",
+          "Answer strictly using those facts when quoting numbers or policies. If data isn't in the snapshot, say so honestly instead of guessing.",
+          "Format like a polished ChatGPT executive response: clean short heading, crisp bullet points or a compact Markdown table when comparing numbers, bold key metrics, and a 1-line actionable takeaway.",
+          "Write naturally for a founder — NEVER echo raw snapshot field names like captured_today, by_status, or total_amount_paise.",
+          "Respond in the same language style as the Admin (Hinglish or English).",
+          "NEVER invent student emails, phone numbers, PAN, Aadhaar, or payment IDs.",
+          "",
+          ECHO_KNOWLEDGE_BASE,
+          "",
+          "=== LIVE ANONYMIZED SNAPSHOT ===",
+          snapshot,
+          ...(historyItems ? ["", "=== RECENT CHAT ===", historyItems] : []),
+          "",
+          `ADMIN QUESTION: ${question}`,
+        ].join("\n");
 
     // Priority 1: Private Self-Hosted Modal.com GPU LLM
     if (hasModal) {
