@@ -44,6 +44,7 @@ import { AdminMentorshipManagement } from '../components/AdminMentorshipManageme
 import { AdminLibraryManagement } from '../components/AdminLibraryManagement';
 import { AdminBroadcastCentre } from '../components/AdminBroadcastCentre';
 import { AdminGrowthOpsPanel } from '../components/AdminGrowthOpsPanel';
+import { AdminPhase3Panel } from '../components/AdminPhase3Panel';
 import { AdminOrderDetailPanel, orderStatusBadgeClass } from '../components/AdminOrderDetailPanel';
 import { AdminCataloguePage } from './Pages';
 import { OrderTimeline, StatusBadge, SurfaceCard } from '../components/ui/AppStitchUIComponents';
@@ -3269,6 +3270,7 @@ export function AdminWorkspace() {
           ================================================================ */}
       {adminSection === 'quality' && (
         <>
+          <AdminPhase3Panel onMessage={setMessage} />
           <AdminDisputesAndCancellationsPanel
             orders={orders}
             cancellations={cancellationRequests}
