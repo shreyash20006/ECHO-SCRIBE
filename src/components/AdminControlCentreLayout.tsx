@@ -71,6 +71,7 @@ export interface AdminAnalyticsData {
 
 export type AdminConsoleSection =
   | 'dashboard'
+  | 'agent'
   | 'orders'
   | 'users'
   | 'finance'
@@ -107,6 +108,7 @@ export type AdminViewSection =
 
 const SECTION_META: Record<AdminConsoleSection, { label: string; subtitle: string }> = {
   dashboard: { label: 'Dashboard', subtitle: 'Live production marketplace overview & priority queues' },
+  agent: { label: 'AI Operations Agent', subtitle: 'Automated queue scans, zero-loss audits & human-approved mission plans' },
   orders: { label: 'Order Management', subtitle: 'Live orders, quotes, 4-panel order inspection & task dispatch' },
   users: { label: 'User Management', subtitle: 'Student accounts, writer applications, runner onboarding & team roster' },
   finance: { label: 'Finance', subtitle: 'Payments, COD collections, commission ledger, worker earnings & weekly payouts' },
@@ -177,6 +179,7 @@ export function AdminConsoleShell({
 
   const navItems: Array<{ id: AdminConsoleSection; label: string; icon: typeof LayoutDashboard; badge?: number }> = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'agent', label: 'AI Agent', icon: Sparkles },
     { id: 'orders', label: 'Order Management', icon: ReceiptText, badge: badges.orders },
     { id: 'users', label: 'User Management', icon: Users, badge: badges.users },
     { id: 'finance', label: 'Finance', icon: Landmark },

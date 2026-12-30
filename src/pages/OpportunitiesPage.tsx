@@ -77,7 +77,8 @@ export function OpportunitiesPage() {
         if (!aRes.error) setAppliedIds(new Set((aRes.data ?? []).map(r => String(r.opportunity_id))));
       }
     } catch {
-      setNotice('Could not load opportunities right now.');
+      setModulePending(true);
+      setItems([]);
     } finally {
       setLoading(false);
     }
@@ -156,7 +157,7 @@ export function OpportunitiesPage() {
 
   return (
     <div className="min-h-screen bg-[#0A0A0A] text-[#F5F5F0] px-4 sm:px-6 lg:px-8 py-10 max-w-6xl mx-auto flex flex-col gap-6">
-      <header className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3">
         <span className="inline-flex items-center gap-1.5 self-start px-3 py-1 rounded-full bg-[#263500] border border-[#B6F20D]/35 text-[#D7FF81] text-[11px] font-bold tracking-wider uppercase">
           <Sparkles size={13} /> ECHO OPPORTUNITIES
         </span>
@@ -166,12 +167,12 @@ export function OpportunitiesPage() {
         <p className="text-[14px] sm:text-[15px] text-[#92978F] max-w-2xl m-0">
           Curated campus &amp; remote opportunities verified by the ECHO SCRIBE team. Bookmark or track your applications in one place.
         </p>
-      </header>
+      </div>
 
       {notice && (
         <div className="px-4 py-3 rounded-[12px] bg-[#171817] border border-[#B6F20D]/40 text-[#D7FF81] text-[13px] flex items-center justify-between gap-3" role="status">
-          <span>{notice}</span>
-          <button type="button" className="subtle-button" onClick={() => setNotice('')}>Dismiss</button>
+          <span className="min-w-0 flex-1">{notice}</span>
+          <button type="button" className="subtle-button whitespace-nowrap shrink-0 !px-3.5" onClick={() => setNotice('')}>Dismiss</button>
         </div>
       )}
 
@@ -182,7 +183,7 @@ export function OpportunitiesPage() {
             type="search"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Search role, organization, hackathon, scholarship…"
+            placeholder="Search roles, hackathons, scholarships…"
             className="w-full min-h-[48px] pl-10 pr-4 bg-[#171817] border border-[#343834] rounded-[12px] text-[#F5F5F0]"
           />
         </label>

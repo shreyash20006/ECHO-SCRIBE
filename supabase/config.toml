@@ -107,6 +107,9 @@ verify_jwt = true
 [functions.whatsapp-notify]
 verify_jwt = true
 
+[functions.whatsapp-webhook]
+verify_jwt = false
+
 [functions.admin-refund]
 verify_jwt = true
 

@@ -32,7 +32,7 @@ export function RoadmapHubPage() {
         </div>
       </section>
 
-      <main className="echo-road-wrap">
+      <div className="echo-road-wrap">
         <div className="echo-road-grid">
           <Link to="/roadmap/bpharm" className="echo-road-card">
             <img src="/roadmaps/bpharm-roadmap-cover.jpg" alt="" className="echo-road-card-art" loading="eager" decoding="async" />
@@ -78,7 +78,7 @@ export function RoadmapHubPage() {
             <span className="echo-road-cta">Open B.Tech Roadmap <ArrowRight size={16} /></span>
           </Link>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

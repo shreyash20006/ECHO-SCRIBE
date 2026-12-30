@@ -116,10 +116,10 @@
 }
 
 .echo-lib-links a.active {
-  color: #111111;
-  background: var(--lib-lime);
-  border-color: var(--lib-lime);
-  font-weight: 700;
+  color: #111111 !important;
+  background: #B6F20D !important;
+  border-color: #B6F20D !important;
+  font-weight: 800;
 }
 
 /* Editorial Grid Hero */

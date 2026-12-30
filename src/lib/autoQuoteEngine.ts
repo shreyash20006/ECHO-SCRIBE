@@ -20,16 +20,16 @@ export interface AutoQuoteConfig {
 }
 
 export const DEFAULT_AUTO_QUOTE_CONFIG: AutoQuoteConfig = {
-  baseRatePerPagePaise: 500,     // ₹5 / page default
-  minOrderSubtotalPaise: 12000,  // ₹120 minimum subtotal
+  baseRatePerPagePaise: 500,     // ₹5 / standard text page
+  minOrderSubtotalPaise: 2500,   // ₹25 min subtotal (5p × ₹5 = ₹25 + ₹30 delivery = ₹55)
   platformCommissionBps: 1500,   // 15%
-  pgFeeBps: 250,                 // 2.5%
-  runnerFeePaise: 2000,          // ₹20
-  minNetProfitPaise: 1500,       // ₹15 guaranteed net profit after Cashfree fee
-  urgentHoursThreshold: 48,      // < 48h triggers rush multiplier
-  urgentMultiplierBps: 12500,    // 1.25x
+  pgFeeBps: 250,                 // 2.5% (covers Cashfree ~2% + 18% GST)
+  runnerFeePaise: 3000,          // ₹30 campus delivery (matches live rate card)
+  minNetProfitPaise: 200,        // ₹2 guaranteed net profit floor after PG fee
+  urgentHoursThreshold: 48,      // < 48h triggers +25% express rush
+  urgentMultiplierBps: 12500,    // 1.25x (+25%)
   maxActiveOrdersPerWriter: 3,   // writer quota cap
-  advancePercent: 30,            // 30% advance gate
+  advancePercent: 30,            // 30% Cashfree advance gate
 };
 
 export interface AutoQuoteBreakdown {

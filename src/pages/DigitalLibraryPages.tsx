@@ -377,7 +377,11 @@ export function LibraryBrowsePage() {
         {loading ? (
           <p className="finance-empty">Loading academic catalog...</p>
         ) : resources.length === 0 ? (
-          <p className="empty-state">No resources match your filters. Try clearing search filters.</p>
+          <p className="empty-state">
+            {search.trim() || streamSlug || semester || isFreeOnly || isPremiumOnly
+              ? 'No resources match your filters. Try clearing search filters.'
+              : 'New verified notes & PYQs are being uploaded. Browse our semester subject guides or check the Notes Store in the meantime.'}
+          </p>
         ) : (
           resources.map(res => (
             <article className="activity-row" key={res.id}>

@@ -443,8 +443,8 @@ export function MentorshipComingSoonPage() {
                 <div className="mc-who">
                   <MentorAvatar src={heroSpeaker?.photo_url} name={heroSpeaker?.full_name} />
                   <div>
-                    <h3>{heroSpeaker?.full_name || 'Mentor name'}</h3>
-                    <p>{heroSpeaker ? `${heroSpeaker.designation} · ${heroSpeaker.organization}` : 'Qualification and institution'}</p>
+                    <h3>{heroSpeaker?.full_name || 'Verified Campus Mentor'}</h3>
+                    <p>{heroSpeaker ? `${heroSpeaker.designation} · ${heroSpeaker.organization}` : 'Alumni, rankers & industry specialists'}</p>
                   </div>
                 </div>
                 <div className="mc-tags">
@@ -454,11 +454,11 @@ export function MentorshipComingSoonPage() {
               </div>
               <div className="mc-preview-session">
                 <p className="mc-preview-kicker">Session details</p>
-                <h3>{featuredSession?.title || 'Session details'}</h3>
+                <h3>{featuredSession?.title || '1:1 Guidance & Career Q&A'}</h3>
                 <p>
                   {featuredSession
                     ? `${featuredSession.duration_minutes} mins · ${formatSlotDateIst(featuredSession.session_date)} · ${formatSlotTimeIst(featuredSession.start_time)} · ${formatMentorshipPrice(featuredSession.price_paise, featuredSession.is_free)}`
-                    : 'Format, duration, date and price'}
+                    : 'Google Meet · 30–45 mins · Instant confirmation'}
                 </p>
               </div>
             </div>

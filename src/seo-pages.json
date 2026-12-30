@@ -25,8 +25,8 @@
     "path": "/pricing"
   },
   "/mentorship": {
-    "title": "ECHO CONNECT — Mentorship Coming Soon | ECHO SCRIBE",
-    "description": "ECHO CONNECT is coming soon: expert-led sessions, ranker talks, and guidance for GATE, GPAT, higher studies, medical coding, and careers.",
+    "title": "ECHO CONNECT — 1:1 Mentorship & Live Sessions | ECHO SCRIBE",
+    "description": "Book 1:1 mentorship sessions, ranker talks, and career guidance for GATE, GPAT, higher studies, medical coding, and placements.",
     "path": "/mentorship"
   },
   "/join/writer": {
@@ -99,5 +99,10 @@
     "title": "Refer & Earn + Campus Ambassador Program | ECHO SCRIBE",
     "description": "Invite classmates to ECHO SCRIBE and earn ₹25 Echo Credits each, or apply to lead as a Campus Ambassador in your college.",
     "path": "/ambassador"
+  },
+  "/opportunities": {
+    "title": "Opportunities Board — Internships, Hackathons & Scholarships | ECHO SCRIBE",
+    "description": "Explore verified internships, hackathons, scholarships, fellowships, and campus roles curated by ECHO SCRIBE.",
+    "path": "/opportunities"
   }
 }

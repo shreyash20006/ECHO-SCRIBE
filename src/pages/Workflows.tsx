@@ -46,6 +46,7 @@ import { AdminGrowthOpsPanel } from '../components/AdminGrowthOpsPanel';
 import { AdminPhase3Panel } from '../components/AdminPhase3Panel';
 import { AdminOrganisationsPanel } from '../components/AdminOrganisationsPanel';
 import { AdminAutoQuotePanel } from '../components/AdminAutoQuotePanel';
+import { AdminAgentConsole } from '../components/AdminAgentConsole';
 import {
   AdminUserDirectoryPanel,
   AdminUserHistoryDrawer,
@@ -3097,6 +3098,24 @@ export function AdminWorkspace() {
             </div>
           </section>
         </>
+      )}
+
+      {/* ================================================================
+          SECTION 1B: AI OPERATIONS AGENT
+          ================================================================ */}
+      {adminSection === 'agent' && (
+        <AdminAgentConsole
+          orders={orders}
+          payments={payments}
+          cancellations={cancellationRequests}
+          pendingWriters={allWriters.filter(x => ['pending_review', 'pending_verification'].includes(x.status)).length}
+          pendingRunners={allRunners.filter(x => isRunnerPendingStatus(x.status)).length}
+          onNavigateSection={sec => {
+            setAdminSection(sec);
+            if (sec !== 'orders') setSelectedOrderId(null);
+          }}
+          onRefreshDashboard={() => void load()}
+        />
       )}
 
       {/* ================================================================

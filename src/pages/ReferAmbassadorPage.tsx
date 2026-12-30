@@ -82,8 +82,8 @@ export function ReferAmbassadorPage() {
   }, [loadData]);
 
   const shareUrl = stats.code
-    ? `https://www.echoscribe.shop/login?mode=signup&ref=${encodeURIComponent(stats.code)}`
-    : 'https://www.echoscribe.shop';
+    ? `https://echoscribe.shop/login?mode=signup&ref=${encodeURIComponent(stats.code)}`
+    : 'https://echoscribe.shop';
   const whatsappText = encodeURIComponent(
     `Join ECHO SCRIBE for handwritten manuals, PYQs & notes! Use my referral code ${stats.code} to get ₹25 Echo Credits instantly: ${shareUrl}`,
   );

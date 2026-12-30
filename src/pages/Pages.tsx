@@ -36,6 +36,7 @@ import { StudentMentorshipHub } from '../components/StudentMentorshipHub';
 import { StudentConsoleShell } from '../components/StudentConsoleShell';
 import { CampusRelaySection } from '../components/CampusRelaySection';
 import ScrollStory from '../components/ScrollStory';
+import { HomeGrowthShowcase } from '../components/HomeGrowthShowcase';
 import { PricingLockedGate, PricingRatesContent } from './PricingRatesPage';
 export { PricingRatesPage } from './PricingRatesPage';
 
@@ -230,6 +231,7 @@ function FaqAccordion({ items = HOME_FAQ_ITEMS }: { items?: [string, string][] }
           start: primaryTarget,
         }}
       />
+      <HomeGrowthShowcase />
       <section id="faq" className="section-wrap faq-block">
         <div className="eyebrow">GOOD QUESTIONS / 04</div>
         <div className="section-heading">

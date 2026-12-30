@@ -47,11 +47,11 @@ function calc(pages, hours, cfg) {
 
 const DEFAULT_CFG = {
   baseRatePerPagePaise: 500,
-  minOrderSubtotalPaise: 12000,
+  minOrderSubtotalPaise: 2500,
   platformCommissionBps: 1500,
   pgFeeBps: 250,
-  runnerFeePaise: 2000,
-  minNetProfitPaise: 1500,
+  runnerFeePaise: 3000,
+  minNetProfitPaise: 200,
   urgentHoursThreshold: 48,
   urgentMultiplierBps: 12500,
   maxActiveOrdersPerWriter: 3,
@@ -74,9 +74,13 @@ test('2. Rejects unsafe configuration where commission <= Cashfree fee buffer', 
   assert.throws(() => computeFloor({ ...DEFAULT_CFG, platformCommissionBps: 200, pgFeeBps: 250 }));
 });
 
-test('3. Floor blocks tiny ₹1 / ₹4 loss orders automatically', () => {
+test('3. Exact ₹5/page + ₹30 delivery calculator matches ₹55 on 5 pages and blocks ₹1/₹4 loss orders', () => {
   const floor = computeFloor(DEFAULT_CFG);
-  assert.ok(floor >= 12400, `expected zero-loss floor >= ₹124, got ₹${floor / 100}`);
+  assert.ok(floor >= 2200, `expected zero-loss floor >= ₹22, got ₹${floor / 100}`);
+  const five = calc(5, 120, DEFAULT_CFG);
+  assert.equal(five.subtotal, 2500);
+  assert.equal(five.total, 5500);
+  assert.ok(five.net >= DEFAULT_CFG.minNetProfitPaise);
   const tiny = calc(1, 120, DEFAULT_CFG);
   assert.equal(tiny.floorApplied, true);
   assert.equal(tiny.subtotal, floor);
