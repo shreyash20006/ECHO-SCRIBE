@@ -45,6 +45,7 @@ import { AdminLibraryManagement } from '../components/AdminLibraryManagement';
 import { AdminBroadcastCentre } from '../components/AdminBroadcastCentre';
 import { AdminGrowthOpsPanel } from '../components/AdminGrowthOpsPanel';
 import { AdminPhase3Panel } from '../components/AdminPhase3Panel';
+import { AdminOrganisationsPanel } from '../components/AdminOrganisationsPanel';
 import { AdminOrderDetailPanel, orderStatusBadgeClass } from '../components/AdminOrderDetailPanel';
 import { AdminCataloguePage } from './Pages';
 import { OrderTimeline, StatusBadge, SurfaceCard } from '../components/ui/AppStitchUIComponents';
@@ -3262,6 +3263,7 @@ export function AdminWorkspace() {
           <CashfreeAdminStatus />
           <AdminFinanceControlRoom />
           <AdminPayoutManagement />
+          <AdminOrganisationsPanel onMessage={setMessage} />
         </>
       )}
 
