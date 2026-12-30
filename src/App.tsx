@@ -56,6 +56,12 @@ const WriterWorkspace = lazy(() => import('./pages/Workflows').then(m => ({ defa
 const AdminRunnerApplicationDetailPage = lazy(() =>
   import('./components/AdminRunnerApplications').then(m => ({ default: m.AdminRunnerApplicationDetailPage })),
 );
+const AdminUserDirectoryPage = lazy(() =>
+  import('./pages/AdminUserDirectoryPage').then(m => ({ default: m.AdminUserDirectoryPage })),
+);
+const AdminCustomer360Page = lazy(() =>
+  import('./pages/AdminCustomer360Page').then(m => ({ default: m.AdminCustomer360Page })),
+);
 const ComponentShowcase = lazy(() =>
   import('./components/ui/ComponentShowcase').then(m => ({ default: m.ComponentShowcase })),
 );
@@ -117,6 +123,8 @@ export default function App() {
           <Route path="app/application/:applicationId" element={<Protected><ApplicationConfirmationPage /></Protected>} />
           <Route path="app/handover" element={<Protected><HandoverVerifyPage /></Protected>} />
           <Route path="admin" element={<Protected admin><AdminWorkspace /></Protected>} />
+          <Route path="admin/users" element={<Protected admin><AdminUserDirectoryPage /></Protected>} />
+          <Route path="admin/users/:userId" element={<Protected admin><AdminCustomer360Page /></Protected>} />
           <Route
             path="admin/runner-applications/:applicationId"
             element={<Protected admin><AdminRunnerApplicationDetailPage /></Protected>}

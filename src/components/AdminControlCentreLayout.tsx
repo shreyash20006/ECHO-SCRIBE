@@ -231,6 +231,19 @@ export function AdminConsoleShell({
         </div>
 
         <nav aria-label="Web Admin Console navigation" className="flex flex-col gap-1">
+          <Link
+            to="/admin/users"
+            className="min-h-[44px] px-3 rounded-[12px] bg-[#1C2410] border border-[#B6F20D]/30 text-[#D7FF81] hover:bg-[#263500] flex items-center justify-between gap-2 text-[13px] font-semibold no-underline mb-1"
+            onClick={() => setMobileOpen(false)}
+          >
+            <span className="flex items-center gap-2.5 min-w-0 flex-1">
+              <Users size={17} className="shrink-0 text-[#B6F20D]" aria-hidden="true" />
+              <span className="truncate whitespace-nowrap">User Intelligence</span>
+            </span>
+            <span className="px-1.5 py-0.5 rounded bg-[#B6F20D] text-[#111111] text-[9.5px] font-bold uppercase shrink-0">
+              360°
+            </span>
+          </Link>
           {navItems.map(item => {
             const Icon = item.icon;
             const active = activeSection === item.id;
