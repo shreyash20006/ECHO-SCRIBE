@@ -166,6 +166,10 @@ export function SiteLayout() {
     || pathname === '/app/wallet'
     || pathname === '/app/services'
     || pathname === '/app/refer'
+    || pathname === '/app/saved'
+    || pathname === '/app/support'
+    || pathname === '/app/mentor'
+    || pathname === '/app/organisation'
   );
   const hideWebChrome = isWebAdminConsole || isWebRunnerConsole || isWebWriterConsole || isWebStudentConsole || isStandaloneMentorship || isStandaloneLibrary || isStandaloneRoadmap;
   const showInstagramSection = !nativeApp && !isWorkspaceRoute && !isStandaloneMentorship && !isStandaloneLibrary && !isStandaloneRoadmap;

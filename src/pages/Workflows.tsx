@@ -10,7 +10,7 @@ import {
   isEchoAvatarRef,
   makeEchoAvatarRef,
 } from '../lib/echoAvatars';
-import { startCoalescedWorkspaceSync } from '../lib/workspaceSync';
+import { createRealtimeTopic, startCoalescedWorkspaceSync } from '../lib/workspaceSync';
 import '../workflows.css';
 import '../admin-console.css';
 import '../runner-console.css';
@@ -244,7 +244,7 @@ export function ApplicationConfirmationPage() {
     if (!supabase || !user || !applicationId) return;
     const client = supabase;
     const channel = client
-      .channel(`runner-app-confirm-${applicationId}`)
+      .channel(createRealtimeTopic(`runner-app-confirm-${applicationId}`))
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'delivery_partner_applications', filter: `id=eq.${applicationId}` }, () => void load())
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'application_review_events', filter: `application_id=eq.${applicationId}` }, () => void load())
       .subscribe();
@@ -856,7 +856,7 @@ export function WriterWorkspace() {
     if (!supabase || !user?.id) return () => sync.cleanup();
     const client = supabase;
     const channel = client
-      .channel(`writer-marketplace-${user.id}`)
+      .channel(createRealtimeTopic(`writer-marketplace-${user.id}`))
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'marketplace_notifications', filter: `user_id=eq.${user.id}` }, () => sync.schedule())
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'writer_applications', filter: `user_id=eq.${user.id}` }, () => sync.schedule())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => sync.schedule())
@@ -1491,7 +1491,7 @@ export function RunnerWorkspace() {
     if (!supabase || !user?.id) return () => sync.cleanup();
     const client = supabase;
     const channel = client
-      .channel(`runner-workspace-${user.id}`)
+      .channel(createRealtimeTopic(`runner-workspace-${user.id}`))
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'delivery_partner_applications', filter: `user_id=eq.${user.id}` }, () => sync.schedule())
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'application_review_events', filter: `user_id=eq.${user.id}` }, () => sync.schedule())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'runner_job_offers' }, () => sync.schedule())
@@ -2581,7 +2581,7 @@ export function AdminWorkspace() {
     }
     const client = supabase;
     const channel = client
-      .channel('admin-marketplace-dashboard')
+      .channel(createRealtimeTopic('admin-marketplace-dashboard'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'delivery_partner_applications' }, () => sync.schedule())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'writer_applications' }, () => sync.schedule())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => sync.schedule())
@@ -4170,7 +4170,7 @@ export function CustomerOrders() {
     if (!supabase || !user?.id) return () => sync.cleanup();
     const client = supabase;
     const channel = client
-      .channel(`student-orders-${user.id}`)
+      .channel(createRealtimeTopic(`student-orders-${user.id}`))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: `customer_id=eq.${user.id}` }, () => sync.schedule())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'payments', filter: `customer_id=eq.${user.id}` }, () => sync.schedule())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'runner_tasks', filter: `customer_id=eq.${user.id}` }, () => sync.schedule())

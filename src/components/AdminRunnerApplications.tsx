@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, FileText, RefreshCw, ShieldCheck } from 'lucide-react';
 import '../admin-console.css';
 import { supabase } from '../lib/supabase';
+import { createRealtimeTopic } from '../lib/workspaceSync';
 import { isRunnerPendingStatus } from '../lib/workflowState';
 
 type FilterKind = 'all' | 'pending' | 'changes_requested' | 'approved' | 'rejected';
@@ -295,7 +296,7 @@ export function AdminRunnerApplicationDetailPage() {
     if (!supabase || !applicationId) return;
     const client = supabase;
     const channel = client
-      .channel(`admin-runner-detail-${applicationId}`)
+      .channel(createRealtimeTopic(`admin-runner-detail-${applicationId}`))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'delivery_partner_applications', filter: `id=eq.${applicationId}` }, () => void load())
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'application_review_events', filter: `application_id=eq.${applicationId}` }, () => void load())
       .subscribe();

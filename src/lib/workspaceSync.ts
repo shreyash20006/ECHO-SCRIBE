@@ -1,4 +1,14 @@
 /**
+ * Generates a unique Realtime channel topic per effect mount so React StrictMode,
+ * rapid route transitions, or overlapping header shells can never reuse a channel
+ * that has already called `.subscribe()`.
+ */
+export function createRealtimeTopic(prefix: string): string {
+  const nonce = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  return `${prefix}-${nonce}`;
+}
+
+/**
  * Coalesces bursts of Realtime database events into a single refresh call and
  * suspends periodic polling whenever the browser tab or WebView is backgrounded.
  */

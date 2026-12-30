@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
 import { registerBackOverlayHandler } from '../lib/nativeBridge';
 import { triggerNativeHaptic } from '../lib/nativeCapabilities';
+import { createRealtimeTopic } from '../lib/workspaceSync';
 import {
   computeUnreadCount,
   markAllReadInList,
@@ -123,7 +124,7 @@ export function NotificationCentre() {
 
     const client = supabase;
     const channel = client
-      ?.channel(`marketplace-notifications-${user.id}`)
+      ?.channel(createRealtimeTopic(`marketplace-notifications-${user.id}`))
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'marketplace_notifications', filter: `user_id=eq.${user.id}` },
