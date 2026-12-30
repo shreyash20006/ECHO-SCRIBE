@@ -1668,10 +1668,10 @@ export function OrderPage(){
  );
  return (
   <StudentConsoleShell title="Create New Manual Order" subtitle="Academic details, page counts, campus delivery & Cashfree advance estimate" onSignOut={()=>void handleSignOut()} signingOut={signingOut} headerAction={<Link className="subtle-button" to="/app/orders">My orders</Link>}>
-   <div className="wizard-wrap max-w-6xl w-full">
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+   <div className="wizard-wrap max-w-6xl w-full min-w-0 overflow-x-clip">
+    <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
      {/* LEFT 7 COLUMNS: Interactive 5-Step Form */}
-     <div className="lg:col-span-7 flex flex-col gap-5 min-w-0">
+     <div className="xl:col-span-7 flex flex-col gap-5 min-w-0">
       <div className="flex items-center justify-between gap-4">
        <div>
         <div className="eyebrow">NEW REQUEST / STUDENT WORKSPACE</div>
@@ -1705,8 +1705,8 @@ export function OrderPage(){
      </div>
 
      {/* RIGHT 5 COLUMNS: Sticky Live Summary & Cashfree Estimate Aside */}
-     <aside className="lg:col-span-5 min-w-0">
-      <div className="p-5 sm:p-6 rounded-[18px] bg-[#222522] border border-[#343834] flex flex-col gap-4 lg:sticky lg:top-24">
+     <aside className="xl:col-span-5 min-w-0 w-full">
+      <div className="p-5 sm:p-6 rounded-[18px] bg-[#222522] border border-[#343834] flex flex-col gap-4 xl:sticky xl:top-24 min-w-0 overflow-hidden">
        <div className="flex items-center justify-between gap-2">
         <h3 className="font-headline text-[18px] font-bold text-[#F5F5F0] m-0">Order Summary &amp; Cashfree</h3>
         <span className="px-2.5 py-0.5 rounded-full bg-[#263500] border border-[#B6F20D]/40 text-[#D7FF81] text-[11px] font-semibold">Live</span>

@@ -121,16 +121,16 @@ begin
   v_pg := ceil((v_total::numeric * v_s.pg_fee_bps) / 10000)::bigint;
 
   return query select
-    v_sub,
-    v_comm,
-    v_s.platform_commission_bps,
+    v_sub::bigint,
+    v_comm::bigint,
+    v_s.platform_commission_bps::integer,
     v_s.runner_fee_paise::bigint,
     (v_sub - v_comm)::bigint,
-    v_total,
-    v_pg,
+    v_total::bigint,
+    v_pg::bigint,
     (v_comm - v_pg)::bigint,
-    v_s.advance_percent,
-    v_urgent;
+    v_s.advance_percent::integer,
+    v_urgent::boolean;
 end
 $function$;
 
