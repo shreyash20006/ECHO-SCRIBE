@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -123,6 +123,7 @@ interface AdminConsoleShellProps {
   onSelectSection: (section: AdminConsoleSection) => void;
   searchQuery: string;
   onSearchChange: (value: string) => void;
+  universalSearchResults?: ReactNode;
   dateRangeDays: number;
   onDateRangeChange: (days: number) => void;
   loading: boolean;
@@ -143,6 +144,7 @@ export function AdminConsoleShell({
   onSelectSection,
   searchQuery,
   onSearchChange,
+  universalSearchResults,
   dateRangeDays,
   onDateRangeChange,
   loading,
@@ -155,6 +157,23 @@ export function AdminConsoleShell({
 }: AdminConsoleShellProps) {
   const { user, profileAvatarUrl, profileDisplayName } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        const el = document.querySelector('input[aria-label="Universal admin search"]') as HTMLInputElement | null;
+        if (el) {
+          e.preventDefault();
+          el.focus();
+          el.select();
+        }
+      } else if (e.key === 'Escape' && searchQuery) {
+        onSearchChange('');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [searchQuery, onSearchChange]);
 
   const navItems: Array<{ id: AdminConsoleSection; label: string; icon: typeof LayoutDashboard; badge?: number }> = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -343,17 +362,18 @@ export function AdminConsoleShell({
           </div>
 
           <div className="admin-console-header-actions flex items-center gap-2.5 flex-wrap w-full lg:w-auto">
-            <label className="admin-console-search relative flex items-center flex-1 sm:flex-initial min-w-[180px] max-w-full">
+            <div className="admin-console-search relative flex items-center flex-1 sm:flex-initial min-w-[200px] max-w-full">
               <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#92978F] pointer-events-none" aria-hidden="true" />
               <input
                 type="search"
-                aria-label="Global admin search"
-                placeholder="Search Order ID, student, writer..."
+                aria-label="Universal admin search"
+                placeholder="Search ECHO-ID, email, order, payment… (Ctrl+K)"
                 value={searchQuery}
                 onChange={e => onSearchChange(e.target.value)}
-                className="echo-console-search w-full sm:w-64 md:w-72 focus:border-[#B6F20D]"
+                className="echo-console-search w-full sm:w-72 md:w-80 focus:border-[#B6F20D]"
               />
-            </label>
+              {universalSearchResults}
+            </div>
 
             <label className="admin-console-date-range inline-flex items-center gap-2 px-3.5 min-h-[42px] rounded-full bg-[#222522] border border-[#343834] text-[12px] font-semibold text-[#F5F5F0] shrink-0 whitespace-nowrap">
               <Calendar size={14} className="text-[#B6F20D] shrink-0" />

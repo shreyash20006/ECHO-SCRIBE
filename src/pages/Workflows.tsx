@@ -35,7 +35,6 @@ import { OrderReferenceFilesList } from '../components/StudentReferenceUploader'
 import {
   AdminAuditLogsPanel,
   AdminDisputesAndCancellationsPanel,
-  AdminStudentsPanel,
   AdminSubAdminRoleManagementPanel,
   AdminTasksOperationsPanel,
   AdminWriterApplicationsPanel,
@@ -47,6 +46,11 @@ import { AdminGrowthOpsPanel } from '../components/AdminGrowthOpsPanel';
 import { AdminPhase3Panel } from '../components/AdminPhase3Panel';
 import { AdminOrganisationsPanel } from '../components/AdminOrganisationsPanel';
 import { AdminAutoQuotePanel } from '../components/AdminAutoQuotePanel';
+import {
+  AdminUserDirectoryPanel,
+  AdminUserHistoryDrawer,
+  type AdminDirectoryUser,
+} from '../components/AdminUserDirectoryPanel';
 import { AdminOrderDetailPanel, orderStatusBadgeClass } from '../components/AdminOrderDetailPanel';
 import { AdminCataloguePage } from './Pages';
 import { OrderTimeline, StatusBadge, SurfaceCard } from '../components/ui/AppStitchUIComponents';
@@ -2471,6 +2475,9 @@ export function AdminWorkspace() {
   const [analyticsData, setAnalyticsData] = useState<AdminAnalyticsData | null>(null);
   const [dateRangeDays, setDateRangeDays] = useState<number>(30);
   const [adminSearchQuery, setAdminSearchQuery] = useState<string>('');
+  const [directoryUsers, setDirectoryUsers] = useState<AdminDirectoryUser[]>([]);
+  const [selectedHistoryUserId, setSelectedHistoryUserId] = useState<string | null>(null);
+  const [selectedHistoryTab, setSelectedHistoryTab] = useState<'overview' | 'orders' | 'payments' | 'wallet' | 'services'>('overview');
   const [allWriters, setAllWriters] = useState<any[]>([]);
   const [allRunners, setAllRunners] = useState<any[]>([]);
   const [runnerHistory, setRunnerHistory] = useState<any[]>([]);
@@ -2536,6 +2543,33 @@ export function AdminWorkspace() {
     setCancellationRequests(cr.data ?? []);
     setPayments(paid.data ?? []);
     if (analyticsRes.data) setAnalyticsData(analyticsRes.data);
+
+    // Preload directory users so Universal Admin Search works from any tab immediately
+    supabase.rpc('admin_list_all_users', { p_search: '', p_limit: 500, p_offset: 0 }).then(({ data, error }) => {
+      if (!error && Array.isArray(data)) {
+        setDirectoryUsers(data as AdminDirectoryUser[]);
+      } else {
+        supabase!.rpc('admin_list_students', { p_limit: 300, p_offset: 0 }).then(({ data: legacy }) => {
+          if (!Array.isArray(legacy)) return;
+          setDirectoryUsers(
+            legacy.map((s: any, idx: number) => ({
+              user_id: String(s.user_id),
+              echo_member_id: s.echo_member_id || `TMP-${1001 + idx}`,
+              full_name: String(s.full_name || 'Student'),
+              email: String(s.email || ''),
+              phone: String(s.phone || ''),
+              roles: ['student'],
+              auth_providers: [],
+              order_count: Number(s.order_count || 0),
+              paid_total_paise: 0,
+              wallet_balance_paise: 0,
+              last_sign_in_at: s.last_order_at || null,
+              created_at: s.created_at,
+            })),
+          );
+        });
+      }
+    });
 
     const customerIds = [...new Set([...(paid.data ?? []), ...(o.data ?? [])].map((x: any) => x.customer_id).filter(Boolean))];
     const orderIds = (o.data ?? []).map((x: any) => x.id);
@@ -2739,6 +2773,137 @@ export function AdminWorkspace() {
   const paidOrdersCount = orders.filter(o => (orderPaidTotals[o.id] ?? 0) > 0).length;
   const completionRatePct = orders.length ? Math.round((completedOrders / orders.length) * 100) : 0;
 
+  const universalQuery = adminSearchQuery.trim().toLowerCase();
+  const universalUsers = universalQuery.length >= 2
+    ? directoryUsers
+      .filter(u =>
+        [u.echo_member_id, u.full_name, u.email, u.phone, u.user_id]
+          .filter(Boolean)
+          .some(v => String(v).toLowerCase().includes(universalQuery)),
+      )
+      .slice(0, 5)
+    : [];
+  const universalOrders = universalQuery.length >= 2
+    ? orders
+      .filter(o => {
+        const payer = payerProfiles[o.customer_id];
+        return [o.id, o.status, o.pickup_location, payer?.full_name, payer?.phone]
+          .filter(Boolean)
+          .some(v => String(v).toLowerCase().includes(universalQuery));
+      })
+      .slice(0, 5)
+    : [];
+  const universalPayments = universalQuery.length >= 2
+    ? payments
+      .filter(p =>
+        [p.cashfree_order_id, p.cf_payment_id, p.order_id, p.status]
+          .filter(Boolean)
+          .some(v => String(v).toLowerCase().includes(universalQuery)),
+      )
+      .slice(0, 4)
+    : [];
+
+  const universalSearchResults = universalQuery.length >= 2 ? (
+    <div
+      role="listbox"
+      aria-label="Universal search results"
+      className="fixed sm:absolute top-[74px] sm:top-[calc(100%+8px)] left-3 right-3 sm:left-auto sm:right-0 sm:w-[440px] max-h-[70vh] overflow-y-auto z-[90] rounded-[14px] bg-[#121412] border border-[#343834] shadow-2xl p-2 flex flex-col gap-2"
+    >
+      {universalUsers.length === 0 && universalOrders.length === 0 && universalPayments.length === 0 ? (
+        <div className="p-4 text-center text-[12.5px] text-[#92978F]">
+          No users, orders, or payments matched “{adminSearchQuery.trim()}”.
+        </div>
+      ) : (
+        <>
+          {universalUsers.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <span className="px-2 pt-1 text-[10px] font-bold uppercase tracking-wider text-[#92978F]">Users &amp; Logins ({universalUsers.length})</span>
+              {universalUsers.map(u => (
+                <button
+                  key={u.user_id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedHistoryTab('overview');
+                    setSelectedHistoryUserId(u.user_id);
+                    setAdminSearchQuery('');
+                  }}
+                  className="w-full text-left px-3 py-2 !min-h-[42px] rounded-[10px] bg-transparent hover:bg-[#1E221D] border-0 flex items-center justify-between gap-2 cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <b className="block text-[12.5px] text-[#F5F5F0] truncate">{u.full_name}</b>
+                    <small className="block text-[11px] text-[#92978F] truncate">{u.email || u.phone || u.user_id}</small>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-[#263500] border border-[#B6F20D]/35 font-mono-code text-[10px] font-bold text-[#D7FF81] shrink-0">
+                    {u.echo_member_id}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {universalOrders.length > 0 && (
+            <div className="flex flex-col gap-1 border-t border-[#252925] pt-1.5">
+              <span className="px-2 pt-1 text-[10px] font-bold uppercase tracking-wider text-[#92978F]">Orders ({universalOrders.length})</span>
+              {universalOrders.map(o => (
+                <button
+                  key={o.id}
+                  type="button"
+                  onClick={() => {
+                    openOrderDetail(String(o.id));
+                    setAdminSearchQuery('');
+                  }}
+                  className="w-full text-left px-3 py-2 !min-h-[42px] rounded-[10px] bg-transparent hover:bg-[#1E221D] border-0 flex items-center justify-between gap-2 cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <b className="block font-mono-code text-[12.5px] text-[#F5F5F0]">#{String(o.id).slice(0, 8).toUpperCase()}</b>
+                    <small className="block text-[11px] text-[#92978F] truncate">
+                      {payerProfiles[o.customer_id]?.full_name || 'Student'} · {o.page_count} pages · {o.final_quote ? `₹${o.final_quote}` : 'Unquoted'}
+                    </small>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-[#222522] border border-[#343834] text-[10px] font-bold uppercase text-[#D7FF81] shrink-0">
+                    {String(o.status).replaceAll('_', ' ')}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {universalPayments.length > 0 && (
+            <div className="flex flex-col gap-1 border-t border-[#252925] pt-1.5">
+              <span className="px-2 pt-1 text-[10px] font-bold uppercase tracking-wider text-[#92978F]">Payments ({universalPayments.length})</span>
+              {universalPayments.map(p => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    if (p.customer_id) {
+                      setSelectedHistoryTab('payments');
+                      setSelectedHistoryUserId(String(p.customer_id));
+                    } else if (p.order_id) {
+                      openOrderDetail(String(p.order_id));
+                    }
+                    setAdminSearchQuery('');
+                  }}
+                  className="w-full text-left px-3 py-2 !min-h-[42px] rounded-[10px] bg-transparent hover:bg-[#1E221D] border-0 flex items-center justify-between gap-2 cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <b className="block font-mono-code text-[12.5px] text-[#B6F20D]">
+                      ₹{(Number(p.amount_paise || 0) / 100).toFixed(2)} · {p.status}
+                    </b>
+                    <small className="block text-[11px] font-mono-code text-[#92978F] truncate">
+                      {p.cf_payment_id || p.cashfree_order_id || `#${String(p.order_id || '').slice(0, 8).toUpperCase()}`}
+                    </small>
+                  </div>
+                  <span className="text-[10.5px] text-[#D7FF81] font-semibold shrink-0">History →</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  ) : null;
+
   return (
     <AdminConsoleShell
       activeSection={adminSection}
@@ -2748,6 +2913,7 @@ export function AdminWorkspace() {
       }}
       searchQuery={adminSearchQuery}
       onSearchChange={setAdminSearchQuery}
+      universalSearchResults={universalSearchResults}
       dateRangeDays={dateRangeDays}
       onDateRangeChange={setDateRangeDays}
       loading={loading}
@@ -3192,7 +3358,15 @@ export function AdminWorkspace() {
             </section>
           )}
 
-          {(userSubTab === 'all' || userSubTab === 'students') && <AdminStudentsPanel />}
+          {(userSubTab === 'all' || userSubTab === 'students') && (
+            <AdminUserDirectoryPanel
+              onSelectUser={uid => {
+                setSelectedHistoryTab('overview');
+                setSelectedHistoryUserId(uid);
+              }}
+              onUsersLoaded={setDirectoryUsers}
+            />
+          )}
         </>
       )}
 
@@ -3475,6 +3649,15 @@ export function AdminWorkspace() {
           </section>
           <AdminAuditLogsPanel />
         </>
+      )}
+
+      {selectedHistoryUserId && (
+        <AdminUserHistoryDrawer
+          userId={selectedHistoryUserId}
+          initialTab={selectedHistoryTab}
+          onClose={() => setSelectedHistoryUserId(null)}
+          onJumpToOrder={orderId => openOrderDetail(orderId)}
+        />
       )}
     </AdminConsoleShell>
   );
