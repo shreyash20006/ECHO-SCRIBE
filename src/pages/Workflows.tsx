@@ -43,6 +43,7 @@ import {
 import { AdminMentorshipManagement } from '../components/AdminMentorshipManagement';
 import { AdminLibraryManagement } from '../components/AdminLibraryManagement';
 import { AdminBroadcastCentre } from '../components/AdminBroadcastCentre';
+import { AdminGrowthOpsPanel } from '../components/AdminGrowthOpsPanel';
 import { AdminOrderDetailPanel, orderStatusBadgeClass } from '../components/AdminOrderDetailPanel';
 import { AdminCataloguePage } from './Pages';
 import { OrderTimeline, StatusBadge, SurfaceCard } from '../components/ui/AppStitchUIComponents';
@@ -3303,7 +3304,10 @@ export function AdminWorkspace() {
           SECTION 6: MARKETING & COMMS (Broadcasts)
           ================================================================ */}
       {adminSection === 'marketing' && (
-        <AdminBroadcastCentre />
+        <div className="flex flex-col gap-6">
+          <AdminGrowthOpsPanel onMessage={setMessage} />
+          <AdminBroadcastCentre />
+        </div>
       )}
 
       {/* ================================================================

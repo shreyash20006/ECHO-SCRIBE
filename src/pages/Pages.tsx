@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronLeft, ChevronRight, Clock3, Copy, Download, Eye, EyeOff, LockKeyhole, LogOut, ShieldCheck, Smartphone, Sparkles, Truck, UserRound } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, ChevronLeft, ChevronRight, Clock3, Copy, Download, Eye, EyeOff, LockKeyhole, LogOut, ShieldCheck, Smartphone, Sparkles, Truck, UserRound } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
 import { ensureUserProfile } from '../lib/profileBootstrap';
@@ -8,7 +8,6 @@ import { triggerOrderLifecycleEmail } from '../lib/orderEmails';
 import { getCachedCatalogueSnapshot, invalidateCatalogueCache } from '../lib/catalogueCache';
 import { getAuthEmailRedirectUrl, isNativeApp, registerBackOverlayHandler, setActiveWorkflowGuard, startGoogleOAuth, startMicrosoftOAuth, subscribeNetworkStatus } from '../lib/nativeBridge';
 import { getRoleLandingPath } from '../lib/nativeRouting.js';
-import { formatOrderLifecycleLabel } from '../lib/workflowState.js';
 import { triggerNativeHaptic } from '../lib/nativeCapabilities';
 import {
   OTP_LENGTH,
@@ -31,7 +30,8 @@ import { ECHO_AVATAR_PRESETS, getEchoAvatarDataUrl } from '../lib/echoAvatars';
 import { BUSINESS_CONTACT_EMAIL, BUSINESS_WEBSITE_URL } from '../components/FounderSection';
 import { StudentReferenceUploader, type UploadedReferenceItem } from '../components/StudentReferenceUploader';
 import { formatApkBytes, validateUpdateManifest, type UpdateManifest } from '../lib/appUpdateCore.js';
-import { MetricCard, SurfaceCard, StatusBadge, EmptyState, StepIndicator } from '../components/ui/AppStitchUIComponents';
+import { StepIndicator } from '../components/ui/AppStitchUIComponents';
+import { CampusHomeHub } from '../components/CampusHomeHub';
 import { StudentMentorshipHub } from '../components/StudentMentorshipHub';
 import { StudentConsoleShell } from '../components/StudentConsoleShell';
 import { CampusRelaySection } from '../components/CampusRelaySection';
@@ -1752,256 +1752,28 @@ export function DashboardPage({kind='customer'}:{kind?:'customer'|'writer'|'runn
   const {user,roles}=useAuth();
   const nav=useNavigate();
   const [apps,setApps]=useState<any[]>([]);
-  const [popularSubjects,setPopularSubjects]=useState<any[]>([]);
-  const [searchQuery,setSearchQuery]=useState('');
   const [logoutMessage,setLogoutMessage]=useState('');
   const [signingOut,setSigningOut]=useState(false);
   const title=kind==='writer'?'Writer workspace':kind==='runner'?'Delivery workspace':'Student Home';
   const handleSignOut=async()=>{if(signingOut)return;setSigningOut(true);setLogoutMessage('');try{await signOut(nav);}catch{setLogoutMessage('Unable to log out. Please try again.');}finally{setSigningOut(false);}};
   useEffect(()=>{
-    if(!supabase||!user)return;
-    const table=kind==='writer'?'writer_applications':kind==='runner'?'delivery_partner_applications':'orders';
-    let query=supabase.from(table).select('*');
-    query=query.eq(kind==='customer'?'customer_id':'user_id',user.id);
-    query.order('created_at',{ascending:false}).then(({data})=>setApps(data??[]));
-    if(kind==='customer'){
-      supabase.from('subjects').select('id,name,term_id').eq('active',true).order('name').limit(6).then(({data})=>setPopularSubjects(data??[]));
-    }
+    if(!supabase||!user||kind==='customer')return;
+    const table=kind==='writer'?'writer_applications':'delivery_partner_applications';
+    supabase.from(table).select('*').eq('user_id',user.id).order('created_at',{ascending:false}).then(({data})=>setApps(data??[]));
   },[kind,user]);
 
   if(kind==='customer'){
-    const q=searchQuery.trim().toLowerCase();
-    const filteredApps=q
-      ?apps.filter(o=>String(o.id||'').toLowerCase().includes(q)||String(o.status||'').toLowerCase().includes(q)||String(o.pickup_location||'').toLowerCase().includes(q))
-      :apps;
-    const activeOrders=filteredApps.filter(o=>!['completed','cancelled','expired'].includes(String(o.status||'')));
-    const needsActionOrders=filteredApps.filter(o=>['submitted','quoted','quote_confirmed'].includes(String(o.status||'')));
-    const recentOrders=filteredApps.slice(0,4);
-    const hasWorkerRole=roles.includes('writer')||roles.includes('runner')||roles.includes('admin');
-    const firstName=String(user?.user_metadata?.full_name||user?.user_metadata?.name||user?.email?.split('@')[0]||'Student').trim().split(/\s+/)[0];
     return (
-      <StudentConsoleShell
-        title={`Hi, ${firstName}.`}
-        subtitle={user?.email||'Student to student. On campus.'}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        searchPlaceholder="Search active orders or pickup…"
-        onSignOut={()=>void handleSignOut()}
-        signingOut={signingOut}
-        headerAction={
-          <Link className="button button-small" to="/app/orders/new" onClick={()=>void triggerNativeHaptic('light')}>
-            Create new order <ArrowUpRight size={15}/>
-          </Link>
-        }
-      >
-        {logoutMessage&&<div className="inline-message inline-message-error" role="alert">{logoutMessage}</div>}
-
-        {/* Prominent Hero CTA Banner */}
-        <section className="rounded-[20px] bg-gradient-to-br from-[#222522] via-[#171817] to-[#171817] border border-[#343834] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#263500] text-[#D7FF81] text-[11px] font-semibold uppercase tracking-[0.08em]">
-              STUDENT WORKSPACE
-            </span>
-            <h2 className="font-headline text-[22px] sm:text-[26px] font-bold text-[#F5F5F0] m-0 mt-2">
-              Need a handwritten manual?
-            </h2>
-            <p className="text-[13px] text-[#C8CDC4] m-0 mt-1 max-w-[520px]">
-              Upload your reference notes, review transparent writer quotes, and track every campus handover step by step.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2.5 shrink-0">
-            <Link className="button" to="/app/orders/new" onClick={()=>void triggerNativeHaptic('light')}>
-              Create New Order <ArrowUpRight size={16}/>
-            </Link>
-            <Link className="subtle-button" to="/app/explore">
-              Explore Manuals
-            </Link>
-          </div>
-        </section>
-
-        {/* Live Student KPI Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <MetricCard
-            title="ACTIVE ORDERS"
-            value={String(activeOrders.length)}
-            subtitle="Live pickup & writing progress"
-            icon={BookOpen}
-          />
-          <MetricCard
-            title="NEEDS ACTION"
-            value={String(needsActionOrders.length)}
-            subtitle="Quotes & Cashfree payments"
-            icon={Clock3}
-          />
-          <MetricCard
-            title="COMPLETED"
-            value={String(apps.filter(o=>o.status==='completed').length)}
-            subtitle={`${apps.length} total requests`}
-            icon={Check}
-          />
-        </div>
-
-        {/* Active Orders Spotlight */}
-        <section className="dashboard-list">
-          <div className="list-heading">
-            <div>
-              <div className="eyebrow">LIVE TRACKING</div>
-              <h2>Active orders</h2>
-            </div>
-            <Link to="/app/orders" className="text-[13px] font-semibold text-[#B6F20D] flex items-center gap-1 no-underline hover:underline">
-              All orders <ArrowUpRight size={15}/>
-            </Link>
-          </div>
-          {activeOrders.length ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {activeOrders.slice(0,4).map(o=>(
-                <SurfaceCard key={o.id} variant="interactive" onClick={()=>nav('/app/orders')}>
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <b className="font-mono-code text-[15px] text-[#F5F5F0]">Order #{String(o.id).slice(0,8).toUpperCase()}</b>
-                    <StatusBadge label={formatOrderLifecycleLabel(o)} variant={o.status==='completed'?'success':'warning'}/>
-                  </div>
-                  <small className="font-body text-[13px] text-[#92978F] block">
-                    {o.page_count?`${o.page_count} pages`:'Manual request'}
-                    {o.deadline_at?` · Due ${new Date(o.deadline_at).toLocaleDateString('en-IN')}`:''}
-                    {o.pickup_location?` · ${o.pickup_location}`:''}
-                  </small>
-                </SurfaceCard>
-              ))}
-            </div>
-          ) : (
-            <EmptyState
-              icon={BookOpen}
-              title="No active orders"
-              description="Start a manual request to compare writer quotes and track pickup & return."
-              action={
-                <Link className="button button-small" to="/app/orders/new">
-                  Create order <ArrowUpRight size={16}/>
-                </Link>
-              }
-            />
-          )}
-        </section>
-
-        {/* Shortcuts & Live Subjects */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <section className="dashboard-list flex flex-col gap-3">
-            <div className="list-heading">
-              <div>
-                <div className="eyebrow">QUICK SHORTCUTS</div>
-                <h2>Campus tools</h2>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              <Link to="/app/explore" className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] hover:border-[#B6F20D] no-underline flex flex-col gap-1 min-h-[76px]">
-                <b className="text-[14px] text-[#F5F5F0]">Explore Manuals</b>
-                <small className="text-[12px] text-[#92978F]">Courses &amp; subjects</small>
-              </Link>
-              <Link to="/app/orders" className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] hover:border-[#B6F20D] no-underline flex flex-col gap-1 min-h-[76px]">
-                <b className="text-[14px] text-[#F5F5F0]">Orders &amp; Receipts</b>
-                <small className="text-[12px] text-[#92978F]">Payments &amp; tracking</small>
-              </Link>
-              <Link to="/app/profile" className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] hover:border-[#B6F20D] no-underline flex flex-col gap-1 min-h-[76px]">
-                <b className="text-[14px] text-[#F5F5F0]">Saved Addresses</b>
-                <small className="text-[12px] text-[#92978F]">Academic profile</small>
-              </Link>
-              <Link to="/app/mentorship" className="p-3.5 rounded-[12px] bg-[#222522] border border-[#343834] hover:border-[#B6F20D] no-underline flex flex-col gap-1 min-h-[76px]">
-                <b className="text-[14px] text-[#F5F5F0]">Future Modules</b>
-                <small className="text-[12px] text-[#92978F]">Mentorship preview</small>
-              </Link>
-            </div>
-          </section>
-
-          <section className="dashboard-list flex flex-col gap-3">
-            <div className="list-heading">
-              <div>
-                <div className="eyebrow">CATALOGUE</div>
-                <h2>Configured subjects</h2>
-              </div>
-              <Link to="/app/explore" className="text-[13px] font-semibold text-[#B6F20D] no-underline hover:underline">
-                Browse all →
-              </Link>
-            </div>
-            {popularSubjects.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {popularSubjects.map(subj=>(
-                  <Link
-                    key={subj.id}
-                    to="/app/explore"
-                    className="min-h-[40px] px-3.5 rounded-full bg-[#222522] border border-[#343834] hover:border-[#B6F20D] text-[13px] font-medium text-[#F5F5F0] inline-flex items-center no-underline"
-                  >
-                    {subj.name}
-                  </Link>
-                ))}
-              </div>
-            ) : (
-              <p className="text-[13px] text-[#92978F] m-0">
-                Subjects are configured per course &amp; semester. Open <Link to="/app/explore" className="text-[#B6F20D] underline">Explore Manuals</Link> or enter any custom subject directly in your order request.
-              </p>
-            )}
-          </section>
-        </div>
-
-        {recentOrders.length>0&&(
-          <section className="dashboard-list">
-            <div className="list-heading">
-              <div>
-                <div className="eyebrow">RECENT ACTIVITY</div>
-                <h2>Recent orders</h2>
-              </div>
-              <Link to="/app/orders" className="text-[13px] font-semibold text-[#B6F20D] no-underline hover:underline">View all <ArrowUpRight size={14}/></Link>
-            </div>
-            <div className="flex flex-col gap-2">
-              {recentOrders.map(o=>(
-                <Link className="activity-row" key={o.id} to="/app/orders">
-                  <span className="activity-icon"><Clock3 size={17}/></span>
-                  <div>
-                    <b className="font-mono-code">Order #{String(o.id).slice(0,8).toUpperCase()}</b>
-                    <small>{o.created_at?new Date(o.created_at).toLocaleDateString('en-IN'):'—'}{o.final_quote?` · ₹${o.final_quote}`:''}</small>
-                  </div>
-                  <span className="status-tag">{String(o.status||'submitted').replaceAll('_',' ')}</span>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {hasWorkerRole?(
-          <section className="dashboard-list">
-            <div className="list-heading">
-              <div>
-                <div className="eyebrow">YOUR PORTALS</div>
-                <h2>Authorized workspaces</h2>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {roles.includes('writer')&&<Link className="p-4 rounded-[14px] bg-[#222522] border border-[#343834] hover:border-[#B6F20D] no-underline" to="/app/writer"><span className="text-[11px] font-semibold text-[#B6F20D]">WRITER</span><h3 className="text-[16px] font-bold text-[#F5F5F0] mt-1 mb-0.5">Writer workspace</h3><p className="text-[12px] text-[#92978F] m-0">Quotes, offers &amp; assigned manuals.</p></Link>}
-              {roles.includes('runner')&&<Link className="p-4 rounded-[14px] bg-[#222522] border border-[#343834] hover:border-[#B6F20D] no-underline" to="/app/runner"><span className="text-[11px] font-semibold text-[#B6F20D]">RUNNER</span><h3 className="text-[16px] font-bold text-[#F5F5F0] mt-1 mb-0.5">Runner dispatch</h3><p className="text-[12px] text-[#92978F] m-0">Pickups, handovers &amp; returns.</p></Link>}
-              {roles.includes('admin')&&<Link className="p-4 rounded-[14px] bg-[#263500] border border-[#B6F20D]/50 no-underline" to="/admin"><span className="text-[11px] font-semibold text-[#D7FF81]">ADMIN</span><h3 className="text-[16px] font-bold text-[#F5F5F0] mt-1 mb-0.5">Admin console</h3><p className="text-[12px] text-[#D7FF81]/80 m-0">Reviews, quotes, dispatch &amp; payouts.</p></Link>}
-            </div>
-          </section>
-        ):(
-          <section className="dashboard-list">
-            <div className="list-heading">
-              <div>
-                <div className="eyebrow">EARN ON CAMPUS</div>
-                <h2>Join the campus network</h2>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2.5">
-              <Link className="subtle-button" to="/join/writer">Apply as Writer <ArrowUpRight size={15}/></Link>
-              <Link className="subtle-button" to="/join/delivery-partner">Apply as Runner <ArrowUpRight size={15}/></Link>
-            </div>
-          </section>
-        )}
-      </StudentConsoleShell>
+      <>
+        {logoutMessage&&<div className="inline-message inline-message-error" role="alert" style={{margin:'12px 16px 0'}}>{logoutMessage}</div>}
+        <CampusHomeHub onSignOut={()=>void handleSignOut()} signingOut={signingOut}/>
+      </>
     );
   }
 
   return <div className="section-wrap dashboard-wrap"><div className="eyebrow">ECHO WORKSPACE / {kind.toUpperCase()}</div><div className="dash-heading"><div><h1>{title.split(' ')[0]}<br/><span>{title.split(' ').slice(1).join(' ')||'workspace'}</span></h1><p>Signed in as {user?.email}</p></div><button className="subtle-button" disabled={signingOut} onClick={()=>void handleSignOut()}><LogOut size={18}/>{signingOut?'Logging out…':'Log out'}</button></div>{logoutMessage&&<div className="logout-error" role="alert">{logoutMessage}</div>}<div className="dash-grid"><Link className="dash-tile lime-tile" to="/app/orders/new"><span>01 / CUSTOMER</span><BookOpen/><h3>Request a manual</h3><p>Build a request and review your estimate.</p><ArrowUpRight/></Link><Link className="dash-tile" to="/app/writer"><span>02 / WRITER</span><UserRound/><h3>Writer workspace</h3><p>Application status, opportunities and assigned work.</p><ArrowUpRight/></Link><Link className="dash-tile" to="/app/runner"><span>03 / DELIVERY</span><Truck/><h3>Delivery workspace</h3><p>Application status and coordinated handovers.</p><ArrowUpRight/></Link></div><section className="dashboard-list"><div className="list-heading"><div><div className="eyebrow">YOUR ACTIVITY</div><h2>Application &amp; work</h2></div><Link to="/app/profile">Profile settings <ArrowUpRight size={16}/></Link></div>{apps.length?apps.map((a,i)=><div className="activity-row" key={a.id||i}><span className="activity-icon"><Clock3/></span><div><b>{a.order_number||a.full_name||'Application'}</b><small>{a.created_at?new Date(a.created_at).toLocaleDateString():'Status'}</small></div><span className="status-tag">{String(a.status||'pending_verification').replaceAll('_',' ')}</span></div>):<div className="empty-state"><div className="category-icon"><Sparkles/></div><h3>Nothing to show yet</h3><p>Once your request or application is submitted, updates will appear here.</p></div>}</section>{roles.includes('admin')&&<Link className="admin-link" to="/admin">Open admin console ↗</Link>}</div>
 }
 
-export function ProfilePage(){const {user}=useAuth();const nav=useNavigate();const [logoutMessage,setLogoutMessage]=useState('');const [signingOut,setSigningOut]=useState(false);const handleSignOut=async()=>{if(signingOut)return;setSigningOut(true);setLogoutMessage('');try{await signOut(nav);}catch{setLogoutMessage('Unable to log out. Please try again.');}finally{setSigningOut(false);}};return <PageFrame eyebrow="ACCOUNT / PROFILE" title={<>Your account,<br/><span>your settings.</span></>} intro="Account security and profile controls for your ECHO identity."><div className="pricing-note"><UserRound/><div><h3>{user?.email}</h3><p>Signed in securely with Supabase Auth.</p></div></div><button className="button" disabled={signingOut} onClick={()=>void handleSignOut()}><LogOut size={18}/>{signingOut?'Logging out…':'Log out'}</button>{logoutMessage&&<div className="logout-error" role="alert">{logoutMessage}</div>}</PageFrame>}
-export function AdminPage(){const [counts,setCounts]=useState({writers:0,runners:0,orders:0});const [apps,setApps]=useState<any[]>([]);const [msg,setMsg]=useState('');useEffect(()=>{if(!supabase)return;Promise.all([supabase.from('writer_applications').select('id,status,full_name,created_at').eq('status','pending_verification'),supabase.from('delivery_partner_applications').select('id,status,full_name,created_at').eq('status','pending_verification'),supabase.from('orders').select('id,status,created_at')]).then(([w,r,o])=>{setCounts({writers:w.data?.length||0,runners:r.data?.length||0,orders:o.data?.length||0});setApps([...(w.data||[]).map(x=>({...x,type:'Writer'})),...(r.data||[]).map(x=>({...x,type:'Delivery partner'}))]);});},[]);const review=async(id:string,type:string,status:string)=>{if(!supabase)return;const table=type==='Writer'?'writer_applications':'delivery_partner_applications';const {error}=await supabase.from(table).update({status,reviewed_at:new Date().toISOString()}).eq('id',id);setMsg(error?error.message:`Updated application to ${status.replaceAll('_',' ')}.`);if(!error)setApps(x=>x.filter(a=>a.id!==id));};return <div className="section-wrap dashboard-wrap"><div className="eyebrow">RESTRICTED / ADMIN</div><div className="dash-heading"><div><h1>Admin<br/><span>console.</span></h1><p>Review queue and platform activity.</p></div><LockKeyhole/></div><div className="metric-grid">{[['Pending writers',counts.writers],['Pending delivery',counts.runners],['Total orders',counts.orders]].map(([x,n])=><div className="metric" key={x}><span>{x}</span><b>{n}</b></div>)}</div><section className="dashboard-list"><div className="list-heading"><h2>Applications to review</h2></div>{apps.length?apps.map(a=><div className="review-row" key={a.id}><div><span className="pill">{a.type}</span><b>{a.full_name}</b><small>{new Date(a.created_at).toLocaleDateString()}</small></div><div><button onClick={()=>void review(a.id,a.type,'approved')}>Approve</button><button onClick={()=>void review(a.id,a.type,'rejected')}>Reject</button></div></div>):<div className="empty-state"><h3>Queue is clear</h3><p>New applications will appear here after submission.</p></div>}{msg&&<div className="inline-message">{msg}</div>}</section></div>}
 export function AdminCataloguePage(){
  const [courses,setCourses]=useState<any[]>([]);const [branches,setBranches]=useState<any[]>([]);const [terms,setTerms]=useState<any[]>([]);const [subjects,setSubjects]=useState<any[]>([]);const [course,setCourse]=useState('');const [branch,setBranch]=useState('');const [term,setTerm]=useState('');const [name,setName]=useState('');const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);
  const loadBase=async()=>{if(!supabase)return;const {data}=await supabase.from('courses').select('id,code,name').eq('active',true).order('name');setCourses(data??[]);if(!course&&data?.length)setCourse(data[0].id);};

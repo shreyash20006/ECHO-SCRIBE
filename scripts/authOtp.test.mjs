@@ -22,6 +22,7 @@ const root = process.cwd();
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 const pagesTsx = read('src/pages/Pages.tsx');
+const echoTwofoldOtpTsx = read('src/components/EchoTwofoldOtp.tsx');
 const supabaseTs = read('src/lib/supabase.ts');
 const supabaseConfig = read('supabase/config.toml');
 const nativeBridgeTs = read('src/lib/nativeBridge.ts');
@@ -87,7 +88,7 @@ test('3. Successful OTP request opens 8-digit OTP entry screen in LoginPage', ()
   assert.match(pagesTsx, /setStage\('otp'\)/);
   assert.match(pagesTsx, /Verification code sent to <strong>\{activeOtpEmail\}<\/strong>/);
   assert.match(pagesTsx, /\{OTP_LENGTH\}-DIGIT EMAIL CODE/);
-  assert.match(pagesTsx, /pattern=\{`\[0-9\]\{\$\{OTP_LENGTH\}\}`\}/);
+  assert.match(echoTwofoldOtpTsx, /pattern=\{`\[0-9\]\{\$\{length\}\}`\}/);
   assert.doesNotMatch(pagesTsx, /Array\.from\(\{ length: 6 \}\)/);
 });
 
@@ -299,7 +300,7 @@ test('11. Android numeric keyboard, paste normalization, back navigation, and Ke
 
   assert.match(pagesTsx, /inputMode="numeric"/);
   assert.match(pagesTsx, /autoComplete="one-time-code"/);
-  assert.match(pagesTsx, /enterKeyHint="done"/);
+  assert.match(echoTwofoldOtpTsx, /enterKeyHint="done"/);
   assert.match(pagesTsx, /verifyButtonRef\.current\?\.scrollIntoView/);
   assert.match(pagesTsx, /registerBackOverlayHandler\(\(\) => \{\s*resetToEmailStep\(\);\s*return true;\s*\}\)/);
 

@@ -1,8 +1,6 @@
 import { lazy } from 'react';
-import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { SiteLayout, Protected } from './components/SiteLayout';
-import { useAuth } from './auth/AuthProvider';
-import { getRoleLandingPath } from './lib/nativeRouting.js';
 
 const LandingPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.LandingPage })));
 const InfoPage = lazy(() => import('./pages/Pages').then(m => ({ default: m.InfoPage })));
@@ -58,19 +56,6 @@ const ComponentShowcase = lazy(() =>
 );
 
 function RoleHome() {
-  const { roles } = useAuth();
-  const [searchParams] = useSearchParams();
-  const location = useLocation();
-  const state = location.state as { fromBack?: boolean; fromHomeNav?: boolean } | null;
-
-  if (searchParams.get('home') === '1' || state?.fromBack || state?.fromHomeNav) {
-    return <DashboardPage />;
-  }
-
-  const landingPath = getRoleLandingPath(roles);
-  if (landingPath !== '/app') {
-    return <Navigate to={landingPath} replace />;
-  }
   return <DashboardPage />;
 }
 

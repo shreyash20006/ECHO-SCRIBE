@@ -1,7 +1,7 @@
 project_id = "wabtndxxhjhxarvvisyz"
 
 [auth]
-site_url = "https://www.echoscribe.shop"
+site_url = "https://echoscribe.shop"
 additional_redirect_urls = [
   "https://echo-scribe-seven.vercel.app/",
   "https://echo-scribe-seven.vercel.app/**",
