@@ -36,6 +36,10 @@ const MiniServicesPage = lazy(() => import('./pages/MiniServicesPage').then(m =>
 const MiniServicesPublicPage = lazy(() => import('./pages/MiniServicesPage').then(m => ({ default: m.MiniServicesPublicPage })));
 const RoadmapHubPage = lazy(() => import('./pages/RoadmapPage').then(m => ({ default: m.RoadmapHubPage })));
 const RoadmapDetailPage = lazy(() => import('./pages/RoadmapPage').then(m => ({ default: m.RoadmapDetailPage })));
+const OpportunitiesPage = lazy(() => import('./pages/OpportunitiesPage').then(m => ({ default: m.OpportunitiesPage })));
+const SavedItemsPage = lazy(() => import('./pages/SavedItemsPage').then(m => ({ default: m.SavedItemsPage })));
+const SupportPage = lazy(() => import('./pages/SupportPage').then(m => ({ default: m.SupportPage })));
+const MentorWorkspace = lazy(() => import('./pages/MentorWorkspace').then(m => ({ default: m.MentorWorkspace })));
 
 const ApplicationPage = lazy(() => import('./pages/Workflows').then(m => ({ default: m.ApplicationPage })));
 const ApplicationConfirmationPage = lazy(() =>
@@ -78,6 +82,7 @@ export default function App() {
           <Route path="library/store" element={<NotesStorePage />} />
           <Route path="library/my-library" element={<Protected><MyLibraryPage /></Protected>} />
           <Route path="services" element={<MiniServicesPublicPage />} />
+          <Route path="opportunities" element={<OpportunitiesPage />} />
           <Route path="ambassador" element={<AmbassadorPublicPage />} />
           <Route path="roadmap" element={<RoadmapHubPage />} />
           <Route path="roadmap/bpharm" element={<RoadmapDetailPage track="bpharm" />} />
@@ -101,6 +106,9 @@ export default function App() {
           <Route path="app/wallet" element={<Protected><EchoWalletPage /></Protected>} />
           <Route path="app/services" element={<Protected><MiniServicesPage /></Protected>} />
           <Route path="app/refer" element={<Protected><ReferAmbassadorPage /></Protected>} />
+          <Route path="app/saved" element={<Protected><SavedItemsPage /></Protected>} />
+          <Route path="app/support" element={<Protected><SupportPage /></Protected>} />
+          <Route path="app/mentor" element={<Protected><MentorWorkspace /></Protected>} />
           <Route path="app/writer" element={<Protected><WriterWorkspace /></Protected>} />
           <Route path="app/runner" element={<Protected><RunnerWorkspace /></Protected>} />
           <Route path="app/profile" element={<Protected><ProfileWorkspace /></Protected>} />

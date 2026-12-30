@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
+  Bookmark,
   BookOpen,
   Briefcase,
   Compass,
   Gift,
   Home,
+  LifeBuoy,
   LogOut,
   Menu,
   Package,
@@ -23,7 +25,7 @@ import { UserAvatar } from './UserAvatar';
 import { useAuth } from '../auth/AuthProvider';
 import { isNativeApp } from '../lib/nativeBridge';
 
-export type StudentConsoleTab = 'home' | 'explore' | 'mentorship' | 'orders' | 'new_order' | 'pricing' | 'wallet' | 'services' | 'refer' | 'profile';
+export type StudentConsoleTab = 'home' | 'explore' | 'mentorship' | 'orders' | 'new_order' | 'pricing' | 'wallet' | 'services' | 'opportunities' | 'saved' | 'support' | 'mentor' | 'refer' | 'profile';
 
 interface StudentConsoleShellProps {
   title: string;
@@ -71,7 +73,11 @@ export function StudentConsoleShell({
     { id: 'pricing', label: 'Pricing', to: '/app/pricing', icon: Wallet },
     { id: 'wallet', label: 'Echo Wallet', to: '/app/wallet', icon: Wallet },
     { id: 'services', label: 'Mini-Services', to: '/app/services', icon: Briefcase },
+    { id: 'opportunities', label: 'Opportunities', to: '/opportunities', icon: Sparkles },
+    { id: 'saved', label: 'Saved Items', to: '/app/saved', icon: Bookmark },
+    { id: 'mentor', label: 'Mentor Portal', to: '/app/mentor', icon: UserRound },
     { id: 'refer', label: 'Refer & Earn', to: '/app/refer', icon: Gift },
+    { id: 'support', label: 'Help & Support', to: '/app/support', icon: LifeBuoy },
     { id: 'profile', label: 'Profile', to: '/app/profile', icon: UserRound },
   ];
 
