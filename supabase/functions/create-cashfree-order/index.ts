@@ -37,12 +37,148 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Invalid payment request." }, 400, corsFor(req));
     }
 
-    const result = await serviceRpc("create_cashfree_payment_attempt", {
-      p_customer_id: user.id,
-      p_order_id: orderId,
-      p_payment_type: paymentType,
-      p_idempotency_key: idempotencyKey,
-    });
+    let result: any;
+    try {
+      result = await serviceRpc("create_cashfree_payment_attempt", {
+        p_customer_id: user.id,
+        p_order_id: orderId,
+        p_payment_type: paymentType,
+        p_idempotency_key: idempotencyKey,
+      });
+    } catch (rpcErr) {
+      const dbMsg =
+        rpcErr && typeof rpcErr === "object" && "databaseMessage" in rpcErr && typeof rpcErr.databaseMessage === "string"
+          ? rpcErr.databaseMessage
+          : "";
+      if (
+        dbMsg !== "An advance or payment attempt already exists" &&
+        dbMsg !== "A payment attempt is already in progress"
+      ) {
+        throw rpcErr;
+      }
+
+      // Safely inspect existing open attempt(s) so abandoned/dropped checkouts never permanently lock retries.
+      const openRows = await serviceRest(
+        `payments?order_id=eq.${encodeURIComponent(orderId)}&customer_id=eq.${encodeURIComponent(user.id)}&status=in.(created,pending)&select=id,payment_type,amount_paise,cashfree_order_id,payment_session_id,created_at&order=created_at.desc&limit=3`,
+      ).catch(() => []);
+      const openAttempts = Array.isArray(openRows) ? openRows : [];
+
+      let clearedStale = false;
+      for (const stale of openAttempts) {
+        const cfId = typeof stale?.cashfree_order_id === "string" ? stale.cashfree_order_id : "";
+        const ageMs = Date.now() - Date.parse(String(stale?.created_at || ""));
+
+        if (!cfId) {
+          if (Number.isFinite(ageMs) && ageMs > 30_000) {
+            await serviceRpc("mark_cashfree_attempt_failed", {
+              p_payment_id: stale.id,
+              p_failure_code: "stale_uninitialized",
+              p_failure_description: "Previous checkout was never initialized and timed out.",
+            }).catch(() => undefined);
+            clearedStale = true;
+          }
+          continue;
+        }
+
+        const statusRes = await fetch(`${baseUrl}/orders/${encodeURIComponent(cfId)}`, {
+          method: "GET",
+          headers: cashfreeHeaders(appId, secretKey),
+        }).catch(() => null);
+        const cfOrder = statusRes ? await statusRes.json().catch(() => null) : null;
+        const cfStatus = String(cfOrder?.order_status || "").toUpperCase();
+
+        if (cfStatus === "PAID") {
+          return json(
+            { error: "This payment already succeeded on Cashfree. Refresh your orders page to sync." },
+            409,
+            corsFor(req),
+          );
+        }
+
+        // Reuse the open Cashfree session seamlessly if same payment type & still active.
+        if (
+          cfStatus === "ACTIVE" &&
+          stale.payment_type === paymentType &&
+          stale.payment_session_id &&
+          Number.isSafeInteger(Number(stale.amount_paise))
+        ) {
+          // Only mark failed if Cashfree confirms a USER_DROPPED/FAILED payment attempt with zero SUCCESS.
+          const paysRes = await fetch(`${baseUrl}/orders/${encodeURIComponent(cfId)}/payments`, {
+            method: "GET",
+            headers: cashfreeHeaders(appId, secretKey),
+          }).catch(() => null);
+          const cfPays = paysRes ? await paysRes.json().catch(() => []) : [];
+          const payList = Array.isArray(cfPays) ? cfPays : [];
+          const hasSuccess = payList.some((p: any) => String(p?.payment_status || "").toUpperCase() === "SUCCESS");
+          if (hasSuccess) {
+            return json(
+              { error: "Your payment succeeded on Cashfree and is syncing. Refresh your orders page shortly." },
+              409,
+              corsFor(req),
+            );
+          }
+          const hasPending = payList.some((p: any) => String(p?.payment_status || "").toUpperCase() === "PENDING");
+          if (!hasPending) {
+            return json(
+              {
+                payment_id: stale.id,
+                cashfree_order_id: cfId,
+                payment_session_id: String(stale.payment_session_id),
+                environment,
+                amount_paise: Number(stale.amount_paise),
+                currency: "INR",
+                reused_session: true,
+              },
+              200,
+              corsFor(req),
+            );
+          }
+          continue;
+        }
+
+        if (cfStatus === "EXPIRED" || cfStatus === "TERMINATED" || cfStatus === "CANCELLED" || (statusRes?.status === 404)) {
+          await serviceRpc("mark_cashfree_attempt_failed", {
+            p_payment_id: stale.id,
+            p_failure_code: "provider_expired",
+            p_failure_description: `Cashfree order ended with status ${cfStatus || "NOT_FOUND"}.`,
+          }).catch(() => undefined);
+          clearedStale = true;
+          continue;
+        }
+
+        // Different payment_type (e.g. user switched advance <-> full): release old unpaid attempt only if Cashfree confirms 0 SUCCESS & 0 PENDING payments.
+        if (cfStatus === "ACTIVE") {
+          const paysRes = await fetch(`${baseUrl}/orders/${encodeURIComponent(cfId)}/payments`, {
+            method: "GET",
+            headers: cashfreeHeaders(appId, secretKey),
+          }).catch(() => null);
+          const cfPays = paysRes ? await paysRes.json().catch(() => []) : [];
+          const payList = Array.isArray(cfPays) ? cfPays : [];
+          const hasActiveOrSuccess = payList.some((p: any) =>
+            ["SUCCESS", "PENDING"].includes(String(p?.payment_status || "").toUpperCase()),
+          );
+          if (!hasActiveOrSuccess) {
+            await serviceRpc("mark_cashfree_attempt_failed", {
+              p_payment_id: stale.id,
+              p_failure_code: "abandoned_switched_method",
+              p_failure_description: "Student restarted checkout before completing payment.",
+            }).catch(() => undefined);
+            clearedStale = true;
+          }
+        }
+      }
+
+      if (!clearedStale) {
+        throw rpcErr;
+      }
+
+      result = await serviceRpc("create_cashfree_payment_attempt", {
+        p_customer_id: user.id,
+        p_order_id: orderId,
+        p_payment_type: paymentType,
+        p_idempotency_key: idempotencyKey,
+      });
+    }
     const attempt = Array.isArray(result) ? result[0] : result;
     if (!attempt?.id || !Number.isSafeInteger(Number(attempt.amount_paise)) || Number(attempt.amount_paise) < 1) {
       return json({ error: "Unable to prepare payment." }, 409, corsFor(req));
@@ -89,7 +225,7 @@ Deno.serve(async (req: Request) => {
           customer_phone: customerPhone,
         },
         order_meta: {
-          return_url: `https://www.echoscribe.shop/app/orders?cf_order=${encodeURIComponent(merchantOrderId)}&payment_id=${encodeURIComponent(attempt.id)}`,
+          return_url: `https://echoscribe.shop/app/orders?cf_order=${encodeURIComponent(merchantOrderId)}&payment_id=${encodeURIComponent(attempt.id)}`,
           ...(supabaseUrl ? { notify_url: `${supabaseUrl}/functions/v1/cashfree-webhook` } : {}),
         },
         order_note: `ECHO SCRIBE Order ${orderId.slice(0, 8)} (${paymentType})`,
