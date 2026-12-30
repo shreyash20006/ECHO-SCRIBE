@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bot, Check, Copy, Send, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react';
+import { Bot, Check, Copy, Maximize2, Minimize2, Send, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { AiMarkdown } from './AiMarkdown';
 
@@ -23,7 +23,26 @@ export function AdminAiCopilot() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [expanded, setExpanded] = useState<boolean>(() => {
+    try {
+      return typeof window !== 'undefined' && window.localStorage.getItem('echo_ai_copilot_expanded') === '1';
+    } catch {
+      return false;
+    }
+  });
   const endRef = useRef<HTMLDivElement>(null);
+
+  const toggleExpanded = () => {
+    setExpanded(prev => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('echo_ai_copilot_expanded', next ? '1' : '0');
+      } catch {
+        // Storage unavailable
+      }
+      return next;
+    });
+  };
 
   const copyMessage = async (text: string, idx: number) => {
     try {
@@ -100,13 +119,23 @@ export function AdminAiCopilot() {
 
       {open && (
         <div
-          className="fixed inset-0 z-[95] bg-black/60 flex justify-end"
+          className={
+            expanded
+              ? 'fixed inset-0 z-[95] bg-black/75 flex items-center justify-center sm:p-4'
+              : 'fixed inset-0 z-[95] bg-black/60 flex justify-end'
+          }
           role="dialog"
           aria-modal="true"
           aria-label="ECHO AI Copilot"
           onClick={e => { if (e.target === e.currentTarget) setOpen(false); }}
         >
-          <aside className="w-full max-w-[500px] h-full bg-[#0F110F] border-l border-[#343834] flex flex-col shadow-2xl">
+          <aside
+            className={
+              expanded
+                ? 'w-full max-w-[1140px] h-full sm:h-[92vh] bg-[#0F110F] sm:rounded-[20px] sm:border border-[#343834] flex flex-col shadow-2xl overflow-hidden transition-all duration-200'
+                : 'w-full max-w-[500px] h-full bg-[#0F110F] border-l border-[#343834] flex flex-col shadow-2xl transition-all duration-200'
+            }
+          >
             <div className="px-5 py-4 border-b border-[#262A26] flex items-center justify-between gap-3 bg-[#151715]">
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="w-9 h-9 rounded-[11px] bg-[#263500] border border-[#B6F20D]/40 text-[#B6F20D] flex items-center justify-center shrink-0">
@@ -124,16 +153,25 @@ export function AdminAiCopilot() {
                     onClick={() => { setMessages([]); setError(''); }}
                     title="Clear conversation"
                     aria-label="Clear conversation"
-                    className="w-8 h-8 rounded-[9px] bg-[#222522] border border-[#343834] text-[#92978F] hover:text-[#F5F5F0] flex items-center justify-center cursor-pointer"
+                    className="w-8 h-8 !min-h-[32px] !p-0 rounded-[9px] bg-[#222522] border border-[#343834] text-[#92978F] hover:text-[#F5F5F0] flex items-center justify-center cursor-pointer"
                   >
                     <Trash2 size={14} />
                   </button>
                 )}
                 <button
                   type="button"
+                  onClick={toggleExpanded}
+                  title={expanded ? 'Collapse to side panel' : 'Expand chat'}
+                  aria-label={expanded ? 'Collapse chat' : 'Expand chat'}
+                  className="hidden sm:flex w-8 h-8 !min-h-[32px] !p-0 rounded-[9px] bg-[#222522] border border-[#343834] text-[#92978F] hover:text-[#B6F20D] hover:border-[#B6F20D]/50 items-center justify-center cursor-pointer transition-colors"
+                >
+                  {expanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                </button>
+                <button
+                  type="button"
                   onClick={() => setOpen(false)}
                   aria-label="Close ECHO AI Copilot"
-                  className="w-8 h-8 rounded-[9px] bg-[#222522] border border-[#343834] text-[#92978F] hover:text-[#F5F5F0] flex items-center justify-center cursor-pointer"
+                  className="w-8 h-8 !min-h-[32px] !p-0 rounded-[9px] bg-[#222522] border border-[#343834] text-[#92978F] hover:text-[#F5F5F0] flex items-center justify-center cursor-pointer"
                 >
                   <X size={16} />
                 </button>
@@ -145,7 +183,8 @@ export function AdminAiCopilot() {
               <span>Privacy safe: no emails, phones, PAN, Aadhaar, or passwords are sent to AI.</span>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+              <div className={expanded ? 'max-w-[960px] mx-auto w-full flex flex-col gap-3.5' : 'flex flex-col gap-3'}>
               {messages.length === 0 ? (
                 <div className="flex flex-col gap-3">
                   <p className="text-[13px] text-[#B8BEB4] m-0 leading-relaxed">
@@ -229,33 +268,36 @@ export function AdminAiCopilot() {
                 </div>
               )}
               <div ref={endRef} />
+              </div>
             </div>
 
             <form
               onSubmit={e => { e.preventDefault(); void ask(input); }}
-              className="p-3.5 border-t border-[#262A26] bg-[#151715] flex items-end gap-2"
+              className="p-3.5 border-t border-[#262A26] bg-[#151715]"
             >
-              <textarea
-                rows={1}
-                value={input}
-                onChange={e => setInput(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    void ask(input);
-                  }
-                }}
-                placeholder="Ask about orders, revenue, refunds…"
-                className="flex-1 resize-none rounded-[12px] bg-[#0A0A0A] border border-[#343834] px-3.5 py-2.5 text-[13px] text-[#F5F5F0] focus:border-[#B6F20D] focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={busy || !input.trim()}
-                aria-label="Send message"
-                className="w-10 h-10 rounded-[12px] bg-[#B6F20D] text-[#141F00] disabled:opacity-40 flex items-center justify-center border-0 cursor-pointer shrink-0"
-              >
-                <Send size={16} />
-              </button>
+              <div className={expanded ? 'max-w-[960px] mx-auto w-full flex items-end gap-2' : 'flex items-end gap-2'}>
+                <textarea
+                  rows={1}
+                  value={input}
+                  onChange={e => setInput(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      void ask(input);
+                    }
+                  }}
+                  placeholder="Ask about orders, revenue, refunds…"
+                  className="flex-1 resize-none rounded-[12px] bg-[#0A0A0A] border border-[#343834] px-3.5 py-2.5 text-[13px] text-[#F5F5F0] focus:border-[#B6F20D] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={busy || !input.trim()}
+                  aria-label="Send message"
+                  className="w-10 h-10 !min-h-[40px] !p-0 rounded-[12px] bg-[#B6F20D] text-[#141F00] disabled:opacity-40 flex items-center justify-center border-0 cursor-pointer shrink-0"
+                >
+                  <Send size={16} />
+                </button>
+              </div>
             </form>
           </aside>
         </div>
