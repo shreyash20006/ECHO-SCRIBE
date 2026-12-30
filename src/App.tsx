@@ -40,6 +40,7 @@ const OpportunitiesPage = lazy(() => import('./pages/OpportunitiesPage').then(m 
 const SavedItemsPage = lazy(() => import('./pages/SavedItemsPage').then(m => ({ default: m.SavedItemsPage })));
 const SupportPage = lazy(() => import('./pages/SupportPage').then(m => ({ default: m.SupportPage })));
 const MentorWorkspace = lazy(() => import('./pages/MentorWorkspace').then(m => ({ default: m.MentorWorkspace })));
+const OrganisationWorkspace = lazy(() => import('./pages/OrganisationWorkspace').then(m => ({ default: m.OrganisationWorkspace })));
 
 const ApplicationPage = lazy(() => import('./pages/Workflows').then(m => ({ default: m.ApplicationPage })));
 const ApplicationConfirmationPage = lazy(() =>
@@ -109,6 +110,7 @@ export default function App() {
           <Route path="app/saved" element={<Protected><SavedItemsPage /></Protected>} />
           <Route path="app/support" element={<Protected><SupportPage /></Protected>} />
           <Route path="app/mentor" element={<Protected><MentorWorkspace /></Protected>} />
+          <Route path="app/organisation" element={<Protected><OrganisationWorkspace /></Protected>} />
           <Route path="app/writer" element={<Protected><WriterWorkspace /></Protected>} />
           <Route path="app/runner" element={<Protected><RunnerWorkspace /></Protected>} />
           <Route path="app/profile" element={<Protected><ProfileWorkspace /></Protected>} />

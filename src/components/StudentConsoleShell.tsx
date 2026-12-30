@@ -4,6 +4,7 @@ import {
   Bookmark,
   BookOpen,
   Briefcase,
+  Building2,
   Compass,
   Gift,
   Home,
@@ -25,7 +26,7 @@ import { UserAvatar } from './UserAvatar';
 import { useAuth } from '../auth/AuthProvider';
 import { isNativeApp } from '../lib/nativeBridge';
 
-export type StudentConsoleTab = 'home' | 'explore' | 'mentorship' | 'orders' | 'new_order' | 'pricing' | 'wallet' | 'services' | 'opportunities' | 'saved' | 'support' | 'mentor' | 'refer' | 'profile';
+export type StudentConsoleTab = 'home' | 'explore' | 'mentorship' | 'orders' | 'new_order' | 'pricing' | 'wallet' | 'services' | 'opportunities' | 'saved' | 'support' | 'mentor' | 'organisation' | 'refer' | 'profile';
 
 interface StudentConsoleShellProps {
   title: string;
@@ -76,6 +77,7 @@ export function StudentConsoleShell({
     { id: 'opportunities', label: 'Opportunities', to: '/opportunities', icon: Sparkles },
     { id: 'saved', label: 'Saved Items', to: '/app/saved', icon: Bookmark },
     { id: 'mentor', label: 'Mentor Portal', to: '/app/mentor', icon: UserRound },
+    { id: 'organisation', label: 'Organisations', to: '/app/organisation', icon: Building2 },
     { id: 'refer', label: 'Refer & Earn', to: '/app/refer', icon: Gift },
     { id: 'support', label: 'Help & Support', to: '/app/support', icon: LifeBuoy },
     { id: 'profile', label: 'Profile', to: '/app/profile', icon: UserRound },
