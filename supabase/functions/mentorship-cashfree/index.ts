@@ -5,6 +5,7 @@ import {
   corsFor,
   env,
   json,
+  cashfreePaymentsAreTerminalFailure,
   matchesCashfreePaymentAmount,
   normalizeCashfreePhone,
   requireUser,
@@ -60,18 +61,29 @@ Deno.serve(async (req: Request) => {
       }
 
       if (booking.cashfree_order_id && booking.cashfree_payment_session_id) {
-        return json(
-          {
-            booking_id: booking.id,
-            cashfree_order_id: booking.cashfree_order_id,
-            payment_session_id: booking.cashfree_payment_session_id,
-            environment,
-            amount_paise: amountPaise,
-            currency: "INR",
-          },
-          200,
-          corsFor(req),
-        );
+        const existingRes = await fetch(`${baseUrl}/orders/${encodeURIComponent(String(booking.cashfree_order_id))}`, {
+          method: "GET",
+          headers: cashfreeHeaders(appId, secretKey),
+        }).catch(() => null);
+        const existingOrder = existingRes ? await existingRes.json().catch(() => null) : null;
+        const existingStatus = String(existingOrder?.order_status || "").toUpperCase();
+        if (existingStatus === "PAID") {
+          return json({ status: "verification_pending", message: "Cashfree already reports this seat as paid. Verify the payment." }, 202, corsFor(req));
+        }
+        if (existingStatus === "ACTIVE" || !existingStatus) {
+          return json(
+            {
+              booking_id: booking.id,
+              cashfree_order_id: booking.cashfree_order_id,
+              payment_session_id: booking.cashfree_payment_session_id,
+              environment,
+              amount_paise: amountPaise,
+              currency: "INR",
+            },
+            200,
+            corsFor(req),
+          );
+        }
       }
 
       const supabaseUrl = env("SUPABASE_URL");
@@ -111,11 +123,14 @@ Deno.serve(async (req: Request) => {
         return json({ error: "Unable to start Cashfree checkout. Please retry in a moment." }, 502, corsFor(req));
       }
 
-      await serviceRpc("attach_mentorship_cashfree_order", {
+      const attached = await serviceRpc("attach_mentorship_cashfree_order", {
         p_booking_id: booking.id,
         p_cashfree_order_id: String(provider.order_id),
         p_payment_session_id: String(provider.payment_session_id),
       });
+      if (attached !== true) {
+        return json({ error: "Could not attach the Cashfree checkout to this booking. Refresh and retry." }, 409, corsFor(req));
+      }
 
       return json(
         {
@@ -215,10 +230,12 @@ Deno.serve(async (req: Request) => {
         );
       }
 
-      const failedPayment = providerPayments.find((p: any) =>
-        ["FAILED", "CANCELLED", "USER_DROPPED", "VOID"].includes(String(p?.payment_status ?? "").toUpperCase()),
-      );
-      if (failedPayment && !providerPayments.some((p: any) => p?.payment_status === "PENDING")) {
+      const orderRes = await fetch(`${baseUrl}/orders/${encodeURIComponent(cashfreeOrderId)}`, {
+        method: "GET",
+        headers: cashfreeHeaders(appId, secretKey),
+      }).catch(() => null);
+      const cfOrder = orderRes ? await orderRes.json().catch(() => null) : null;
+      if (cashfreePaymentsAreTerminalFailure(providerPayments, cfOrder?.order_status)) {
         return json(
           { status: "failed", message: "Payment failed or was cancelled. You can tap Pay Now to retry." },
           200,

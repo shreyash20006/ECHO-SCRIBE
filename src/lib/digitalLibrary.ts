@@ -48,7 +48,7 @@ export interface LibraryResource {
   language: string;
   author_name: string;
   hosting_provider: 'google_drive' | 'supabase_storage' | 'external_link';
-  file_url: string;
+  file_url: string | null;
   storage_path: string | null;
   file_size_bytes: number;
   is_premium: boolean;
@@ -70,7 +70,7 @@ export interface LibraryContributorSubmission {
   semester: number;
   subject_name: string;
   description: string | null;
-  file_url: string;
+  file_url: string | null;
   author_name: string;
   status: 'pending' | 'approved' | 'rejected';
   rejection_reason: string | null;
@@ -168,7 +168,7 @@ export async function fetchLibraryResources(filters: {
 }): Promise<LibraryResource[]> {
   if (!supabase) return [];
   let query = supabase
-    .from('library_resources')
+    .from('library_catalog')
     .select('*')
     .eq('is_published', true);
 
@@ -184,8 +184,10 @@ export async function fetchLibraryResources(filters: {
   }
 
   if (filters.searchQuery) {
-    const q = filters.searchQuery.trim();
-    query = query.or(`title.ilike.%${q}%,subject_name.ilike.%${q}%,description.ilike.%${q}%`);
+    const q = filters.searchQuery.trim().replaceAll(/[%_,.()]/g, ' ').replaceAll(/\s+/g, ' ').trim();
+    if (q) {
+      query = query.or(`title.ilike.%${q}%,subject_name.ilike.%${q}%,description.ilike.%${q}%,author_name.ilike.%${q}%`);
+    }
   }
 
   if (filters.sortBy === 'popularity') {
@@ -210,7 +212,7 @@ export async function fetchLibraryResources(filters: {
 export async function fetchLibraryResourceById(id: string): Promise<LibraryResource | null> {
   if (!supabase) return null;
   const { data, error } = await supabase
-    .from('library_resources')
+    .from('library_catalog')
     .select('*')
     .eq('id', id)
     .single();

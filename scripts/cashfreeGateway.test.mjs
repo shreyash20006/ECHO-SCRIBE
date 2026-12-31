@@ -54,7 +54,7 @@ test('2. Cashfree Edge Functions enforce auth, amount validation, idempotency, a
   assert.match(createOrderTs, /attach_cashfree_order/);
   assert.match(createOrderTs, /payment_session_id/);
   assert.match(verifyTs, /requireUser\(req\)/);
-  assert.match(verifyTs, /Math\.round\(Number\(p\?\.payment_amount \?\? 0\) \* 100\) === Number\(payment\.amount_paise\)/);
+  assert.match(verifyTs, /matchesCashfreePaymentAmount/);
   assert.match(verifyTs, /record_cashfree_capture/);
 
   assert.match(webhookTs, /x-webhook-signature/);

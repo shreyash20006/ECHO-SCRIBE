@@ -112,7 +112,7 @@ export function EchoOrderTrackingView({
   const activeIdx = resolveActiveStageIndex(order.status, verifiedStages);
   const isDelivered = order.status === 'completed' || activeIdx >= 6;
   const shortId = order.id.slice(0, 8).toUpperCase();
-  const capturedCount = payments.filter(p => p.status === 'captured').length;
+  const capturedCount = paidPaise > 0 ? 1 : payments.filter(p => p.status === 'captured' || p.status === 'partially_refunded').length;
 
   const canPayOnlineOrCod =
     duePaise > 0
@@ -364,7 +364,7 @@ export function EchoOrderTrackingView({
                       Advance verified. Remaining {formatMoneyInr(duePaise)} is payable via approved Pay on Delivery.
                     </p>
                   )
-                ) : (
+                ) : capturedCount === 0 ? (
                   <>
                     <CashfreeCheckout
                       order={order}
@@ -383,6 +383,10 @@ export function EchoOrderTrackingView({
                       onResult={onPaymentResult}
                     />
                   </>
+                ) : (
+                  <p className="text-[12px] text-[#86EFAC] m-0">
+                    Advance verified. Remaining {formatMoneyInr(duePaise)} is due before final delivery.
+                  </p>
                 )}
               </div>
             )}
@@ -420,7 +424,7 @@ export function EchoOrderTrackingView({
             {payments.length > 0 ? (
               <div className="flex flex-col gap-2.5">
                 {payments.map(p => {
-                  const isCaptured = p.status === 'captured';
+                  const isCaptured = p.status === 'captured' || p.status === 'partially_refunded';
                   const isFailed = ['failed', 'refunded', 'cancelled'].includes(String(p.status));
                   const txRef = p.cf_payment_id || p.cashfree_order_id || `pay_${String(p.id).slice(0, 8)}`;
 

@@ -331,6 +331,7 @@ export async function sendMentorshipReminderNotifications(params: {
   let studentSent = false;
   let mentorSent = false;
   let skipped = false;
+  let alreadyHandled = false;
 
   const contact = (!params.studentEmail || !params.studentName)
     ? await lookupUserContact(params.studentId)
@@ -392,6 +393,8 @@ export async function sendMentorshipReminderNotifications(params: {
       if (sRes.sent) studentSent = true;
       else if (sRes.skipped) skipped = true;
       else if (sRes.error) errors.push(`student: ${sRes.error}`);
+    } else {
+      alreadyHandled = true;
     }
   }
 
@@ -427,8 +430,10 @@ export async function sendMentorshipReminderNotifications(params: {
       if (mRes.sent) mentorSent = true;
       else if (mRes.skipped) skipped = true;
       else if (mRes.error) errors.push(`mentor: ${mRes.error}`);
+    } else {
+      alreadyHandled = true;
     }
   }
 
-  return { studentSent, mentorSent, skipped, errors };
+  return { studentSent, mentorSent, skipped, alreadyHandled, errors };
 }

@@ -91,14 +91,13 @@ export function AdminLibraryManagement({ onMessage }: { onMessage: (msg: string)
     setUploadingPdf(true);
     try {
       const path = `library/${Date.now()}-${file.name.replaceAll(/[^a-zA-Z0-9.-]/g, '_')}`;
-      const { data, error: err } = await supabase.storage.from('order-references').upload(path, file);
+      const { data, error: err } = await supabase.storage.from('library-files').upload(path, file);
       if (err) {
         onMessage(`Upload failed: ${err.message}`);
       } else if (data) {
-        const publicUrlData = supabase.storage.from('order-references').getPublicUrl(data.path);
-        setFileUrl(publicUrlData.data.publicUrl);
+        setFileUrl(`library-files/${data.path}`);
         setHostingProvider('supabase_storage');
-        onMessage('PDF file uploaded successfully to private storage.');
+        onMessage('PDF file uploaded to private library storage.');
       }
     } catch (err: any) {
       onMessage(`File upload error: ${err.message}`);
@@ -126,6 +125,9 @@ export function AdminLibraryManagement({ onMessage }: { onMessage: (msg: string)
       resource_type: resourceType,
       hosting_provider: hostingProvider,
       file_url: fileUrl.trim(),
+      storage_path: hostingProvider === 'supabase_storage' && fileUrl.startsWith('library-files/')
+        ? fileUrl.slice('library-files/'.length)
+        : null,
       is_premium: isPremium,
       price_paise: isPremium ? priceInr * 100 : 0,
       author_name: authorName.trim() || 'ECHO SCRIBE Academic Team',
@@ -207,7 +209,7 @@ export function AdminLibraryManagement({ onMessage }: { onMessage: (msg: string)
         subject_name: sub.subject_name,
         semester: sub.semester,
         file_url: sub.file_url,
-        hosting_provider: validateExternalResourceUrl(sub.file_url).provider,
+        hosting_provider: validateExternalResourceUrl(sub.file_url || '').provider,
         author_name: sub.author_name,
         is_published: true,
       });
@@ -316,7 +318,7 @@ export function AdminLibraryManagement({ onMessage }: { onMessage: (msg: string)
                   <button
                     type="button"
                     className="subtle-button"
-                    onClick={() => handleTestLink(res.file_url)}
+                    onClick={() => handleTestLink(res.file_url || '')}
                   >
                     Test Link
                   </button>

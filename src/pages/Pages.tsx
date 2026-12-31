@@ -1628,6 +1628,21 @@ export function OrderPage(){
  const update=(k:string,v:any)=>setData(p=>({...p,[k]:v}));const steps=['Course','Manual','Schedule','References','Confirm'];
  const handleSignOut=async()=>{if(signingOut)return;setSigningOut(true);try{await signOut(nav);}finally{setSigningOut(false);}};
  useEffect(()=>{setActiveWorkflowGuard(Boolean((step>0||data.course||uploadedItems.length||uploadsBusy)&&!submittedOrderId));return()=>setActiveWorkflowGuard(false);},[step,data.course,uploadedItems.length,uploadsBusy,submittedOrderId]);
+ useEffect(()=>{
+  try {
+   const raw = window.localStorage.getItem('echo_pending_quote');
+   if (!raw) return;
+   const pending = JSON.parse(raw);
+   if (!pending || typeof pending !== 'object') return;
+   setData(prev => ({
+    ...prev,
+    pages: prev.pages || (pending.pages ? String(pending.pages) : ''),
+   }));
+   window.localStorage.removeItem('echo_pending_quote');
+  } catch {
+   // Ignore unreadable homepage quote drafts.
+  }
+ }, []);
  useEffect(()=>{if(!supabase)return;let live=true;getCachedCatalogueSnapshot(supabase).then((snapshot)=>{if(!live)return;setCatalog(c=>({...c,courses:snapshot.courses,types:snapshot.manualTypes}));const matched=snapshot.courses.find((x:any)=>x.id===data.course);if(matched?.code)setData(p=>({...p,code:matched.code}));const rule=snapshot.pricingRules.find(r=>r.rule_key==='text_page');setPricePerPage(rule?.amount_per_page===null||rule?.amount_per_page===undefined?null:Number(rule.amount_per_page));}).catch(()=>{});return()=>{live=false;};},[]);
  useEffect(()=>{if(!supabase||!data.course){setCatalog(c=>({...c,branches:[],terms:[],subjects:[]}));return;}let live=true;const course=catalog.courses.find(c=>c.id===data.course);getCachedCatalogueSnapshot(supabase).then((snapshot)=>{if(!live)return;const branches=snapshot.branches.filter(b=>b.course_id===data.course);const terms=snapshot.terms.filter(t=>t.course_id===data.course&&(course?.code==='BTECH'?t.branch_id===data.branch:!t.branch_id));setCatalog(c=>({...c,branches,terms,subjects:[]}));}).catch(()=>{});return()=>{live=false;};},[data.course,data.branch,catalog.courses]);
  useEffect(()=>{if(!supabase||!data.term){setCatalog(c=>({...c,subjects:[]}));return;}let live=true;getCachedCatalogueSnapshot(supabase).then((snapshot)=>{if(!live)return;setCatalog(c=>({...c,subjects:snapshot.subjects.filter(s=>s.term_id===data.term)}));}).catch(()=>{});return()=>{live=false;};},[data.term]);

@@ -12,6 +12,7 @@ import {
   Stethoscope,
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
+import { supabase } from '../lib/supabase';
 import {
   fetchLibraryCourses,
   fetchLibraryResourceById,
@@ -707,7 +708,7 @@ export function LibraryResourceDetailPage() {
     );
   }
 
-  const linkValidation = validateExternalResourceUrl(resource.file_url);
+  const linkValidation = resource.file_url ? validateExternalResourceUrl(resource.file_url) : { isValid: false, provider: 'external_link' as const };
 
   return (
     <div className="section-wrap page-frame">
@@ -745,15 +746,30 @@ export function LibraryResourceDetailPage() {
           )}
 
           <div style={{ marginTop: '16px', display: 'flex', gap: '12px' }}>
-            <a
-              href={resource.file_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="button w-full"
-              style={{ justifyContent: 'center' }}
-            >
-              Open / Download Resource <ExternalLink size={16} />
-            </a>
+            {resource.file_url ? (
+              <a
+                href={resource.file_url.startsWith('http') ? resource.file_url : undefined}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="button w-full"
+                style={{ justifyContent: 'center' }}
+                onClick={event => {
+                  if (resource.file_url?.startsWith('library-files/') && supabase) {
+                    event.preventDefault();
+                    const objectPath = resource.file_url.slice('library-files/'.length);
+                    void supabase.storage.from('library-files').createSignedUrl(objectPath, 120).then(({ data }) => {
+                      if (data?.signedUrl) window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+                    });
+                  }
+                }}
+              >
+                Open / Download Resource <ExternalLink size={16} />
+              </a>
+            ) : (
+              <p style={{ fontSize: '13px', color: '#F5F5F0' }}>
+                Purchase this note to unlock the file. The download link stays hidden until payment is verified.
+              </p>
+            )}
           </div>
         </div>
       </div>

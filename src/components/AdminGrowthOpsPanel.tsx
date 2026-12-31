@@ -91,6 +91,11 @@ export function AdminGrowthOpsPanel({ onMessage }: { onMessage: (msg: string) =>
       if (error) onMessage(`Mini-service update failed: ${error.message}`);
       else {
         onMessage(`Mini-service marked ${nextStatus.replaceAll('_', ' ')}.`);
+        if (nextStatus === 'delivered') {
+          void supabase.functions.invoke('growth-notify', {
+            body: { event: 'mini_service_delivered', order_id: row.id },
+          }).catch(() => undefined);
+        }
         await loadAll();
       }
     } finally {
@@ -109,6 +114,9 @@ export function AdminGrowthOpsPanel({ onMessage }: { onMessage: (msg: string) =>
       if (error) onMessage(`Ambassador update failed: ${error.message}`);
       else {
         onMessage(`Ambassador ${row.full_name} marked ${status}.`);
+        void supabase.functions.invoke('growth-notify', {
+          body: { event: 'ambassador_status_updated', application_id: row.id, status },
+        }).catch(() => undefined);
         await loadAll();
       }
     } finally {

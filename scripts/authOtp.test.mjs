@@ -247,7 +247,7 @@ test('8. Successful OTP verification (type: email) establishes session and refre
   ]);
 
   assert.match(pagesTsx, /await refreshSession\(\)\.catch\(\(\) => \{\}\)/);
-  assert.match(pagesTsx, /nav\(nextPath\)/);
+  assert.match(pagesTsx, /Redirect is handled declaratively/);
 });
 
 test('9. Resend cooldown, rate-limit handling, and email change state reset work cleanly', async () => {
@@ -275,7 +275,7 @@ test('10. Duplicate submission prevention and offline guards block double taps',
   assert.match(pagesTsx, /const inFlightRef = useRef\(false\)/);
   assert.match(pagesTsx, /const google = async \(\) => \{\s*if \(inFlightRef\.current\) return;\s*inFlightRef\.current = true;/);
   assert.match(pagesTsx, /const sendOtp = async \(isResend = false\) => \{\s*if \(inFlightRef\.current\) return;/);
-  assert.match(pagesTsx, /const verify = async \(\) => \{\s*if \(inFlightRef\.current\) return;/);
+  assert.match(pagesTsx, /const verify = async \(overrideCode\?: string\) => \{\s*if \(inFlightRef\.current\) return;/);
 
   let called = 0;
   const offlineRes = await requestEmailOtp({

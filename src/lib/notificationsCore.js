@@ -132,9 +132,11 @@ export function sanitizeInternalActionUrl(rawUrl) {
     const parsed = new URL(input, 'https://www.echoscribe.shop');
     if (parsed.origin !== 'https://www.echoscribe.shop') return '';
     const pathname = parsed.pathname || '/';
-    const allowed = ALLOWED_ROUTE_PREFIXES.some(prefix =>
-      prefix.endsWith('/') ? pathname.startsWith(prefix) : pathname === prefix,
-    );
+    const allowed = ALLOWED_ROUTE_PREFIXES.some(prefix => {
+      if (pathname === prefix) return true;
+      if (prefix.endsWith('/')) return pathname.startsWith(prefix);
+      return pathname.startsWith(`${prefix}/`);
+    });
     if (!allowed) return '';
     return `${pathname}${parsed.search}${parsed.hash}`;
   } catch {

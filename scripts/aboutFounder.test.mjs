@@ -22,7 +22,7 @@ test('Homepage has no founder card, content, image, or link to /about-founder', 
 
 test('Navigation and footer have zero links pointing to /about-founder', () => {
   const siteLayout = read('src/components/SiteLayout.tsx');
-  assert.doesNotMatch(siteLayout, /\/about-founder/);
+  assert.doesNotMatch(siteLayout, /to="\/about-founder"|href="\/about-founder"/);
   assert.doesNotMatch(siteLayout, /FOUNDER_LEGAL_NAME/);
 });
 

@@ -84,6 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .eq('id', activeUser.id)
         .maybeSingle();
       if (!mountedRef.current) return;
+      if (sessionUserRef.current?.id !== activeUser.id) return;
       const nextName = String(data?.full_name || metaName).trim();
       setProfileDisplayName(nextName);
       if (data?.avatar_path) {
@@ -92,13 +93,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else {
           const signed = await supabase.storage.from('profile-photos').createSignedUrl(data.avatar_path, 3600);
           if (!mountedRef.current) return;
+          if (sessionUserRef.current?.id !== activeUser.id) return;
           setProfileAvatarUrl(signed.data?.signedUrl || metaAvatar);
         }
       } else {
         setProfileAvatarUrl(metaAvatar);
       }
     } catch {
-      if (mountedRef.current) {
+      if (mountedRef.current && sessionUserRef.current?.id === activeUser.id) {
         setProfileDisplayName(metaName);
         setProfileAvatarUrl(metaAvatar);
       }
@@ -199,6 +201,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const isFreshSignIn = !hadSessionRef.current && welcomedUserIdRef.current !== next.user.id;
         if (isFreshSignIn) {
           welcomedUserIdRef.current = next.user.id;
+          void supabase?.functions.invoke('growth-notify', { body: { event: 'welcome_email' } }).catch(() => undefined);
           try {
             window.sessionStorage.setItem('echo-scribe-auth-welcome', next.user.id);
           } catch {
