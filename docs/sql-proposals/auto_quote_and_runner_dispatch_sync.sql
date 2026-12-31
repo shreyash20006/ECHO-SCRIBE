@@ -1,5 +1,5 @@
 -- ============================================================================
--- ECHO SCRIBE — Live Rate Sync (₹5 text / ₹10 diagram / ₹30 delivery / +25% rush)
+-- ECHO SCRIBE — Live Rate Sync (₹5 text / ₹10 diagram / ₹15 delivery / +25% rush)
 -- + Automatic Runner Open-Job Dispatch Verification (ZERO MANUAL ADMIN NEEDED)
 --
 -- Run in Supabase SQL Editor (wabtndxxhjhxarvvisyz) to align DB with the
@@ -11,10 +11,10 @@ update public.marketplace_finance_settings
 set
   auto_quote_enabled = true,
   base_rate_per_page_paise = 500,    -- ₹5 / standard text page
-  min_order_subtotal_paise = 2500,   -- ₹25 min subtotal (5p = ₹25 + ₹30 delivery = ₹55)
+  min_order_subtotal_paise = 2500,   -- ₹25 min subtotal (5p = ₹25 + ₹15 delivery = ₹40)
   platform_commission_bps = 1500,    -- 15% commission
   pg_fee_bps = 250,                  -- 2.5% Cashfree PG fee buffer
-  runner_fee_paise = 3000,           -- ₹30 campus delivery fee
+  runner_fee_paise = 1500,           -- ₹15 campus delivery (runner fee)
   min_net_profit_paise = 200,        -- ₹2 guaranteed net profit floor
   urgent_hours_threshold = 48,       -- < 48 hrs = Express Rush
   urgent_multiplier_bps = 12500,     -- +25% rush

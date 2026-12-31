@@ -1,19 +1,35 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bot, Check, Copy, Maximize2, Minimize2, Send, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react';
+import { Bot, Check, CheckCircle2, Copy, Maximize2, Minimize2, Send, ShieldCheck, Sparkles, Trash2, Wrench, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { AiMarkdown } from './AiMarkdown';
+
+interface ActionChange {
+  label: string;
+  before: string;
+  after: string;
+}
+
+interface PendingAction {
+  type: string;
+  summary: string;
+  changes: ActionChange[];
+  payload: { type: string; params: Record<string, unknown> };
+}
 
 interface ChatMsg {
   role: 'user' | 'assistant';
   content: string;
   meta?: string;
+  pendingAction?: PendingAction | null;
+  actionState?: 'pending' | 'applying' | 'applied' | 'cancelled' | 'error';
+  actionNote?: string;
 }
 
 const STARTER_PROMPTS = [
-  'Aaj ka revenue aur orders status batao',
-  'Kitne support tickets, mentor apps, B2B requests & pending queues aaye hain?',
-  'Kis mentorship session me kitni seats book hui hain?',
-  'Refund policy & T&C ke hisaab se ek polite student reply draft karo',
+  'Live rates, commission & writer quota dikhao',
+  'Delivery fee ₹15 aur advance 30% set karo',
+  'Sab students ke naam, email, wallet & orders dikhao',
+  'Aaj ka revenue, orders & pending support tickets batao',
 ];
 
 export function AdminAiCopilot() {
@@ -97,12 +113,62 @@ export function AdminAiCopilot() {
       }
       const reply = String(data?.reply || 'No response received.');
       const meta = [data?.provider, data?.model].filter(Boolean).join(' · ');
-      setMessages(prev => [...prev, { role: 'assistant', content: reply, meta }]);
+      const pendingAction = data?.pending_action && typeof data.pending_action === 'object'
+        ? (data.pending_action as PendingAction)
+        : null;
+      const actionNote = typeof data?.action_error === 'string' && data.action_error ? data.action_error : undefined;
+      setMessages(prev => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: reply,
+          meta,
+          pendingAction,
+          actionState: pendingAction ? 'pending' : actionNote ? 'error' : undefined,
+          actionNote,
+        },
+      ]);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Network error.');
     } finally {
       setBusy(false);
     }
+  };
+
+  const applyAction = async (msgIdx: number) => {
+    const target = messages[msgIdx];
+    if (!supabase || !target?.pendingAction || target.actionState === 'applying' || target.actionState === 'applied') return;
+    setMessages(prev => prev.map((m, i) => (i === msgIdx ? { ...m, actionState: 'applying', actionNote: undefined } : m)));
+    try {
+      const { data, error: fnErr } = await supabase.functions.invoke('admin-ai-assistant', {
+        body: {
+          mode: 'execute_action',
+          action: target.pendingAction.payload,
+        },
+      });
+      if (fnErr || data?.error) {
+        const msg = typeof data?.error === 'string' && data.error ? data.error : fnErr?.message || 'Action failed.';
+        setMessages(prev => prev.map((m, i) => (i === msgIdx ? { ...m, actionState: 'error', actionNote: msg } : m)));
+        return;
+      }
+      setMessages(prev =>
+        prev.map((m, i) =>
+          i === msgIdx
+            ? { ...m, actionState: 'applied', actionNote: String(data?.message || 'Applied live!') }
+            : m,
+        ),
+      );
+    } catch (err) {
+      setMessages(prev =>
+        prev.map((m, i) =>
+          i === msgIdx ? { ...m, actionState: 'error', actionNote: err instanceof Error ? err.message : 'Network error.' } : m,
+        ),
+      );
+    }
+  };
+
+  const cancelAction = (msgIdx: number) => {
+    setMessages(prev => prev.map((m, i) => (i === msgIdx ? { ...m, actionState: 'cancelled', actionNote: 'Cancelled — no changes made.' } : m)));
   };
 
   return (
@@ -143,7 +209,7 @@ export function AdminAiCopilot() {
                 </span>
                 <div className="min-w-0">
                   <h3 className="font-headline text-[17px] font-bold text-[#F5F5F0] m-0 leading-tight">ECHO AI Copilot</h3>
-                  <p className="text-[11px] text-[#92978F] m-0 truncate">Live anonymized stats · Admin only</p>
+                  <p className="text-[11px] text-[#92978F] m-0 truncate">Student 360 · Rate Actions · Admin only</p>
                 </div>
               </div>
               <div className="flex items-center gap-1.5">
@@ -180,7 +246,7 @@ export function AdminAiCopilot() {
 
             <div className="px-4 py-2 bg-[#0D1A12] border-b border-[#225435]/40 flex items-center gap-2 text-[11px] text-[#86EFAC]">
               <ShieldCheck size={13} className="shrink-0" />
-              <span>Privacy safe: no emails, phones, PAN, Aadhaar, or passwords are sent to AI.</span>
+              <span>Admin-only AI · Student 360 lookup &amp; 1-click confirmed updates (no passwords, tokens, CVV, or bank numbers).</span>
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 sm:p-5">
@@ -219,6 +285,60 @@ export function AdminAiCopilot() {
                       </span>
                       <div className="flex-1 min-w-0 rounded-[16px] rounded-tl-[6px] bg-[#161816] border border-[#2C302C] px-4 py-3">
                         <AiMarkdown content={m.content} />
+                        {m.pendingAction && (
+                          <div className="mt-3 rounded-[12px] bg-[#111311] border border-[#B6F20D]/40 p-3 space-y-2.5">
+                            <div className="flex items-center gap-2 text-[12px] font-semibold text-[#D7FF81]">
+                              <Wrench size={14} className="text-[#B6F20D] shrink-0" />
+                              <span className="truncate">{m.pendingAction.summary}</span>
+                            </div>
+                            <div className="space-y-1">
+                              {m.pendingAction.changes.map((c, ci) => (
+                                <div key={ci} className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] bg-[#171A17] px-2.5 py-1.5 rounded-[8px]">
+                                  <span className="text-[#B8BEB4]">{c.label}</span>
+                                  <span className="font-mono-code text-[#F5F5F0]">
+                                    <span className="text-[#92978F] line-through mr-1.5">{c.before}</span>
+                                    <span className="text-[#B6F20D] font-semibold">→ {c.after}</span>
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                            {m.actionState === 'applied' ? (
+                              <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#86EFAC]">
+                                <CheckCircle2 size={14} />
+                                <span>{m.actionNote || 'Applied live!'}</span>
+                              </div>
+                            ) : m.actionState === 'cancelled' ? (
+                              <p className="text-[11.5px] text-[#92978F] m-0">{m.actionNote || 'Cancelled.'}</p>
+                            ) : (
+                              <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                  type="button"
+                                  disabled={m.actionState === 'applying'}
+                                  onClick={() => void applyAction(idx)}
+                                  className="px-3.5 !min-h-[34px] rounded-[9px] bg-[#B6F20D] hover:bg-[#c8fb34] text-[#141F00] text-[12px] font-bold cursor-pointer disabled:opacity-60 border-0"
+                                >
+                                  {m.actionState === 'applying' ? 'Applying…' : 'Confirm & Apply'}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={m.actionState === 'applying'}
+                                  onClick={() => cancelAction(idx)}
+                                  className="px-3 !min-h-[34px] rounded-[9px] bg-[#222522] border border-[#343834] text-[#C8CDC4] hover:text-[#F5F5F0] text-[12px] font-medium cursor-pointer disabled:opacity-60"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            )}
+                            {m.actionState === 'error' && m.actionNote && (
+                              <p className="text-[11.5px] text-[#FCA5A5] m-0">{m.actionNote}</p>
+                            )}
+                          </div>
+                        )}
+                        {!m.pendingAction && m.actionState === 'error' && m.actionNote && (
+                          <div className="mt-2.5 p-2.5 rounded-[10px] bg-[#3B1214] border border-[#DC2626]/40 text-[11.5px] text-[#FCA5A5]">
+                            Action blocked for safety: {m.actionNote}
+                          </div>
+                        )}
                         <div className="mt-2.5 pt-2 border-t border-[#252925] flex items-center justify-between gap-2 flex-wrap">
                           {m.meta ? (
                             <span className="px-2 py-0.5 rounded-full bg-[#202320] border border-[#2F332F] text-[10px] font-mono-code text-[#9BA197]">
@@ -286,7 +406,7 @@ export function AdminAiCopilot() {
                       void ask(input);
                     }
                   }}
-                  placeholder="Ask about orders, revenue, refunds…"
+                  placeholder="Ask about any student, order, or say 'delivery fee ₹15 kar do'…"
                   className="flex-1 resize-none rounded-[12px] bg-[#0A0A0A] border border-[#343834] px-3.5 py-2.5 text-[13px] text-[#F5F5F0] focus:border-[#B6F20D] focus:outline-none"
                 />
                 <button

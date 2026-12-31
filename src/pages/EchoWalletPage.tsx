@@ -65,6 +65,8 @@ function formatTxnLabel(type: string): string {
     case 'note_purchase': return 'NOTES STORE';
     case 'note_earning': return '70% EARNING';
     case 'mini_service_payment': return 'SERVICE';
+    case 'mentorship_payment': return 'MENTORSHIP';
+    case 'order_payment': return 'ORDER PAYMENT';
     case 'refund': return 'REFUND';
     default: return 'WALLET';
   }

@@ -9,7 +9,7 @@ import { sendWhatsAppText } from "../_shared/whatsapp.ts";
 const PUBLIC_ECHO_KNOWLEDGE = [
   "ECHO SCRIBE (https://echoscribe.shop) — Student-powered campus marketplace.",
   "- LOGIN / SIGN-UP: Google, Microsoft, Email+Password, or 8-digit Email OTP at https://echoscribe.shop/login (NO phone/SMS OTP login).",
-  "- HANDWRITTEN MANUALS: Standard text ₹5/page, Diagram/Practical ₹10/page, Campus delivery ₹30 (Express <48h +25%, 30% Cashfree advance; ECHO10 gives 10% off ≥ ₹299). Submit course, pages, deadline & pickup location + upload reference PDFs (NOT blank manual). Once writer accepts & 30% advance clears, runner pickup auto-dispatches with expiring QR/OTP handovers. Order: https://echoscribe.shop/app/orders/new",
+  "- HANDWRITTEN MANUALS: Standard text ₹5/page, Diagram/Practical ₹10/page, Campus delivery ₹15 (Express <48h +25%, 30% Cashfree advance; ECHO10 gives 10% off ≥ ₹299). Submit course, pages, deadline & pickup location + upload reference PDFs (NOT blank manual). Once writer accepts & 30% advance clears, runner pickup auto-dispatches with expiring QR/OTP handovers. Order: https://echoscribe.shop/app/orders/new",
   "- ECHO WALLET: Top up ₹10 to ₹5,000 via Cashfree UPI/cards with instant email receipt at https://echoscribe.shop/app/wallet. Spend on Notes Store & Mini-Services.",
   "- MINI-SERVICES (https://echoscribe.shop/services): Viva Q&A Pack ₹99 (24 hrs), ATS Resume Review & Rewrite ₹149 (24–48 hrs), Project Report Formatting ₹199 (48 hrs), SOP/LOR Polish ₹299 (48–72 hrs), 1:1 Mock Interview ₹399 (scheduled).",
   "- DIGITAL LIBRARY & NOTES STORE (https://echoscribe.shop/library): Semester-wise B.Pharm & B.Tech free notes, PYQs & lab guides. Creators keep 70% on paid notes.",

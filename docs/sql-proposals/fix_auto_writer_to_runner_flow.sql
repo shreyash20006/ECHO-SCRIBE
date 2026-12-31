@@ -283,3 +283,141 @@ $$;
 
 revoke all on function public.accept_order_offer(uuid) from public, anon;
 grant execute on function public.accept_order_offer(uuid) to authenticated, service_role;
+
+-- 5) Upgrade runner_ensure_job_offer so COD-approved, NULL/0 advance_percent,
+--    and reopened cancelled offers ALL auto-appear in Runner Available Tasks!
+create or replace function public.runner_ensure_job_offer(p_order_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_order public.orders%rowtype;
+begin
+  select * into v_order from public.orders where id = p_order_id;
+  if not found then
+    return;
+  end if;
+
+  if v_order.status in ('cancelled', 'expired', 'completed', 'disputed') then
+    update public.runner_job_offers
+    set status = 'cancelled'
+    where order_id = p_order_id and status = 'available';
+    return;
+  end if;
+
+  if v_order.status not in ('assigned', 'in_progress', 'ready_for_collection', 'out_for_delivery') then
+    return;
+  end if;
+
+  if not exists (select 1 from public.order_assignments a where a.order_id = p_order_id) then
+    return;
+  end if;
+
+  if not private.order_cleared_for_runner_dispatch(p_order_id) then
+    return;
+  end if;
+
+  -- Skip separate phase generation if a legacy full_order offer exists
+  if exists (select 1 from public.runner_job_offers f where f.order_id = p_order_id and f.job_phase = 'full_order') then
+    return;
+  end if;
+
+  -- Phase 1: First Pickup (Student -> Runner -> Writer)
+  if v_order.status = 'assigned'
+     and not exists (
+       select 1 from public.runner_tasks t
+       where t.order_id = p_order_id and t.stage = 'customer_to_runner' and t.status <> 'cancelled'
+     ) then
+    insert into public.runner_job_offers(order_id, job_phase, status)
+    values (p_order_id, 'first_pickup', 'available')
+    on conflict (order_id, job_phase) do update
+      set status = 'available'
+      where public.runner_job_offers.status = 'cancelled';
+  end if;
+
+  -- Phase 2: Return Pickup (Writer -> Runner -> Student)
+  if v_order.status = 'ready_for_collection'
+     and exists (
+       select 1 from public.handover_events h
+       where h.order_id = p_order_id and h.stage = 'runner_to_writer'
+     )
+     and not exists (
+       select 1 from public.runner_tasks t
+       where t.order_id = p_order_id and t.stage = 'writer_to_runner' and t.status <> 'cancelled'
+     ) then
+    insert into public.runner_job_offers(order_id, job_phase, status)
+    values (p_order_id, 'return_pickup', 'available')
+    on conflict (order_id, job_phase) do update
+      set status = 'available'
+      where public.runner_job_offers.status = 'cancelled';
+  end if;
+exception when others then
+  raise warning 'Runner job offer was not created for order %: %', p_order_id, sqlerrm;
+end
+$$;
+
+revoke all on function public.runner_ensure_job_offer(uuid) from public, anon, authenticated;
+grant execute on function public.runner_ensure_job_offer(uuid) to service_role;
+
+create or replace function public.runner_offer_after_order_update()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform public.runner_ensure_job_offer(new.id);
+  return new;
+end
+$$;
+revoke all on function public.runner_offer_after_order_update() from public, anon, authenticated;
+
+-- Ensure trigger on public.orders ALSO refreshes runner offers when status/COD changes
+drop trigger if exists runner_offer_on_order_update on public.orders;
+create trigger runner_offer_on_order_update
+  after update of status, cod_approved, payment_mode on public.orders
+  for each row
+  when (
+    old.status is distinct from new.status
+    or old.cod_approved is distinct from new.cod_approved
+    or old.payment_mode is distinct from new.payment_mode
+  )
+  execute function public.runner_offer_after_order_update();
+
+-- Backfill + Diagnostic Report for latest orders (#DBA507FB, #59BD9473, etc.)
+do $$
+declare
+  r record;
+begin
+  for r in
+    select o.id from public.orders o
+    left join public.order_assignments oa on oa.order_id = o.id
+    where o.status in ('quote_confirmed', 'matching') and oa.order_id is null
+  loop
+    perform public.auto_broadcast_writer_offers(r.id);
+  end loop;
+
+  for r in
+    select o.id from public.orders o
+    join public.order_assignments oa on oa.order_id = o.id
+    where o.status in ('assigned', 'ready_for_collection')
+  loop
+    perform public.runner_ensure_job_offer(r.id);
+  end loop;
+end $$;
+
+select
+  left(o.id::text, 8) as order_code,
+  o.status,
+  o.payment_mode,
+  o.cod_approved,
+  private.order_cleared_for_runner_dispatch(o.id) as cleared,
+  (select count(*) from public.order_offers oo where oo.order_id = o.id and oo.status = 'offered') as writer_offers_open,
+  exists(select 1 from public.order_assignments oa where oa.order_id = o.id) as has_writer,
+  coalesce((select string_agg(rjo.job_phase || ':' || rjo.status, ',') from public.runner_job_offers rjo where rjo.order_id = o.id), 'NONE') as runner_offers,
+  coalesce((select string_agg(rt.stage || ':' || rt.status, ',') from public.runner_tasks rt where rt.order_id = o.id), 'NONE') as runner_tasks
+from public.orders o
+order by o.created_at desc
+limit 8;

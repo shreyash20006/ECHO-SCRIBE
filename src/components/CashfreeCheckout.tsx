@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -100,7 +101,8 @@ function computeDisplayPayablePaise(
 
   if (paymentType === 'advance' || paymentType === 'cod_advance') {
     const pct = Number(order?.advance_percent ?? 30);
-    const computed = Math.round((total * (Number.isFinite(pct) && pct > 0 ? pct : 30)) / 100);
+    const safePct = Number.isFinite(pct) && pct > 0 ? pct : 30;
+    const computed = Math.min(Math.ceil((total * safePct) / 100), total);
     return duePaise !== undefined ? Math.min(computed, duePaise) : computed;
   }
 
@@ -143,8 +145,44 @@ export function CashfreeCheckout({
   const [attempt, setAttempt] = useState<ActiveAttempt | null>(null);
   const [statusMessage, setStatusMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [walletBalancePaise, setWalletBalancePaise] = useState<number | null>(null);
+  const [walletLoading, setWalletLoading] = useState(false);
+  const [walletError, setWalletError] = useState('');
+  const [isWalletReceipt, setIsWalletReceipt] = useState(false);
+
+  const fetchWalletBalance = useCallback(async () => {
+    if (!supabase || !user?.id) {
+      setWalletBalancePaise(0);
+      return;
+    }
+    setWalletLoading(true);
+    setWalletError('');
+    try {
+      const { data, error } = await supabase
+        .from('echo_wallets')
+        .select('balance_paise')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (error) {
+        setWalletBalancePaise(0);
+      } else {
+        setWalletBalancePaise(Math.max(0, Number(data?.balance_paise ?? 0)));
+      }
+    } catch {
+      setWalletBalancePaise(0);
+    } finally {
+      setWalletLoading(false);
+    }
+  }, [user?.id]);
 
   const payablePaise = computeDisplayPayablePaise(order, paymentType, duePaise);
+  const effectivePayablePaise = payablePaise ?? 0;
+  const canPayWithWallet =
+    effectivePayablePaise > 0 && walletBalancePaise !== null && walletBalancePaise >= effectivePayablePaise;
+  const walletShortfallPaise =
+    effectivePayablePaise > 0 && walletBalancePaise !== null
+      ? Math.max(0, effectivePayablePaise - walletBalancePaise)
+      : 0;
   const totalPaise = Number(order?.total_amount_paise ?? Math.round(Number(order?.final_quote || 0) * 100));
   const subtotalPaise = Number(order?.service_subtotal_paise || 0);
   const deliveryPaise = Number(order?.runner_fee_paise || 0);
@@ -204,8 +242,74 @@ export function CashfreeCheckout({
   const openCheckout = () => {
     setView('review');
     setStatusMessage('');
+    setWalletError('');
+    setIsWalletReceipt(false);
     setAttempt(null);
     setOpen(true);
+    void fetchWalletBalance();
+  };
+
+  const payWithEchoWallet = async () => {
+    if (!supabase || busy || !canPayWithWallet) return;
+    setBusy(true);
+    setWalletError('');
+    setStatusMessage('Debiting Echo Wallet securely…');
+    setView('processing');
+    setIsWalletReceipt(true);
+
+    try {
+      const { data, error } = await supabase.rpc('pay_order_with_wallet', {
+        p_order_id: order.id,
+        p_payment_type: paymentType,
+      });
+
+      if (error) {
+        const msg = String(error.message || '');
+        const code = String((error as { code?: string }).code || '');
+        const friendly =
+          code === '42883' || code === 'PGRST202' || /could not find the function/i.test(msg)
+            ? 'Echo Wallet order payments are not activated on the server yet. Please use Cashfree below.'
+            : msg || 'Could not complete wallet payment.';
+        void triggerNativeHaptic('error');
+        setIsWalletReceipt(false);
+        setWalletError(friendly);
+        setStatusMessage(friendly);
+        setView('review');
+        return;
+      }
+
+      const row = Array.isArray(data) ? data[0] : data;
+      const paidPaise = Number(row?.amount_paise ?? effectivePayablePaise);
+      const remaining = Number(row?.remaining_balance_paise);
+      if (Number.isFinite(remaining)) {
+        setWalletBalancePaise(Math.max(0, remaining));
+      } else {
+        void fetchWalletBalance();
+      }
+      const receiptRef = String(row?.receipt || `WL_${String(order.id).slice(0, 8).toUpperCase()}`).toUpperCase();
+      setAttempt({
+        paymentId: String(row?.payment_id || ''),
+        cashfreeOrderId: receiptRef,
+        amountPaise: paidPaise,
+        cfPaymentId: receiptRef,
+        methodUsed: 'Echo Wallet',
+        capturedAt: String(row?.paid_at || new Date().toISOString()),
+      });
+      const okMsg = `Paid ${formatMoneyInr(paidPaise)} instantly from Echo Wallet.`;
+      void triggerNativeHaptic('success');
+      setStatusMessage(okMsg);
+      setView('success');
+      onResult(okMsg);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to complete wallet payment.';
+      void triggerNativeHaptic('error');
+      setIsWalletReceipt(false);
+      setWalletError(msg);
+      setStatusMessage(msg);
+      setView('review');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const verifyWithBackend = async (target: ActiveAttempt) => {
@@ -619,12 +723,78 @@ export function CashfreeCheckout({
                         </span>
                       </div>
 
+                      {/* Echo Wallet Instant Option */}
+                      <div
+                        className={`rounded-[14px] p-3.5 border space-y-2.5 ${
+                          canPayWithWallet
+                            ? 'bg-[#263500]/55 border-[#B6F20D]/60'
+                            : 'bg-[#171817] border-[#343834]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Wallet size={16} className={canPayWithWallet ? 'text-[#B6F20D] shrink-0' : 'text-[#92978F] shrink-0'} />
+                            <span className="text-[13px] font-semibold text-[#F5F5F0] truncate">
+                              Echo Wallet
+                            </span>
+                          </div>
+                          <span className="font-mono-code text-[12px] font-semibold text-[#D7FF81] shrink-0 tabular-nums">
+                            {walletLoading
+                              ? 'Checking…'
+                              : formatMoneyInr(walletBalancePaise ?? 0)}
+                          </span>
+                        </div>
+
+                        {canPayWithWallet ? (
+                          <>
+                            <p className="text-[11.5px] text-[#D7FF81]/90 m-0">
+                              Instant zero-fee payment. Balance left after pay:{' '}
+                              <span className="font-mono-code font-semibold">
+                                {formatMoneyInr((walletBalancePaise ?? 0) - effectivePayablePaise)}
+                              </span>
+                            </p>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void payWithEchoWallet()}
+                              className="w-full min-h-[44px] px-3 py-2 rounded-[10px] bg-[#B6F20D] hover:bg-[#c8fb34] text-[#141F00] font-semibold text-[13px] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                            >
+                              <Wallet size={15} />
+                              <span>Pay {displayAmount} with Echo Wallet</span>
+                            </button>
+                          </>
+                        ) : (
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#92978F]">
+                            <span>
+                              {walletBalancePaise && walletBalancePaise > 0
+                                ? `${formatMoneyInr(walletShortfallPaise)} short for this payment.`
+                                : 'Add wallet money for instant 1-tap checkout.'}
+                            </span>
+                            <Link
+                              to="/app/wallet"
+                              onClick={() => closeOverlay()}
+                              className="text-[#B6F20D] hover:underline font-semibold whitespace-nowrap no-underline"
+                            >
+                              Top Up Wallet →
+                            </Link>
+                          </div>
+                        )}
+
+                        {walletError && (
+                          <p className="text-[11.5px] text-[#FCA5A5] m-0">{walletError}</p>
+                        )}
+                      </div>
+
                       <button
                         type="button"
                         onClick={() => setView('method')}
-                        className="hidden lg:flex w-full items-center justify-center gap-2 min-h-[48px] rounded-[12px] bg-[#B6F20D] hover:bg-[#c8fb34] text-[#141F00] font-semibold text-[14px] cursor-pointer"
+                        className={`hidden lg:flex w-full items-center justify-center gap-2 min-h-[48px] rounded-[12px] font-semibold text-[14px] cursor-pointer ${
+                          canPayWithWallet
+                            ? 'bg-[#171817] hover:bg-[#292D28] border border-[#343834] text-[#F5F5F0]'
+                            : 'bg-[#B6F20D] hover:bg-[#c8fb34] text-[#141F00]'
+                        }`}
                       >
-                        <span>Proceed to Payment</span>
+                        <span>{canPayWithWallet ? 'Or Pay with Cashfree' : 'Proceed to Payment'}</span>
                         <ArrowRight size={18} />
                       </button>
 
@@ -682,6 +852,65 @@ export function CashfreeCheckout({
 
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                     <div className="lg:col-span-7 space-y-4 min-w-0">
+                      {/* Echo Wallet Selectable Method */}
+                      <div className="rounded-[20px] bg-[#171817] border border-[#343834] p-5 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-mono-code text-[11px] text-[#B6F20D] uppercase m-0">
+                            ECHO WALLET (INSTANT · ₹0 FEE)
+                          </p>
+                          <span className="font-mono-code text-[12px] text-[#D7FF81] tabular-nums">
+                            Balance: {walletLoading ? '…' : formatMoneyInr(walletBalancePaise ?? 0)}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={!canPayWithWallet}
+                          onClick={() => setSelectedMethod('Echo Wallet')}
+                          className={`w-full flex items-center justify-between gap-3 p-4 min-h-[56px] rounded-[14px] text-left transition-colors ${
+                            !canPayWithWallet
+                              ? 'bg-[#222522]/60 border border-[#343834] opacity-70 cursor-not-allowed'
+                              : selectedMethod === 'Echo Wallet'
+                                ? 'bg-[#292D28] border-2 border-[#B6F20D] cursor-pointer'
+                                : 'bg-[#222522] border border-[#343834] hover:border-[#B6F20D]/60 cursor-pointer'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="w-10 h-10 rounded-[10px] bg-[#263500] border border-[#B6F20D]/40 flex items-center justify-center shrink-0">
+                              <Wallet size={19} className="text-[#B6F20D]" />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="font-semibold text-[15px] text-[#F5F5F0] m-0">
+                                Pay from Echo Wallet
+                              </p>
+                              <p className="text-[12px] text-[#92978F] m-0">
+                                {canPayWithWallet
+                                  ? `Instant capture · ${formatMoneyInr((walletBalancePaise ?? 0) - effectivePayablePaise)} left after payment`
+                                  : `Need ${formatMoneyInr(walletShortfallPaise)} more in your wallet`}
+                              </p>
+                            </div>
+                          </div>
+                          {canPayWithWallet ? (
+                            <span
+                              className={`w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center ${
+                                selectedMethod === 'Echo Wallet' ? 'border-[#B6F20D]' : 'border-[#92978F]'
+                              }`}
+                            >
+                              {selectedMethod === 'Echo Wallet' && (
+                                <span className="w-2 h-2 rounded-full bg-[#B6F20D]" />
+                              )}
+                            </span>
+                          ) : (
+                            <Link
+                              to="/app/wallet"
+                              onClick={() => closeOverlay()}
+                              className="text-[12px] font-semibold text-[#B6F20D] hover:underline whitespace-nowrap shrink-0 no-underline"
+                            >
+                              Top Up
+                            </Link>
+                          )}
+                        </button>
+                      </div>
+
                       <div className="rounded-[20px] bg-[#171817] border border-[#343834] p-5 space-y-3">
                         <p className="font-mono-code text-[11px] text-[#B6F20D] uppercase m-0">
                           INSTANT UPI APPS
@@ -805,16 +1034,24 @@ export function CashfreeCheckout({
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => void startCashfreePayment()}
+                        onClick={() =>
+                          void (selectedMethod === 'Echo Wallet' ? payWithEchoWallet() : startCashfreePayment())
+                        }
                         className="hidden lg:flex w-full items-center justify-center gap-2 min-h-[48px] rounded-[12px] bg-[#B6F20D] hover:bg-[#c8fb34] text-[#141F00] font-semibold text-[14px] cursor-pointer disabled:opacity-60"
                       >
-                        <span>Pay {displayAmount}</span>
-                        <Lock size={17} />
+                        <span>
+                          {selectedMethod === 'Echo Wallet'
+                            ? `Pay ${displayAmount} from Wallet`
+                            : `Pay ${displayAmount}`}
+                        </span>
+                        {selectedMethod === 'Echo Wallet' ? <Wallet size={17} /> : <Lock size={17} />}
                       </button>
 
                       <div className="flex flex-col items-center gap-2 pt-1 text-center">
                         <p className="text-[12px] text-[#92978F] m-0">
-                          Opens the encrypted Cashfree Checkout sheet to complete your {selectedMethod} payment.
+                          {selectedMethod === 'Echo Wallet'
+                            ? 'Debits your Echo Wallet atomically with instant verification and zero gateway fee.'
+                            : `Opens the encrypted Cashfree Checkout sheet to complete your ${selectedMethod} payment.`}
                         </p>
                         <div className="inline-flex items-center gap-2 text-[11px] text-[#92978F]">
                           <span>Powered by</span>
@@ -838,11 +1075,17 @@ export function CashfreeCheckout({
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => void startCashfreePayment()}
+                      onClick={() =>
+                        void (selectedMethod === 'Echo Wallet' ? payWithEchoWallet() : startCashfreePayment())
+                      }
                       className="flex-1 inline-flex items-center justify-center gap-2 min-h-[48px] rounded-[12px] bg-[#B6F20D] text-[#141F00] font-semibold text-[14px] cursor-pointer disabled:opacity-60"
                     >
-                      <span>Pay {displayAmount}</span>
-                      <Lock size={16} />
+                      <span>
+                        {selectedMethod === 'Echo Wallet'
+                          ? `Pay ${displayAmount} (Wallet)`
+                          : `Pay ${displayAmount}`}
+                      </span>
+                      {selectedMethod === 'Echo Wallet' ? <Wallet size={16} /> : <Lock size={16} />}
                     </button>
                   </div>
                 </section>
@@ -897,7 +1140,9 @@ export function CashfreeCheckout({
                         Processing your payment…
                       </h2>
                       <p className="text-[14px] text-[#F59E0B] font-medium m-0">
-                        Please do not refresh or close this page while Cashfree confirms.
+                        {isWalletReceipt
+                          ? 'Please wait a moment while Echo Wallet confirms your advance.'
+                          : 'Please do not refresh or close this page while Cashfree confirms.'}
                       </p>
                     </div>
 
@@ -936,7 +1181,10 @@ export function CashfreeCheckout({
                         Payment Successful!
                       </h2>
                       <p className="text-[14px] text-[#92978F] m-0">
-                        {statusMessage || 'Verified by Cashfree & recorded in your order ledger.'}
+                        {statusMessage ||
+                          (isWalletReceipt
+                            ? 'Verified via Echo Wallet & recorded in your order ledger.'
+                            : 'Verified by Cashfree & recorded in your order ledger.')}
                       </p>
                     </div>
 

@@ -21,10 +21,10 @@ export interface AutoQuoteConfig {
 
 export const DEFAULT_AUTO_QUOTE_CONFIG: AutoQuoteConfig = {
   baseRatePerPagePaise: 500,     // ₹5 / standard text page
-  minOrderSubtotalPaise: 2500,   // ₹25 min subtotal (5p × ₹5 = ₹25 + ₹30 delivery = ₹55)
+  minOrderSubtotalPaise: 2500,   // ₹25 min subtotal (5p × ₹5 = ₹25 + ₹15 delivery = ₹40)
   platformCommissionBps: 1500,   // 15%
   pgFeeBps: 250,                 // 2.5% (covers Cashfree ~2% + 18% GST)
-  runnerFeePaise: 3000,          // ₹30 campus delivery (matches live rate card)
+  runnerFeePaise: 1500,          // ₹15 campus delivery (runner fee)
   minNetProfitPaise: 200,        // ₹2 guaranteed net profit floor after PG fee
   urgentHoursThreshold: 48,      // < 48h triggers +25% express rush
   urgentMultiplierBps: 12500,    // 1.25x (+25%)

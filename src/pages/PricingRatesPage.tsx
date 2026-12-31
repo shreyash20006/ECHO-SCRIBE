@@ -31,7 +31,7 @@ const DEFAULT_RATES: LiveRates = {
   diagramPerPage: 10,
   rushMinPct: 25,
   rushMaxPct: 35,
-  deliveryFee: 30,
+  deliveryFee: 15,
   advancePct: 30,
   loading: true,
 };
