@@ -40,7 +40,7 @@ export function HomeGrowthShowcase() {
       if (!supabase) return;
       try {
         const [libRes, oppRes] = await Promise.all([
-          supabase.from('library_resources').select('id', { count: 'exact', head: true }).eq('is_published', true),
+          supabase.from('library_catalog').select('id', { count: 'exact', head: true }).eq('is_published', true),
           supabase.from('opportunities').select('id', { count: 'exact', head: true }).eq('status', 'published'),
         ]);
         if (!active) return;

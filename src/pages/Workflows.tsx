@@ -16,7 +16,14 @@ import '../admin-console.css';
 import '../runner-console.css';
 import '../writer-console.css';
 import { isNativeApp } from '../lib/nativeBridge';
-import { mapHandoverErrorMessage } from '../lib/handoverQr';
+import {
+  buildSecureHandoverQrValue,
+  extractOpaqueHandoverRef,
+  isStudentHandoverStage,
+  mapHandoverErrorMessage,
+  normalizeHandoverOtpInput,
+} from '../lib/handoverQr';
+import { netOrderPaidPaise } from '../lib/orderPaymentTotals';
 import { handoverStageToEmailEvent, triggerOrderLifecycleEmail, writerStatusToEmailEvent } from '../lib/orderEmails';
 import { RunnerConsoleShell, type RunnerConsoleTab } from '../components/RunnerConsoleShell';
 import { WriterConsoleShell, type WriterConsoleTab } from '../components/WriterConsoleShell';
@@ -78,6 +85,25 @@ import {
 } from '../lib/workflowState';
 
 type AppKind = 'writer' | 'delivery-partner';
+async function createHandoverChallenge(orderId: string, stage: string) {
+  if (!supabase) return { error: { message: 'Sign in required.' }, otp: '', ref: '' };
+  const { data, error } = await supabase.rpc('create_handover_challenge', { p_order_id: orderId, p_stage: stage });
+  const row = Array.isArray(data) ? data[0] : data;
+  return {
+    error,
+    otp: String(row?.otp_code || ''),
+    ref: String(row?.handover_ref || ''),
+  };
+}
+
+function handoverQrValue(ref: string) {
+  try {
+    return ref ? buildSecureHandoverQrValue(ref) : '';
+  } catch {
+    return '';
+  }
+}
+
 const stages = ['customer_to_runner', 'runner_to_writer', 'writer_to_runner', 'runner_to_customer'];
 const stageLabels: Record<string, string> = {
   customer_to_runner: 'Customer → Runner',
@@ -773,6 +799,7 @@ export function WriterWorkspace() {
   const seenOfferIds = useRef<Set<string> | null>(null);
   const [code, setCode] = useState<Record<string, string>>({});
   const [codes, setCodes] = useState<Record<string, string>>({});
+  const [qrRefs, setQrRefs] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     if (!supabase || !user) return;
@@ -824,9 +851,10 @@ export function WriterWorkspace() {
 
       const ids = (assigned.data ?? []).map(x => x.order_id);
       if (ids.length) {
-        const [handovers, payRes, filesRes] = await Promise.all([
+        const [handovers, payRes, refundRes, filesRes] = await Promise.all([
           supabase.from('handover_events').select('order_id,stage').in('order_id', ids),
-          supabase.from('payments').select('order_id,amount_paise,status').in('order_id', ids).eq('status', 'captured'),
+          supabase.from('payments').select('order_id,amount_paise,status').in('order_id', ids),
+          supabase.from('refunds').select('order_id,amount_paise,status').in('order_id', ids),
           supabase.from('order_files').select('id,order_id,object_path,original_name,mime_type,byte_size').in('order_id', ids),
         ]);
         if (handovers.error) {
@@ -835,9 +863,12 @@ export function WriterWorkspace() {
         }
         setVerifiedHandovers((handovers.data ?? []).filter(x => x.stage === 'runner_to_writer').map(x => x.order_id));
         const totals: Record<string, number> = {};
-        (payRes.data ?? []).forEach((p: any) => {
-          totals[p.order_id] = (totals[p.order_id] ?? 0) + Number(p.amount_paise || 0);
-        });
+        for (const orderId of ids) {
+          totals[orderId] = netOrderPaidPaise(
+            (payRes.data ?? []).filter((p: any) => p.order_id === orderId),
+            (refundRes.data ?? []).filter((r: any) => r.order_id === orderId),
+          );
+        }
         setOrderPaidTotals(totals);
         setWriterOrderFiles((filesRes.data ?? []).reduce((acc: any, f: any) => ({ ...acc, [f.order_id]: [...(acc[f.order_id] ?? []), f] }), {}));
       } else {
@@ -924,8 +955,11 @@ export function WriterWorkspace() {
 
   const codeAction = async (orderId: string, stage: string) => {
     if (!supabase) return;
-    const { data, error } = await supabase.rpc('create_handover_code', { p_order_id: orderId, p_stage: stage });
-    if (!error && data) setCodes(c => ({ ...c, [orderId + stage]: data }));
+    const { error, otp, ref } = await createHandoverChallenge(orderId, stage);
+    if (!error && otp) {
+      setCodes(c => ({ ...c, [orderId + stage]: otp }));
+      setQrRefs(c => ({ ...c, [orderId + stage]: ref }));
+    }
     setMessage(error?.message || 'Share the QR or one-time code with the runner.');
   };
 
@@ -1158,7 +1192,9 @@ export function WriterWorkspace() {
                   </button>
                   {codes[x.order_id + 'writer_to_runner'] && (
                     <div className="handover-qr handover-qr-box">
-                      <QRCodeSVG value={codes[x.order_id + 'writer_to_runner']} size={140} />
+                      {handoverQrValue(qrRefs[x.order_id + 'writer_to_runner']) && (
+                        <QRCodeSVG value={handoverQrValue(qrRefs[x.order_id + 'writer_to_runner'])} size={140} />
+                      )}
                       <code>{codes[x.order_id + 'writer_to_runner']}</code>
                     </div>
                   )}
@@ -1411,6 +1447,7 @@ export function RunnerWorkspace() {
   const [message, setMessage] = useState('');
   const [code, setCode] = useState<Record<string, string>>({});
   const [codes, setCodes] = useState<Record<string, string>>({});
+  const [qrRefs, setQrRefs] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     if (!supabase || !user) return;
@@ -1549,8 +1586,11 @@ export function RunnerWorkspace() {
   const run = async (task: any, action: 'create' | 'verify') => {
     if (!supabase) return;
     if (action === 'create') {
-      const { data, error } = await supabase.rpc('create_handover_code', { p_order_id: task.order_id, p_stage: task.stage });
-      if (!error && data) setCodes(c => ({ ...c, [task.id]: data }));
+      const { error, otp, ref } = await createHandoverChallenge(task.order_id, task.stage);
+      if (!error && otp) {
+        setCodes(c => ({ ...c, [task.id]: otp }));
+        setQrRefs(c => ({ ...c, [task.id]: ref }));
+      }
       setMessage(error?.message || 'Share the QR or one-time code with the other participant.');
       return;
     }
@@ -1642,7 +1682,7 @@ export function RunnerWorkspace() {
       </button>
       {codes[t.id] && (
         <div className="handover-qr handover-qr-box">
-          <QRCodeSVG value={codes[t.id]} size={136} />
+          {handoverQrValue(qrRefs[t.id]) && <QRCodeSVG value={handoverQrValue(qrRefs[t.id])} size={136} />}
           <code>{codes[t.id]}</code>
         </div>
       )}
@@ -1992,7 +2032,9 @@ export function RunnerWorkspace() {
 
                       {codes[spotlightTask.id] && (
                         <div className="handover-qr handover-qr-box">
-                          <QRCodeSVG value={codes[spotlightTask.id]} size={132} />
+                          {handoverQrValue(qrRefs[spotlightTask.id]) && (
+                            <QRCodeSVG value={handoverQrValue(qrRefs[spotlightTask.id])} size={132} />
+                          )}
                           <code>{codes[spotlightTask.id]}</code>
                         </div>
                       )}
@@ -2294,29 +2336,21 @@ export function RunnerWorkspace() {
   );
 }
 
-// createStudentHandover verifyStudentHandover
-function mapOrderStatusToHandoverStage(status: string): string {
-  switch (status) {
-    case 'submitted':
-    case 'assigned':
-    case 'pickup_pending':
-      return 'customer_to_runner';
-    case 'collected':
-      return 'runner_to_writer';
-    case 'ready_for_collection':
-    case 'manual_ready':
-      return 'writer_to_runner';
-    case 'out_for_delivery':
-      return 'runner_to_customer';
-    default:
-      return 'customer_to_runner';
+function inferHandoverStageFromEvents(verifiedStages: string[], status: string): string {
+  if (!verifiedStages.includes('customer_to_runner')) return 'customer_to_runner';
+  if (!verifiedStages.includes('runner_to_writer')) return 'runner_to_writer';
+  if (status === 'ready_for_collection' && !verifiedStages.includes('writer_to_runner')) return 'writer_to_runner';
+  if (!verifiedStages.includes('writer_to_runner') && ['in_progress', 'ready_for_collection'].includes(status)) {
+    return verifiedStages.includes('runner_to_writer') ? 'writer_to_runner' : 'runner_to_writer';
   }
+  return 'runner_to_customer';
 }
 
 export function HandoverVerifyPage() {
   const [params] = useSearchParams();
   const order = params.get('order') || '';
   const urlStage = params.get('stage') || '';
+  const opaqueRef = extractOpaqueHandoverRef(params.get('ref') || '');
   const [inferredStage, setInferredStage] = useState(urlStage);
   const [typedCode, setTypedCode] = useState('');
   const [message, setMessage] = useState('');
@@ -2328,14 +2362,12 @@ export function HandoverVerifyPage() {
   useEffect(() => {
     if (!urlStage && order && supabase) {
       void (async () => {
-        const { data } = await supabase
-          .from('orders')
-          .select('status')
-          .eq('id', order)
-          .maybeSingle();
-        if (data?.status) {
-          setInferredStage(mapOrderStatusToHandoverStage(data.status));
-        }
+        const [{ data: orderRow }, { data: events }] = await Promise.all([
+          supabase.from('orders').select('status').eq('id', order).maybeSingle(),
+          supabase.from('handover_events').select('stage').eq('order_id', order),
+        ]);
+        const verified = (events ?? []).map((row: { stage: string }) => row.stage);
+        setInferredStage(inferHandoverStageFromEvents(verified, String(orderRow?.status || '')));
       })();
     }
   }, [order, urlStage]);
@@ -2345,7 +2377,7 @@ export function HandoverVerifyPage() {
   const handleResend = () => {
     if (cooldown > 0) return;
     setCooldown(30);
-    setResendStatus('New OTP code generated for sender.');
+    setResendStatus('Ask the sender to show the current in-app code. This page cannot generate a new OTP.');
     const timer = setInterval(() => {
       setCooldown((prev) => {
         if (prev <= 1) {
@@ -2359,13 +2391,32 @@ export function HandoverVerifyPage() {
 
   const verify = async () => {
     if (!supabase) return;
-    const cleanCode = typedCode.trim().toUpperCase();
-    if (!cleanCode) {
-      setMessage('Please enter the 6-character verification OTP code.');
-      return;
-    }
     setLoading(true);
     setMessage('');
+
+    if (opaqueRef) {
+      const { data, error } = await supabase.rpc('verify_handover_reference', { p_ref: opaqueRef });
+      const row = Array.isArray(data) ? data[0] : data;
+      setLoading(false);
+      const ok = Boolean(row?.verified ?? data);
+      setDone(ok);
+      if (ok) {
+        setMessage('Handover verified and recorded securely.');
+        const verifiedOrder = String(row?.order_id || order);
+        const verifiedStage = String(row?.stage || activeStage);
+        if (verifiedOrder) void triggerOrderLifecycleEmail(supabase, verifiedOrder, handoverStageToEmailEvent(verifiedStage));
+      } else {
+        setMessage(mapHandoverErrorMessage(error?.message || '') || 'This QR reference is invalid, expired, or already used.');
+      }
+      return;
+    }
+
+    const cleanCode = normalizeHandoverOtpInput(typedCode);
+    if (!order || !cleanCode) {
+      setLoading(false);
+      setMessage('Please enter the 6-digit verification OTP code.');
+      return;
+    }
 
     const { data, error } = await supabase.rpc('verify_handover_code', {
       p_order_id: order,
@@ -2391,7 +2442,8 @@ export function HandoverVerifyPage() {
       <p className="page-intro">{stageLabels[activeStage] || 'Campus handover'}</p>
 
       <section className="dashboard-list" style={{ gap: '16px', maxWidth: '520px' }}>
-        <p>The one-time code expires after 10 minutes. Sign in as an authorized participant in this order before confirming.</p>
+        <p>For your security, one-time codes are never read from URL parameters. The one-time code expires after 10 minutes. Sign in as an authorized participant in this order before confirming.</p>
+        {opaqueRef && <p>A secure QR reference is ready. Confirm it below, or enter the separate OTP if the sender shows one.</p>}
 
         <div style={{ background: '#181A16', padding: '16px', borderRadius: '12px', border: '1px solid #282C24', display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <label style={{ fontSize: '12px', fontWeight: 600, color: '#C6FFA0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
@@ -2433,13 +2485,13 @@ export function HandoverVerifyPage() {
             onClick={handleResend}
             style={{ padding: '6px 12px', fontSize: '12px' }}
           >
-            {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend OTP'}
+            {cooldown > 0 ? `Wait ${cooldown}s` : 'Need a new code?'}
           </button>
         </div>
 
         <button
           className="button"
-          disabled={!order || !typedCode.trim() || done || loading}
+          disabled={(!opaqueRef && (!order || !typedCode.trim())) || done || loading}
           onClick={() => void verify()}
           style={{ width: '100%', justifyContent: 'center', marginTop: '8px' }}
         >
@@ -2595,10 +2647,13 @@ export function AdminWorkspace() {
     setOrderAssignments(assigns.data ?? []);
 
     const paidTotals: Record<string, number> = {};
-    (orderPayments.data ?? [])
-      .filter((x: any) => x.status === 'captured')
-      .forEach((x: any) => { paidTotals[x.order_id] = (paidTotals[x.order_id] ?? 0) + Number(x.amount_paise || 0); });
-    (cod.data ?? []).forEach((x: any) => { paidTotals[x.order_id] = (paidTotals[x.order_id] ?? 0) + Number(x.amount_paise || 0); });
+    for (const orderId of orderIds) {
+      paidTotals[orderId] = netOrderPaidPaise(
+        (orderPayments.data ?? []).filter((x: any) => x.order_id === orderId),
+        [],
+        (cod.data ?? []).filter((x: any) => x.order_id === orderId),
+      );
+    }
     setOrderPaidTotals(paidTotals);
     setTimeline(events.data ?? []);
     setLoading(false);
@@ -4286,6 +4341,9 @@ export function CustomerOrders() {
   const [handoversByOrder, setHandoversByOrder] = useState<Record<string, string[]>>({});
   const [handoverTimesByOrder, setHandoverTimesByOrder] = useState<Record<string, Record<string, string>>>({});
   const [orderFiles, setOrderFiles] = useState<Record<string, any[]>>({});
+  const [refundsByOrder, setRefundsByOrder] = useState<Record<string, any[]>>({});
+  const [studentCodes, setStudentCodes] = useState<Record<string, string>>({});
+  const [studentQrRefs, setStudentQrRefs] = useState<Record<string, string>>({});
   const [selectedWriterConfirmation, setSelectedWriterConfirmation] = useState<{ orderId: string; writerName: string; totalPaise: number } | null>(null);
   const [quoteLoading, setQuoteLoading] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -4322,11 +4380,12 @@ export function CustomerOrders() {
       setHandoversByOrder({});
       setHandoverTimesByOrder({});
       setOrderFiles({});
+      setRefundsByOrder({});
       setLoading(false);
       return;
     }
 
-    const [p, c, a, rt, ev, ho, ofiles] = await Promise.all([
+    const [p, c, a, rt, ev, ho, ofiles, refunds] = await Promise.all([
       supabase.from('payments').select('*').in('order_id', ids).order('created_at', { ascending: false }),
       supabase.from('cod_collections').select('id,order_id,amount_paise,method,collected_at').in('order_id', ids),
       supabase.from('order_assignments').select('order_id,writer_id,assigned_at').in('order_id', ids),
@@ -4334,7 +4393,9 @@ export function CustomerOrders() {
       supabase.from('marketplace_order_events').select('id,order_id,event_type,event_details,created_at').in('order_id', ids).order('created_at', { ascending: false }),
       supabase.from('handover_events').select('order_id,stage,verified_at').in('order_id', ids),
       supabase.from('order_files').select('id,order_id,object_path,original_name,mime_type,byte_size').in('order_id', ids),
+      supabase.from('refunds').select('order_id,payment_id,amount_paise,status').in('order_id', ids),
     ]);
+    setRefundsByOrder((refunds.data ?? []).reduce((acc: any, x: any) => ({ ...acc, [x.order_id]: [...(acc[x.order_id] ?? []), x] }), {}));
 
     setPayments((p.data ?? []).reduce((acc: any, x: any) => ({ ...acc, [x.order_id]: [...(acc[x.order_id] ?? []), x] }), {}));
     setCodCollections((c.data ?? []).reduce((acc: any, x: any) => ({ ...acc, [x.order_id]: [...(acc[x.order_id] ?? []), x] }), {}));
@@ -4448,6 +4509,31 @@ export function CustomerOrders() {
     void load();
   };
 
+  const createStudentHandover = async (orderId: string, stage: string) => {
+    if (!supabase || !isStudentHandoverStage(stage)) return;
+    const { error, otp, ref } = await createHandoverChallenge(orderId, stage);
+    if (!error && otp) {
+      setStudentCodes(c => ({ ...c, [orderId + stage]: otp }));
+      setStudentQrRefs(c => ({ ...c, [orderId + stage]: ref }));
+    }
+    setMessage(error?.message || 'Show this QR or one-time code to the runner. The QR does not contain the OTP.');
+  };
+
+  const verifyStudentHandover = async (orderId: string, stage: string, typed: string) => {
+    if (!supabase || !isStudentHandoverStage(stage)) return;
+    const clean = normalizeHandoverOtpInput(typed);
+    const { data, error } = await supabase.rpc('verify_handover_code', {
+      p_order_id: orderId,
+      p_stage: stage,
+      p_code: clean,
+    });
+    setMessage(error ? mapHandoverErrorMessage(error.message) : (data ? 'Handover verified on the server.' : 'That code did not match.'));
+    if (data) {
+      void triggerOrderLifecycleEmail(supabase, orderId, handoverStageToEmailEvent(stage));
+      void load();
+    }
+  };
+
   const requestCancellation = async (orderId: string) => {
     if (!supabase) return;
     const reason = window.prompt('Why would you like to cancel this request?');
@@ -4501,16 +4587,15 @@ export function CustomerOrders() {
     const items: Array<{ order: any; payment: any; total: number; paid: number; due: number }> = [];
     for (const o of orders) {
       const orderPayments = payments[o.id] ?? [];
-      const captured = orderPayments.filter(p => p.status === 'captured').reduce((sum, p) => sum + Number(p.amount_paise), 0);
-      const codPaid = (codCollections[o.id] ?? []).reduce((sum, p) => sum + Number(p.amount_paise), 0);
+      const paid = netOrderPaidPaise(orderPayments, refundsByOrder[o.id] ?? [], codCollections[o.id] ?? []);
       const total = Number(o.total_amount_paise ?? Math.round(Number(o.final_quote || 0) * 100));
-      const due = Math.max(total - captured - codPaid, 0);
+      const due = Math.max(total - paid, 0);
       for (const p of orderPayments) {
-        items.push({ order: o, payment: p, total, paid: captured + codPaid, due });
+        items.push({ order: o, payment: p, total, paid, due });
       }
     }
     return items;
-  }, [orders, payments, codCollections]);
+  }, [orders, payments, codCollections, refundsByOrder]);
 
   const trackedOrder = trackedOrderId ? orders.find(o => o.id === trackedOrderId) : null;
 
@@ -4557,14 +4642,13 @@ export function CustomerOrders() {
         (() => {
           const orderPayments = payments[trackedOrder.id] ?? [];
           const orderCod = codCollections[trackedOrder.id] ?? [];
-          const captured = orderPayments.filter(p => p.status === 'captured').reduce((sum, p) => sum + Number(p.amount_paise), 0);
-          const codPaid = orderCod.reduce((sum, p) => sum + Number(p.amount_paise), 0);
+          const paid = netOrderPaidPaise(orderPayments, refundsByOrder[trackedOrder.id] ?? [], orderCod);
           const total = Number(trackedOrder.total_amount_paise ?? Math.round(Number(trackedOrder.final_quote || 0) * 100));
-          const due = Math.max(total - captured - codPaid, 0);
+          const due = Math.max(total - paid, 0);
           const verified = handoversByOrder[trackedOrder.id] ?? [];
           const hasWriter = Boolean(assignments[trackedOrder.id]);
           const assignedRunner = (runnerAssignments[trackedOrder.id] ?? []).find(t => t.status !== 'cancelled');
-          const lifecycleLabel = formatOrderLifecycleLabel(trackedOrder, captured + codPaid, verified, hasWriter);
+          const lifecycleLabel = formatOrderLifecycleLabel(trackedOrder, paid, verified, hasWriter);
           const eventTimes = (orderEvents[trackedOrder.id] ?? []).reduce((acc: Record<string, string>, ev: any) => {
             if (!acc[ev.event_type] && ev.created_at) acc[ev.event_type] = ev.created_at;
             return acc;
@@ -4582,7 +4666,7 @@ export function CustomerOrders() {
               payments={orderPayments}
               codCollections={orderCod}
               totalPaise={total}
-              paidPaise={captured + codPaid}
+              paidPaise={paid}
               duePaise={due}
               writerName={hasWriter ? 'Assigned Verified Writer' : 'Awaiting Writer'}
               writerStatus={hasWriter ? 'Assigned' : 'Pending'}
@@ -4601,7 +4685,7 @@ export function CustomerOrders() {
                   {
                     ...trackedOrder,
                     total_amount_paise: total,
-                    paid_amount_paise: captured + codPaid,
+                    paid_amount_paise: paid,
                     balance_paise: due,
                   },
                 )
@@ -4740,7 +4824,7 @@ export function CustomerOrders() {
                 ) : filteredOrders.length ? (
                   filteredOrders.map(o => {
                     const orderPayments = payments[o.id] ?? [];
-                    const captured = orderPayments.filter(p => p.status === 'captured').reduce((sum, p) => sum + Number(p.amount_paise), 0);
+                    const captured = netOrderPaidPaise(orderPayments, refundsByOrder[o.id] ?? [], []);
                     const codPaid = (codCollections[o.id] ?? []).reduce((sum, p) => sum + Number(p.amount_paise), 0);
                     const total = Number(o.total_amount_paise ?? Math.round(Number(o.final_quote || 0) * 100));
                     const due = Math.max(total - captured - codPaid, 0);
@@ -4843,11 +4927,13 @@ export function CustomerOrders() {
                       ) : (
                         <small className="text-[#86EFAC]">Advance verified · remaining {money(due)} is payable via approved Pay on Delivery.</small>
                       )
-                    ) : (
+                    ) : captured + codPaid <= 0 ? (
                       <div className="flex flex-wrap gap-2.5">
                         <CashfreeCheckout order={o} paymentType="advance" duePaise={due} variant="primary" onResult={text => { setMessage(text); void load(); }} />
                         <CashfreeCheckout order={o} paymentType="full" duePaise={due} variant="secondary" onResult={text => { setMessage(text); void load(); }} />
                       </div>
+                    ) : (
+                      <small className="text-[#86EFAC]">Advance verified. Remaining {money(due)} is due before final delivery.</small>
                     )}
                   </div>
                 )}
@@ -4867,6 +4953,46 @@ export function CustomerOrders() {
                     Approved pay on delivery · online advance {money(captured)} · COD collected {money(codPaid)} · remaining {money(due)}. COD is marked collected only by an Admin after the actual collection.
                   </p>
                 )}
+
+                {(() => {
+                  const verified = handoversByOrder[o.id] ?? [];
+                  const stage = !verified.includes('customer_to_runner') && ['assigned', 'matching', 'quote_confirmed', 'pickup_pending'].includes(o.status)
+                    ? 'customer_to_runner'
+                    : o.status === 'out_for_delivery' && !verified.includes('runner_to_customer')
+                      ? 'runner_to_customer'
+                      : '';
+                  if (!stage) return null;
+                  const key = o.id + stage;
+                  return (
+                    <div className="handover-controls">
+                      <b>{stageLabels[stage]}</b>
+                      <button className="subtle-button" type="button" onClick={() => void createStudentHandover(o.id, stage)}>
+                        Generate QR + code
+                      </button>
+                      {studentCodes[key] && (
+                        <div className="handover-qr handover-qr-box">
+                          {handoverQrValue(studentQrRefs[key]) && <QRCodeSVG value={handoverQrValue(studentQrRefs[key])} size={136} />}
+                          <code>{studentCodes[key]}</code>
+                        </div>
+                      )}
+                      {stage === 'runner_to_customer' && (
+                        <>
+                          <input
+                            aria-label="Delivery handover code"
+                            placeholder="6-digit OTP"
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={studentCodes[`${key}-typed`] || ''}
+                            onChange={e => setStudentCodes(c => ({ ...c, [`${key}-typed`]: e.target.value }))}
+                          />
+                          <button className="button button-small" type="button" onClick={() => void verifyStudentHandover(o.id, stage, studentCodes[`${key}-typed`] || '')}>
+                            Verify handover
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {o.status === 'completed' && (
                   <div className="confirmation-banner confirmation-approved" style={{ width: '100%' }}>

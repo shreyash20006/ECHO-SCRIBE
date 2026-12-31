@@ -504,5 +504,5 @@ test('8. AppUpdateSheet, About App settings, Vercel hosting config, robots.txt, 
   assert.ok(manifestHeader);
   assert.ok(apkHeader);
   assert.ok(apkHeader.headers.some(h => h.key === 'Content-Type' && h.value === 'application/vnd.android.package-archive'));
-  assert.ok(vercel.rewrites.some(r => r.source === '/((?!android/).*)' && r.destination === '/'));
+  assert.ok(vercel.rewrites.some(r => r.source === '/((?!android/|roadmaps/).*)' && r.destination === '/'));
 });

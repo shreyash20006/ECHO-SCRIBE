@@ -231,13 +231,17 @@ Deno.serve(async (req: Request) => {
     }
 
     if ((eventType === "PAYMENT_FAILED_WEBHOOK" || eventType === "PAYMENT_USER_DROPPED_WEBHOOK") && cashfreeOrderId) {
+      if (eventType === "PAYMENT_USER_DROPPED_WEBHOOK") {
+        await markEvent(eventId, "ignored", "USER_DROPPED while the Cashfree order may still be payable.");
+        return json({ received: true }, 200, corsFor(req));
+      }
       if (cashfreeOrderId.startsWith("WALLET_")) {
         const wRows = await serviceRest(
           `echo_wallet_transactions?cashfree_order_id=eq.${encodeURIComponent(cashfreeOrderId)}&status=eq.pending&select=id`,
         );
         const txn = Array.isArray(wRows) ? wRows[0] : null;
         if (txn?.id) {
-          await serviceRest(`echo_wallet_transactions?id=eq.${encodeURIComponent(txn.id)}`, {
+          await serviceRest(`echo_wallet_transactions?id=eq.${encodeURIComponent(txn.id)}&status=eq.pending`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
             body: JSON.stringify({ status: "failed" }),

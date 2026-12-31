@@ -11,10 +11,25 @@ export function allowedOrigin(origin: string | null) {
   return (
     origin === "https://echoscribe.shop" ||
     origin === "https://www.echoscribe.shop" ||
+    origin === "https://echo-scribe-seven.vercel.app" ||
     origin === "http://localhost:5173" ||
     origin === "https://localhost" ||
     origin === "capacitor://localhost"
   );
+}
+
+/** USER_DROPPED while the Cashfree order is still ACTIVE is not a terminal failure. */
+export function cashfreePaymentsAreTerminalFailure(
+  payments: Array<{ payment_status?: string | null }>,
+  orderStatus?: string | null,
+) {
+  const statuses = payments.map((p) => String(p?.payment_status ?? "").toUpperCase());
+  if (statuses.includes("SUCCESS") || statuses.includes("PENDING")) return false;
+  const failed = statuses.filter((status) => ["FAILED", "CANCELLED", "USER_DROPPED", "VOID"].includes(status));
+  if (!failed.length) return false;
+  const onlyDropped = failed.every((status) => status === "USER_DROPPED");
+  if (onlyDropped && String(orderStatus || "").toUpperCase() === "ACTIVE") return false;
+  return true;
 }
 
 export function corsFor(req: Request): HeadersInit {

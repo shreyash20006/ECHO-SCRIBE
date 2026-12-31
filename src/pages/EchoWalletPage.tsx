@@ -209,9 +209,8 @@ export function EchoWalletPage() {
       });
       if (result?.error) {
         setErrorMsg(result.error.message || 'Checkout closed before payment completed.');
-      } else {
-        await verifyTopup(payload.txn_id, payload.cashfree_order_id);
       }
+      await verifyTopup(payload.txn_id, payload.cashfree_order_id);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to start Cashfree top-up.');
     } finally {

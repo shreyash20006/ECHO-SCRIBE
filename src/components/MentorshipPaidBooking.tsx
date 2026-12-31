@@ -315,7 +315,6 @@ export function MentorshipPaidBooking({
         setResultState('success');
         await Promise.all([loadUpcoming(), loadSlots()]);
       } else if (payload?.status === 'failed') {
-        await supabase.rpc('release_mentorship_hold', { p_booking_id: bookingId });
         setResultState('failed');
         setError(payload.message || 'Payment failed or was cancelled.');
       } else {
@@ -464,7 +463,7 @@ export function MentorshipPaidBooking({
             <p>Cashfree is still confirming this payment. Stay on this page or tap verify again in a moment.</p>
           )}
           {resultState === 'failed' && (
-            <p>{error || 'Payment failed or was cancelled. The slot hold has been released so you can try again.'}</p>
+            <p>{error || 'Payment failed or was cancelled. Your slot hold is still reserved while Cashfree can confirm the same checkout. Tap Pay Now to retry.'}</p>
           )}
           {error && resultState !== 'failed' && <p className="mc-muted">{error}</p>}
           <div className="mc-book-nav">

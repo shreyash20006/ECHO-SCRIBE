@@ -4,6 +4,7 @@ import {
   cashfreeHeaders,
   corsFor,
   json,
+  cashfreePaymentsAreTerminalFailure,
   matchesCashfreePaymentAmount,
   requireUser,
   serviceRest,
@@ -108,14 +109,19 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const failedPayment = providerPayments.find((p: any) =>
-      ["FAILED", "CANCELLED", "USER_DROPPED", "VOID"].includes(String(p?.payment_status ?? "").toUpperCase()),
-    );
-    if (failedPayment && !providerPayments.some((p: any) => p?.payment_status === "PENDING")) {
+    const orderRes = await fetch(`${baseUrl}/orders/${encodeURIComponent(String(payment.cashfree_order_id))}`, {
+      method: "GET",
+      headers: cashfreeHeaders(appId, secretKey),
+    }).catch(() => null);
+    const cfOrder = orderRes ? await orderRes.json().catch(() => null) : null;
+    if (cashfreePaymentsAreTerminalFailure(providerPayments, cfOrder?.order_status)) {
+      const failedPayment = providerPayments.find((p: any) =>
+        ["FAILED", "CANCELLED", "USER_DROPPED", "VOID"].includes(String(p?.payment_status ?? "").toUpperCase()),
+      );
       await serviceRpc("mark_cashfree_attempt_failed", {
         p_payment_id: payment.id,
-        p_failure_code: String(failedPayment.payment_status || "payment_failed").toLowerCase(),
-        p_failure_description: String(failedPayment.payment_message || "Cashfree reports that the payment did not succeed.").slice(0, 500),
+        p_failure_code: String(failedPayment?.payment_status || "payment_failed").toLowerCase(),
+        p_failure_description: String(failedPayment?.payment_message || "Cashfree reports that the payment did not succeed.").slice(0, 500),
       });
       return json({ status: "failed", message: "Cashfree reports that this payment failed or was cancelled." }, 200, corsFor(req));
     }

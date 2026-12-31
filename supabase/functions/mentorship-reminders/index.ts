@@ -118,7 +118,7 @@ Deno.serve(async (req: Request) => {
 
       // Mark sent once at least one recipient was delivered (or skipped when Brevo isn't configured)
       // so cron never spam-loops on the same booking.
-      if (result.studentSent || result.mentorSent || (result.errors.length === 0 && !result.skipped)) {
+      if ((result.studentSent || result.mentorSent || result.skipped || result.alreadyHandled) && result.errors.length === 0) {
         await serviceRest(`mentorship_bookings?id=eq.${encodeURIComponent(String(booking.id))}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json", Prefer: "return=minimal" },

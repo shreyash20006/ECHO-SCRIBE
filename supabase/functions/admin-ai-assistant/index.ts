@@ -336,7 +336,7 @@ async function buildAnonymizedSnapshot(): Promise<string> {
   const subPending = submissions.filter(s => s.status === "pending").length;
 
   const pendingPayoutTotal = payouts
-    .filter(p => ["pending", "approved", "processing"].includes(String(p.status)))
+    .filter(p => ["pending_review", "approved", "processing"].includes(String(p.status)))
     .reduce((sum, p) => sum + Number(p.amount || 0), 0);
 
   const ticketByStatus: Record<string, number> = {};

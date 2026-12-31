@@ -36,7 +36,7 @@ async function writeAuditLog(params: {
       action: params.action,
       entity_type: params.entityType,
       entity_id: params.entityId,
-      ...(params.metadata ? { metadata: params.metadata } : {}),
+      ...(params.metadata ? { details: params.metadata } : {}),
     }),
   }).catch(() => {});
 }
@@ -139,37 +139,24 @@ Deno.serve(async (req: Request) => {
     // CASE 1: ORDER PAYMENT REFUND
     // =========================================================================
     if (targetType === "order_payment") {
-      const pRows = await serviceRest(
-        `payments?id=eq.${encodeURIComponent(targetId)}&select=id,order_id,customer_id,amount_paise,status,cashfree_order_id,cf_payment_id,payment_gateway`,
-      );
-      const payment = Array.isArray(pRows) ? pRows[0] : null;
-      if (!payment?.id) {
-        return json({ error: "Payment record not found." }, 404, corsFor(req));
-      }
-      if (!["captured", "partially_refunded"].includes(String(payment.status))) {
-        return json({ error: `Cannot refund a payment with status "${payment.status}".` }, 409, corsFor(req));
-      }
-
-      const existingRefunds = await serviceRest(
-        `refunds?payment_id=eq.${encodeURIComponent(payment.id)}&status=neq.failed&status=neq.rejected&select=amount_paise`,
-      ).catch(() => []);
-      const alreadyRefunded = Array.isArray(existingRefunds)
-        ? existingRefunds.reduce((sum: number, r: any) => sum + Number(r.amount_paise || 0), 0)
-        : 0;
-      const maxRefundable = Number(payment.amount_paise) - alreadyRefunded;
-      if (maxRefundable <= 0) {
-        return json({ error: "This payment has already been fully refunded." }, 409, corsFor(req));
-      }
-      if (requestedPaise > maxRefundable) {
-        return json(
-          { error: `Maximum refundable amount remaining is ${formatInr(maxRefundable)}.` },
-          400,
-          corsFor(req),
-        );
+      const refundRef = `REF_${String(targetId).replace(/-/g, "").slice(0, 8).toUpperCase()}_${Date.now().toString(36).toUpperCase()}`;
+      const reservedRows = await serviceRpc("admin_reserve_order_refund", {
+        p_payment_id: targetId,
+        p_amount_paise: requestedPaise,
+        p_reason: reason,
+        p_actor_id: user.id,
+        p_refund_ref: refundRef,
+        p_refund_mode: refundMode,
+      }).catch((error: any) => {
+        throw new Error(error?.databaseMessage || "Could not reserve this refund.");
+      });
+      const reserved = Array.isArray(reservedRows) ? reservedRows[0] : reservedRows;
+      if (!reserved?.refund_id) {
+        return json({ error: "Could not reserve this refund." }, 409, corsFor(req));
       }
 
-      const refundRef = `REF_${String(payment.id).replace(/-/g, "").slice(0, 8).toUpperCase()}_${Date.now().toString(36).toUpperCase()}`;
-      const isFullRefund = alreadyRefunded + requestedPaise >= Number(payment.amount_paise);
+      const alreadyRefunded = Number(reserved.already_refunded || 0);
+      const isFullRefund = alreadyRefunded + requestedPaise >= Number(reserved.payment_amount || 0);
       let providerRefundId = refundRef;
       let providerStatus = "SUCCESS";
       let refundStatus: "processed" | "processing" | "partially_refunded" = isFullRefund
@@ -177,86 +164,77 @@ Deno.serve(async (req: Request) => {
         : "partially_refunded";
       let updatedWalletPaise: number | null = null;
       let destinationLabel = "Instant Echo Wallet Credit";
+      let providerCommitted = false;
 
-      if (refundMode === "cashfree_source") {
-        if (!appId || !secretKey) {
-          return json({ error: "Cashfree credentials are not configured on server." }, 503, corsFor(req));
+      try {
+        if (refundMode === "cashfree_source") {
+          if (!appId || !secretKey) {
+            throw new Error("Cashfree credentials are not configured on server.");
+          }
+          const cfOrderId = String(reserved.cashfree_order_id || "").trim();
+          if (!cfOrderId) {
+            throw new Error("No Cashfree order ID found for this payment (use Echo Wallet refund for legacy Razorpay orders).");
+          }
+          destinationLabel = "Original Payment Source (Cashfree · 5–7 working days)";
+          const cfRes = await fetch(`${baseUrl}/orders/${encodeURIComponent(cfOrderId)}/refunds`, {
+            method: "POST",
+            headers: cashfreeHeaders(appId, secretKey),
+            body: JSON.stringify({
+              refund_amount: Number((requestedPaise / 100).toFixed(2)),
+              refund_id: refundRef,
+              refund_note: reason.slice(0, 200),
+            }),
+          });
+          const cfData = await cfRes.json().catch(() => null);
+          if (!cfRes.ok) {
+            throw new Error(String(cfData?.message || `Cashfree refund failed (HTTP ${cfRes.status})`));
+          }
+          providerRefundId = String(cfData?.cf_refund_id || cfData?.refund_id || refundRef);
+          providerStatus = String(cfData?.refund_status || "PENDING").toUpperCase();
+          if (providerStatus === "PENDING") refundStatus = "processing";
+          providerCommitted = true;
+        } else {
+          const nextBal = await serviceRpc("admin_credit_wallet_refund", {
+            p_user_id: String(reserved.customer_id),
+            p_amount_paise: requestedPaise,
+            p_description: `Order #${String(reserved.order_id).slice(0, 8).toUpperCase()} refund: ${reason}`,
+            p_reference_id: refundRef,
+          });
+          updatedWalletPaise = Number(nextBal ?? (await getWalletBalancePaise(String(reserved.customer_id))) ?? 0);
+          providerRefundId = `WALLET_${refundRef}`;
+          providerStatus = "WALLET_CREDITED";
+          providerCommitted = true;
         }
-        const cfOrderId = String(payment.cashfree_order_id || "").trim();
-        if (!cfOrderId) {
-          return json(
-            { error: "No Cashfree order ID found for this payment (use Echo Wallet refund for legacy Razorpay orders)." },
-            400,
-            corsFor(req),
-          );
-        }
-        destinationLabel = "Original Payment Source (Cashfree · 5–7 working days)";
-        const cfRes = await fetch(`${baseUrl}/orders/${encodeURIComponent(cfOrderId)}/refunds`, {
-          method: "POST",
-          headers: cashfreeHeaders(appId, secretKey),
-          body: JSON.stringify({
-            refund_amount: Number((requestedPaise / 100).toFixed(2)),
-            refund_id: refundRef,
-            refund_note: reason.slice(0, 200),
-          }),
+
+        await serviceRpc("admin_finalize_order_refund", {
+          p_refund_id: reserved.refund_id,
+          p_provider_refund_id: providerRefundId,
+          p_provider_status: providerStatus,
+          p_refund_status: refundStatus,
         });
-        const cfData = await cfRes.json().catch(() => null);
-        if (!cfRes.ok) {
-          const cfErr = String(cfData?.message || `Cashfree refund failed (HTTP ${cfRes.status})`);
-          return json({ error: cfErr }, 502, corsFor(req));
+      } catch (refundError) {
+        if (!providerCommitted) {
+          await serviceRpc("admin_fail_order_refund", {
+            p_refund_id: reserved.refund_id,
+            p_reason: refundError instanceof Error ? refundError.message : "refund_failed",
+          }).catch(() => undefined);
         }
-        providerRefundId = String(cfData?.cf_refund_id || cfData?.refund_id || refundRef);
-        providerStatus = String(cfData?.refund_status || "PENDING").toUpperCase();
-        if (providerStatus === "PENDING") refundStatus = "processing";
-      } else {
-        const nextBal = await serviceRpc("admin_credit_wallet_refund", {
-          p_user_id: String(payment.customer_id),
-          p_amount_paise: requestedPaise,
-          p_description: `Order #${String(payment.order_id).slice(0, 8).toUpperCase()} refund: ${reason}`,
-          p_reference_id: refundRef,
-        });
-        updatedWalletPaise = Number(nextBal ?? (await getWalletBalancePaise(String(payment.customer_id))) ?? 0);
-        providerRefundId = `WALLET_${refundRef}`;
-        providerStatus = "WALLET_CREDITED";
+        return json({
+          error: providerCommitted
+            ? "Refund was submitted but could not be finalized. Do not retry this amount; contact finance."
+            : (refundError instanceof Error ? refundError.message : "Unable to process refund."),
+        }, 502, corsFor(req));
       }
-
-      // Record refund row
-      await serviceRest("refunds", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
-        body: JSON.stringify({
-          payment_id: payment.id,
-          order_id: payment.order_id,
-          customer_id: payment.customer_id,
-          cashfree_refund_id: providerRefundId,
-          amount_paise: requestedPaise,
-          reason,
-          status: refundStatus,
-          reviewed_by: user.id,
-          reviewed_at: new Date().toISOString(),
-          provider_status: providerStatus,
-        }),
-      });
-
-      // Update payment status
-      await serviceRest(`payments?id=eq.${encodeURIComponent(payment.id)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
-        body: JSON.stringify({
-          status: isFullRefund ? "refunded" : "partially_refunded",
-          updated_at: new Date().toISOString(),
-        }),
-      });
 
       await writeAuditLog({
         actorId: user.id,
         action: refundMode === "echo_wallet" ? "refund.wallet_issued" : "refund.cashfree_issued",
         entityType: "payment",
-        entityId: String(payment.id),
+        entityId: String(reserved.payment_id),
         metadata: { amount_paise: requestedPaise, refund_ref: providerRefundId, reason },
       });
 
-      const contact = await lookupUserContact(String(payment.customer_id));
+      const contact = await lookupUserContact(String(reserved.customer_id));
       await sendRefundEmail({
         eventKey: `admin_refund:order:${providerRefundId}`,
         toEmail: contact?.email || "",
@@ -264,7 +242,7 @@ Deno.serve(async (req: Request) => {
         amountPaise: requestedPaise,
         updatedWalletPaise,
         destinationLabel,
-        targetLabel: `Order #${String(payment.order_id).slice(0, 8).toUpperCase()}`,
+        targetLabel: `Order #${String(reserved.order_id).slice(0, 8).toUpperCase()}`,
         refundRef: providerRefundId,
         reason,
       }).catch(() => {});
@@ -286,97 +264,107 @@ Deno.serve(async (req: Request) => {
     // =========================================================================
     // CASE 2: MENTORSHIP BOOKING REFUND
     // =========================================================================
-    const bRows = await serviceRest(
-      `mentorship_bookings?id=eq.${encodeURIComponent(targetId)}&select=id,session_id,student_id,student_name,student_email,booking_status,payment_status,amount_paise,cashfree_order_id`,
-    );
-    const booking = Array.isArray(bRows) ? bRows[0] : null;
-    if (!booking?.id) {
-      return json({ error: "Mentorship booking not found." }, 404, corsFor(req));
-    }
-    if (String(booking.payment_status) !== "success" || Number(booking.amount_paise || 0) <= 0) {
-      return json({ error: "Only paid mentorship bookings can be refunded." }, 409, corsFor(req));
-    }
-    if (requestedPaise > Number(booking.amount_paise)) {
-      return json(
-        { error: `Maximum refundable amount is ${formatInr(Number(booking.amount_paise))}.` },
-        400,
-        corsFor(req),
-      );
+    const refundRef = `MREF_${String(targetId).replace(/-/g, "").slice(0, 8).toUpperCase()}_${Date.now().toString(36).toUpperCase()}`;
+    const reservedRows = await serviceRpc("admin_reserve_mentorship_refund", {
+      p_booking_id: targetId,
+      p_amount_paise: requestedPaise,
+      p_reason: reason,
+      p_actor_id: user.id,
+      p_refund_ref: refundRef,
+      p_refund_mode: refundMode,
+    }).catch((error: any) => {
+      throw new Error(error?.databaseMessage || "Could not reserve this mentorship refund.");
+    });
+    const reserved = Array.isArray(reservedRows) ? reservedRows[0] : reservedRows;
+    if (!reserved?.refund_id) {
+      return json({ error: "Could not reserve this mentorship refund." }, 409, corsFor(req));
     }
 
     const sRows = await serviceRest(
-      `mentorship_sessions?id=eq.${encodeURIComponent(String(booking.session_id))}&select=title`,
+      `mentorship_sessions?id=eq.${encodeURIComponent(String(reserved.session_id || ""))}&select=title`,
     ).catch(() => []);
     const sessionTitle = Array.isArray(sRows) && sRows[0]?.title ? String(sRows[0].title) : "Mentorship Session";
+    const bookingRows = await serviceRest(
+      `mentorship_bookings?id=eq.${encodeURIComponent(targetId)}&select=student_name,student_email`,
+    ).catch(() => []);
+    const booking = Array.isArray(bookingRows) ? bookingRows[0] : null;
 
-    const refundRef = `MREF_${String(booking.id).replace(/-/g, "").slice(0, 8).toUpperCase()}_${Date.now().toString(36).toUpperCase()}`;
     let providerRefundId = refundRef;
     let providerStatus = "SUCCESS";
     let updatedWalletPaise: number | null = null;
     let destinationLabel = "Instant Echo Wallet Credit";
+    let providerCommitted = false;
 
-    if (refundMode === "cashfree_source") {
-      if (!appId || !secretKey) {
-        return json({ error: "Cashfree credentials are not configured on server." }, 503, corsFor(req));
+    try {
+      if (refundMode === "cashfree_source") {
+        if (!appId || !secretKey) {
+          throw new Error("Cashfree credentials are not configured on server.");
+        }
+        const cfOrderId = String(reserved.cashfree_order_id || "").trim();
+        if (!cfOrderId) {
+          throw new Error("No Cashfree order ID linked to this booking. Use Echo Wallet refund instead.");
+        }
+        destinationLabel = "Original Payment Source (Cashfree · 5–7 working days)";
+        const cfRes = await fetch(`${baseUrl}/orders/${encodeURIComponent(cfOrderId)}/refunds`, {
+          method: "POST",
+          headers: cashfreeHeaders(appId, secretKey),
+          body: JSON.stringify({
+            refund_amount: Number((requestedPaise / 100).toFixed(2)),
+            refund_id: refundRef,
+            refund_note: reason.slice(0, 200),
+          }),
+        });
+        const cfData = await cfRes.json().catch(() => null);
+        if (!cfRes.ok) {
+          throw new Error(String(cfData?.message || `Cashfree refund failed (HTTP ${cfRes.status})`));
+        }
+        providerRefundId = String(cfData?.cf_refund_id || cfData?.refund_id || refundRef);
+        providerStatus = String(cfData?.refund_status || "PENDING").toUpperCase();
+        providerCommitted = true;
+      } else {
+        const nextBal = await serviceRpc("admin_credit_wallet_refund", {
+          p_user_id: String(reserved.student_id),
+          p_amount_paise: requestedPaise,
+          p_description: `Mentorship refund (${sessionTitle}): ${reason}`,
+          p_reference_id: refundRef,
+        });
+        updatedWalletPaise = Number(nextBal ?? (await getWalletBalancePaise(String(reserved.student_id))) ?? 0);
+        providerRefundId = `WALLET_${refundRef}`;
+        providerStatus = "WALLET_CREDITED";
+        providerCommitted = true;
       }
-      const cfOrderId = String(booking.cashfree_order_id || "").trim();
-      if (!cfOrderId) {
-        return json(
-          { error: "No Cashfree order ID linked to this booking. Use Echo Wallet refund instead." },
-          400,
-          corsFor(req),
-        );
-      }
-      destinationLabel = "Original Payment Source (Cashfree · 5–7 working days)";
-      const cfRes = await fetch(`${baseUrl}/orders/${encodeURIComponent(cfOrderId)}/refunds`, {
-        method: "POST",
-        headers: cashfreeHeaders(appId, secretKey),
-        body: JSON.stringify({
-          refund_amount: Number((requestedPaise / 100).toFixed(2)),
-          refund_id: refundRef,
-          refund_note: reason.slice(0, 200),
-        }),
+
+      await serviceRpc("admin_finalize_mentorship_refund", {
+        p_refund_id: reserved.refund_id,
+        p_provider_refund_id: providerRefundId,
+        p_provider_status: providerStatus,
       });
-      const cfData = await cfRes.json().catch(() => null);
-      if (!cfRes.ok) {
-        return json({ error: String(cfData?.message || `Cashfree refund failed (HTTP ${cfRes.status})`) }, 502, corsFor(req));
+    } catch (refundError) {
+      if (!providerCommitted) {
+        await serviceRpc("admin_fail_mentorship_refund", {
+          p_refund_id: reserved.refund_id,
+          p_reason: refundError instanceof Error ? refundError.message : "refund_failed",
+        }).catch(() => undefined);
       }
-      providerRefundId = String(cfData?.cf_refund_id || cfData?.refund_id || refundRef);
-      providerStatus = String(cfData?.refund_status || "PENDING").toUpperCase();
-    } else {
-      const nextBal = await serviceRpc("admin_credit_wallet_refund", {
-        p_user_id: String(booking.student_id),
-        p_amount_paise: requestedPaise,
-        p_description: `Mentorship refund (${sessionTitle}): ${reason}`,
-        p_reference_id: refundRef,
-      });
-      updatedWalletPaise = Number(nextBal ?? (await getWalletBalancePaise(String(booking.student_id))) ?? 0);
-      providerRefundId = `WALLET_${refundRef}`;
-      providerStatus = "WALLET_CREDITED";
+      return json({
+        error: providerCommitted
+          ? "Refund was submitted but could not be finalized. Do not retry this amount; contact finance."
+          : (refundError instanceof Error ? refundError.message : "Unable to process refund."),
+      }, 502, corsFor(req));
     }
-
-    // Revoke seat & mark refunded
-    await serviceRest(`mentorship_bookings?id=eq.${encodeURIComponent(String(booking.id))}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify({
-        booking_status: "refunded",
-        payment_status: "refunded",
-      }),
-    });
 
     await writeAuditLog({
       actorId: user.id,
       action: refundMode === "echo_wallet" ? "mentorship_refund.wallet_issued" : "mentorship_refund.cashfree_issued",
       entityType: "mentorship_booking",
-      entityId: String(booking.id),
+      entityId: String(reserved.booking_id),
       metadata: { amount_paise: requestedPaise, refund_ref: providerRefundId, reason },
     });
 
     await sendRefundEmail({
       eventKey: `admin_refund:mentor:${providerRefundId}`,
-      toEmail: String(booking.student_email || ""),
-      toName: String(booking.student_name || "Student"),
+      toEmail: String(booking?.student_email || ""),
+      toName: String(booking?.student_name || "Student"),
       amountPaise: requestedPaise,
       updatedWalletPaise,
       destinationLabel,
@@ -392,7 +380,7 @@ Deno.serve(async (req: Request) => {
         status: providerStatus,
         amount_paise: requestedPaise,
         refund_mode: refundMode,
-        message: `${formatInr(requestedPaise)} refunded & seat revoked (${refundMode === "echo_wallet" ? "Instant Echo Wallet credit" : providerStatus})!`,
+        message: `${formatInr(requestedPaise)} refunded (${refundMode === "echo_wallet" ? "Instant Echo Wallet credit" : providerStatus})!`,
       },
       200,
       corsFor(req),

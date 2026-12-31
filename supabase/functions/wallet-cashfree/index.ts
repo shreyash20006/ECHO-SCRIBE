@@ -5,6 +5,7 @@ import {
   corsFor,
   env,
   json,
+  cashfreePaymentsAreTerminalFailure,
   matchesCashfreePaymentAmount,
   normalizeCashfreePhone,
   requireUser,
@@ -207,11 +208,13 @@ Deno.serve(async (req: Request) => {
         );
       }
 
-      const failedPayment = providerPayments.find((p: any) =>
-        ["FAILED", "CANCELLED", "USER_DROPPED", "VOID"].includes(String(p?.payment_status ?? "").toUpperCase()),
-      );
-      if (failedPayment && !providerPayments.some((p: any) => p?.payment_status === "PENDING")) {
-        await serviceRest(`echo_wallet_transactions?id=eq.${encodeURIComponent(txn.id)}`, {
+      const orderRes = await fetch(`${baseUrl}/orders/${encodeURIComponent(cashfreeOrderId)}`, {
+        method: "GET",
+        headers: cashfreeHeaders(appId, secretKey),
+      }).catch(() => null);
+      const cfOrder = orderRes ? await orderRes.json().catch(() => null) : null;
+      if (cashfreePaymentsAreTerminalFailure(providerPayments, cfOrder?.order_status)) {
+        await serviceRest(`echo_wallet_transactions?id=eq.${encodeURIComponent(txn.id)}&status=eq.pending`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ status: "failed" }),
