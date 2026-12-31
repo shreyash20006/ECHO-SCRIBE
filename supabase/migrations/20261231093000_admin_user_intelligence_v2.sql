@@ -61,26 +61,43 @@ as $function$
   select 'ECH-' || lpad(p_seq::text, greatest(6, length(p_seq::text)), '0');
 $function$;
 
--- BEFORE INSERT trigger: concurrency-safe server-side assignment
-create or replace function public.trg_fn_assign_echo_member_id()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $function$
+-- Keep the existing production assign trigger (`assign_echo_member_id`) when it
+-- already issues permanent ECHO- IDs. Only install the ECH- formatter trigger
+-- when no member-id insert trigger exists yet.
+do $$
 begin
-  if new.echo_member_id is null or btrim(new.echo_member_id) = '' then
-    new.echo_member_id := public.format_echo_member_id(nextval('public.echo_member_id_seq'));
-  end if;
-  return new;
-end
-$function$;
+  if not exists (
+    select 1
+    from pg_trigger t
+    join pg_class c on c.oid = t.tgrelid
+    where c.relname = 'profiles'
+      and t.tgname = 'trg_profiles_assign_echo_member_id'
+      and not t.tgisinternal
+  ) then
+    execute $sql$
+      create or replace function public.trg_fn_assign_echo_member_id()
+      returns trigger
+      language plpgsql
+      security definer
+      set search_path = ''
+      as $function$
+      begin
+        if new.echo_member_id is null or btrim(new.echo_member_id) = '' then
+          new.echo_member_id := public.format_echo_member_id(nextval('public.echo_member_id_seq'));
+        end if;
+        return new;
+      end
+      $function$;
+    $sql$;
 
-drop trigger if exists trg_profiles_assign_echo_member_id on public.profiles;
-create trigger trg_profiles_assign_echo_member_id
-  before insert on public.profiles
-  for each row
-  execute function public.trg_fn_assign_echo_member_id();
+    execute $sql$
+      create trigger trg_profiles_assign_echo_member_id
+        before insert on public.profiles
+        for each row
+        execute function public.trg_fn_assign_echo_member_id()
+    $sql$;
+  end if;
+end $$;
 
 -- BEFORE UPDATE trigger: strict immutability (ECHO ID can NEVER change or clear)
 create or replace function public.trg_fn_protect_echo_member_id()
@@ -152,7 +169,11 @@ begin
   ) then
     alter table public.profiles
       add constraint profiles_echo_member_id_format_check
-      check (echo_member_id is null or echo_member_id ~ '^ECH-[0-9]{6,}$');
+      check (
+        echo_member_id is null
+        or echo_member_id ~ '^ECH-[0-9]{6,}$'
+        or echo_member_id ~ '^ECHO-[0-9]+$'
+      );
   end if;
 end $$;
 
@@ -504,7 +525,7 @@ begin
     select coalesce(jsonb_agg(to_jsonb(t) order by t.created_at desc), '[]'::jsonb)
     into v_wallet_txns
     from (
-      select id, txn_type, amount_paise, balance_after_paise, description, reference_id, created_at
+      select id, txn_type, amount_paise, description, reference_id, created_at
       from public.echo_wallet_transactions
       where user_id = p_user_id
       order by created_at desc
@@ -544,8 +565,8 @@ begin
   select coalesce(jsonb_agg(to_jsonb(t) order by t.created_at desc), '[]'::jsonb)
   into v_runner_apps
   from (
-    select id, status, college_name, availability, created_at
-    from public.delivery_partner_applications where user_id = p_user_id order by created_at desc limit 10
+      select id, status, college_name, is_available as availability, created_at
+      from public.delivery_partner_applications where user_id = p_user_id order by created_at desc limit 10
   ) t;
 
   if to_regclass('public.mentor_applications') is not null then
@@ -569,8 +590,8 @@ begin
     select coalesce(jsonb_agg(to_jsonb(t) order by t.created_at desc), '[]'::jsonb)
     into v_mentorship
     from (
-      select id, session_id, booking_status, payment_status, amount_paise, meeting_url, created_at
-      from public.mentorship_bookings where user_id = p_user_id order by created_at desc limit 50
+      select id, session_id, booking_status, payment_status, amount_paise, google_meet_url as meeting_url, created_at
+      from public.mentorship_bookings where student_id = p_user_id order by created_at desc limit 50
     ) t;
   end if;
 
@@ -579,7 +600,7 @@ begin
     select coalesce(jsonb_agg(to_jsonb(t) order by t.created_at desc), '[]'::jsonb)
     into v_library_purchases
     from (
-      select id, resource_id, price_paise, status, created_at
+      select id, resource_id, price_paise, payment_method, created_at
       from public.library_resource_purchases where user_id = p_user_id order by created_at desc limit 50
     ) t;
   end if;
@@ -588,7 +609,7 @@ begin
   select coalesce(jsonb_agg(to_jsonb(t) order by t.created_at desc), '[]'::jsonb)
   into v_notifications
   from (
-    select id, title, body, category, read_at, created_at
+    select id, title, body, read_at, created_at
     from public.marketplace_notifications where user_id = p_user_id order by created_at desc limit 50
   ) t;
 

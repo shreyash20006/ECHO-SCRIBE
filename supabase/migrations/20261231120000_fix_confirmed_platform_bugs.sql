@@ -242,7 +242,7 @@ create or replace function public.record_wallet_cashfree_capture(
 returns boolean
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   v_txn public.echo_wallet_transactions%rowtype;
@@ -259,13 +259,22 @@ begin
   if not found then
     raise exception 'Wallet transaction not found';
   end if;
-  if v_txn.status = 'success' then
+  if coalesce(btrim(p_cf_payment_id), '') = '' then
+    raise exception 'cf_payment_id is required';
+  end if;
+  if v_txn.status = 'success' or v_txn.cf_payment_id is not null or v_txn.paid_at is not null then
     return false;
   end if;
   if v_txn.status <> 'pending' then
     raise exception 'Wallet top-up is not pending';
   end if;
-  if v_txn.cashfree_order_id is distinct from p_cashfree_order_id then
+  if exists (
+    select 1 from public.echo_wallet_transactions
+    where cf_payment_id = btrim(p_cf_payment_id) and id <> p_txn_id
+  ) then
+    return false;
+  end if;
+  if v_txn.cashfree_order_id is distinct from btrim(p_cashfree_order_id) then
     raise exception 'Cashfree order mismatch';
   end if;
   if v_txn.amount_paise <> p_amount_paise then
@@ -282,8 +291,8 @@ begin
 
   update public.echo_wallet_transactions
   set status = 'success',
-      cf_payment_id = p_cf_payment_id,
-      payment_method = coalesce(p_method, 'cashfree'),
+      cf_payment_id = btrim(p_cf_payment_id),
+      payment_method = coalesce(nullif(btrim(p_method), ''), 'cashfree'),
       paid_at = now()
   where id = p_txn_id
     and status = 'pending';
@@ -1076,6 +1085,9 @@ begin
   end if;
   if v_payment.status not in ('captured', 'partially_refunded') then
     raise exception 'Cannot refund a payment with status %', v_payment.status;
+  end if;
+  if exists (select 1 from public.refunds where cashfree_refund_id = btrim(p_refund_ref)) then
+    raise exception 'A refund with this reference is already in progress or processed';
   end if;
 
   select coalesce(sum(r.amount_paise), 0) into v_already
