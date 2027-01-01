@@ -703,7 +703,7 @@ export function LibraryResourceDetailPage() {
     );
   }
 
-  const linkValidation = validateExternalResourceUrl(resource.file_url);
+  const linkValidation = validateExternalResourceUrl(resource.file_url || '');
 
   return (
     <div className="section-wrap page-frame">
@@ -742,7 +742,7 @@ export function LibraryResourceDetailPage() {
 
           <div style={{ marginTop: '16px', display: 'flex', gap: '12px' }}>
             <a
-              href={resource.file_url}
+              href={resource.file_url || undefined}
               target="_blank"
               rel="noopener noreferrer"
               className="button w-full"

@@ -48,7 +48,7 @@ export interface LibraryResource {
   language: string;
   author_name: string;
   hosting_provider: 'google_drive' | 'supabase_storage' | 'external_link';
-  file_url: string;
+  file_url: string | null;
   storage_path: string | null;
   file_size_bytes: number;
   is_premium: boolean;
@@ -168,7 +168,7 @@ export async function fetchLibraryResources(filters: {
 }): Promise<LibraryResource[]> {
   if (!supabase) return [];
   let query = supabase
-    .from('library_resources')
+    .from('library_catalog')
     .select('*')
     .eq('is_published', true);
 
@@ -210,13 +210,27 @@ export async function fetchLibraryResources(filters: {
 export async function fetchLibraryResourceById(id: string): Promise<LibraryResource | null> {
   if (!supabase) return null;
   const { data, error } = await supabase
-    .from('library_resources')
+    .from('library_catalog')
     .select('*')
     .eq('id', id)
-    .single();
+    .eq('is_published', true)
+    .maybeSingle();
 
   if (error) return null;
   return data;
+}
+
+export async function fetchLibraryResourcesByIds(ids: string[]): Promise<LibraryResource[]> {
+  if (!supabase || ids.length === 0) return [];
+  const { data, error } = await supabase
+    .from('library_catalog')
+    .select('*')
+    .in('id', ids);
+  if (error) {
+    console.error('Error fetching saved library resources:', error);
+    return [];
+  }
+  return data ?? [];
 }
 
 /**
