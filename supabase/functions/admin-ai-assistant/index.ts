@@ -736,9 +736,9 @@ async function callModalLlm(prompt: string): Promise<{ ok: boolean; reply?: stri
 async function callGeminiInteractions(prompt: string): Promise<{ ok: boolean; reply?: string; model?: string; status?: number; error?: string }> {
   const apiKey = env("GEMINI_API_KEY");
   if (!apiKey) return { ok: false, status: 503, error: "GEMINI_API_KEY secret is not configured." };
-  const model = env("GEMINI_MODEL") || "gemini-4-hydrogen";
+  const model = env("GEMINI_MODEL") || "gemini-helium";
 
-  const res = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+  const res = await fetch("https://generativelanguage.googleapis.com/v1/interactions", {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
     body: JSON.stringify({ model, input: prompt }),

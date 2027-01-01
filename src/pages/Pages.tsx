@@ -27,6 +27,7 @@ import { LoginBackdrop3D } from '../components/LoginBackdrop3D';
 import { EchoAuthStagePanel } from '../components/EchoAuthStagePanel';
 import { EchoTwofoldOtp, type EchoOtpVisualState } from '../components/EchoTwofoldOtp';
 import { ECHO_AVATAR_PRESETS, getEchoAvatarDataUrl } from '../lib/echoAvatars';
+import { GeminiReferenceScannerCard } from '../components/GeminiReferenceScannerCard';
 import { BUSINESS_CONTACT_EMAIL, BUSINESS_WEBSITE_URL } from '../components/FounderSection';
 import { StudentReferenceUploader, type UploadedReferenceItem } from '../components/StudentReferenceUploader';
 import { formatApkBytes, validateUpdateManifest, type UpdateManifest } from '../lib/appUpdateCore.js';
@@ -581,8 +582,24 @@ export function LoginPage() {
 
   const passwordSignIn = async () => {
     if (inFlightRef.current) return;
-    const emailCheck = validateEmailInput(normalizedEmail);
-    if (!emailCheck.ok) {
+    const rawIdentifier = email.trim();
+    const cleanedIdentifier = rawIdentifier.toLowerCase().replace(/^@+/, '');
+    const isPhoneAttempt = /^\+?\d[\d\s-]{7,}$/.test(rawIdentifier);
+    if (isPhoneAttempt) {
+      setMessageKind('error');
+      setMessage('Phone number login is not supported. Sign in with your email, username, or Google.');
+      return;
+    }
+    const isEmailInput = rawIdentifier.includes('@') && !rawIdentifier.startsWith('@');
+    const isUsernameInput = !isEmailInput && /^[a-z0-9][a-z0-9._]{2,23}$/.test(cleanedIdentifier);
+
+    if (!isEmailInput && !isUsernameInput) {
+      setMessageKind('error');
+      setMessage('Enter a valid email address or username (3–24 letters, numbers, dots, or underscores).');
+      return;
+    }
+    const emailCheck = isEmailInput ? validateEmailInput(normalizedEmail) : null;
+    if (emailCheck && !emailCheck.ok) {
       setMessageKind('error');
       setMessage(emailCheck.error);
       return;
@@ -608,27 +625,58 @@ export function LoginPage() {
     setMessage('');
     setMessageKind('info');
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: emailCheck.email,
-        password,
-      });
-      if (!mountedRef.current || flowEpochRef.current !== epoch) return;
-      if (error) {
-        void triggerNativeHaptic('error');
-        setMessageKind('error');
-        setMessage(
-          /email not confirmed/i.test(error.message)
-            ? `Your email address is not verified yet. Request an ${OTP_LENGTH}-digit verification code below.`
-            : 'Invalid email or password. Double-check your credentials or continue with Email OTP.',
-        );
-        return;
+      let activeSession: { user: any } | null = null;
+
+      if (emailCheck && emailCheck.ok) {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: emailCheck.email,
+          password,
+        });
+        if (!mountedRef.current || flowEpochRef.current !== epoch) return;
+        if (error) {
+          void triggerNativeHaptic('error');
+          setMessageKind('error');
+          setMessage(
+            /email not confirmed/i.test(error.message)
+              ? `Your email address is not verified yet. Request an ${OTP_LENGTH}-digit verification code below.`
+              : 'Invalid email or password. Double-check your credentials or continue with Email OTP.',
+          );
+          return;
+        }
+        activeSession = data.session;
+      } else {
+        const { data: fnData, error: fnErr } = await supabase.functions.invoke('username-signin', {
+          body: { identifier: cleanedIdentifier, password },
+        });
+        if (!mountedRef.current || flowEpochRef.current !== epoch) return;
+        if (fnErr || !fnData?.session?.access_token || !fnData?.session?.refresh_token) {
+          void triggerNativeHaptic('error');
+          setMessageKind('error');
+          const msg = typeof fnData?.error === 'string' && fnData.error
+            ? fnData.error
+            : 'Invalid username or password. Set your @username inside Profile Settings first.';
+          setMessage(msg);
+          return;
+        }
+        const { data: setRes, error: setErr } = await supabase.auth.setSession({
+          access_token: String(fnData.session.access_token),
+          refresh_token: String(fnData.session.refresh_token),
+        });
+        if (!mountedRef.current || flowEpochRef.current !== epoch) return;
+        if (setErr || !setRes.session) {
+          setMessageKind('error');
+          setMessage('Could not establish session. Try signing in with your email address.');
+          return;
+        }
+        activeSession = setRes.session;
       }
-      if (!data.session) {
+
+      if (!activeSession) {
         setMessageKind('error');
         setMessage('Could not establish session. Try signing in with an Email OTP code.');
         return;
       }
-      const profileResult = await ensureUserProfile(supabase, data.session.user);
+      const profileResult = await ensureUserProfile(supabase, activeSession.user);
       if (!profileResult.ok) {
         void triggerNativeHaptic('error');
         setMessageKind('error');
@@ -1150,16 +1198,15 @@ export function LoginPage() {
               </form>
             ) : (
               <form onSubmit={e => { e.preventDefault(); void passwordSignIn(); }} noValidate>
-                <label htmlFor="login-email">Email address</label>
+                <label htmlFor="login-email">Email or username</label>
                 <input
                   id="login-email"
                   required
-                  type="email"
-                  inputMode="email"
+                  type="text"
                   autoCapitalize="none"
                   autoCorrect="off"
-                  autoComplete="email"
-                  placeholder="you@example.com"
+                  autoComplete="username"
+                  placeholder="you@example.com or @username"
                   value={email}
                   onChange={e => {
                     setEmail(e.target.value);
@@ -1698,7 +1745,7 @@ export function OrderPage(){
        </div>}
        {step===1&&<div className="form-grid"><div className="field"><label>Manual type *</label><select value={data.manual||''} onChange={e=>update('manual',e.target.value)}><option value="">Choose type</option>{catalog.types.map(t=><option value={t.id} key={t.id}>{t.name}</option>)}</select></div><Field label="Approximate page count *" name="pages" value={data.pages} set={update} required/></div>}
        {step===2&&<div className="form-grid"><Field label="Needed by *" name="deadline" value={data.deadline} set={update} required/><Field label="Campus pickup location *" name="location" value={data.location} set={update} required/></div>}
-       {step===3&&<div className="form-grid"><div className="field full-span"><label>Reference / source material</label>{user?<StudentReferenceUploader userId={user.id} items={uploadedItems} onChange={setUploadedItems} onUploadBusyChange={setUploadsBusy}/>:<p className="fine-print">Sign in to upload reference files.</p>}</div><Field label="Anything else we should know?" name="instructions" value={data.instructions} set={update}/></div>}
+       {step===3&&<div className="form-grid"><div className="field full-span"><label>Reference / source material</label>{user?<><StudentReferenceUploader userId={user.id} items={uploadedItems} onChange={setUploadedItems} onUploadBusyChange={setUploadsBusy}/><GeminiReferenceScannerCard files={completedRefs} onApply={({pages,tip})=>{update('pages',String(pages));if(tip&&!data.instructions?.trim())update('instructions',tip);setMessage(`Gemini AI updated your estimate to ${pages} handwritten pages.`);}}/></>:<p className="fine-print">Sign in to upload reference files.</p>}</div><Field label="Anything else we should know?" name="instructions" value={data.instructions} set={update}/></div>}
        {step===4&&<div className="summary-box"><h3>Request summary</h3><SummaryRow label="Course" value={courseName}/>{data.code==='BTECH'&&<SummaryRow label="Branch" value={branchName}/>}<SummaryRow label={data.code==='DPHARM'?'Year':'Semester'} value={termName}/><SummaryRow label="Subject" value={subjectName}/><SummaryRow label="Manual type / pages" value={`${manualTypeName} · ${data.pages||'—'} pages`}/><SummaryRow label="Deadline / pickup" value={`${data.deadline||'—'} · ${data.location||'—'}`}/><SummaryRow label="Reference files" value={`${completedRefs.length} uploaded`}/><SummaryRow label="Indicative estimate" value={estimatedTotal===null?'Available after admin review':`₹${estimatedTotal.toFixed(2)} · based on the configured per-page rate`}/><p>This estimate uses the live admin pricing rule. ECHO will confirm the final quote with you; work starts only after you accept it. After final quote confirmation, choose 30% advance or full Cashfree payment. Pay on delivery requires Admin approval.</p></div>}
        {message&&<div className="inline-message">{message}</div>}
        <div className="flex items-center justify-between gap-3 pt-4 mt-4 border-t border-[#343834]">{step>0?<button type="button" className="subtle-button" onClick={()=>setStep(step-1)}><ChevronLeft size={16}/> Back</button>:<span/>}{step<4?<button type="button" className="button" disabled={!stepsValid()} onClick={()=>setStep(step+1)}>Continue <ChevronRight size={16}/></button>:<button type="button" className="button" onClick={()=>void submit()} disabled={busy||uploadsBusy||hasFailedUploads}>{busy?'Submitting…':uploadsBusy?'Uploading files…':hasFailedUploads?'Fix failed uploads':'Submit request'} <ArrowUpRight size={16}/></button>}</div>

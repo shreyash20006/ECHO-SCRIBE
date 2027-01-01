@@ -379,14 +379,14 @@ export function AdminConsoleShell({
 
           <div className="admin-console-header-actions flex items-center gap-2.5 flex-wrap w-full lg:w-auto">
             <div className="admin-console-search relative flex items-center flex-1 sm:flex-initial min-w-[200px] max-w-full">
-              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#92978F] pointer-events-none" aria-hidden="true" />
+              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#92978F] pointer-events-none z-10" aria-hidden="true" />
               <input
                 type="search"
                 aria-label="Universal admin search"
                 placeholder="Search ECHO-ID, email, order, payment… (Ctrl+K)"
                 value={searchQuery}
                 onChange={e => onSearchChange(e.target.value)}
-                className="echo-console-search w-full sm:w-72 md:w-80 focus:border-[#B6F20D]"
+                className="echo-console-search w-full sm:w-72 md:w-80 !pl-10 !pr-3.5 focus:border-[#B6F20D]"
               />
               {universalSearchResults}
             </div>

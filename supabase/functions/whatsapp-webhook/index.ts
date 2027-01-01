@@ -31,7 +31,7 @@ function timingSafeEqual(a: string, b: string): boolean {
 }
 
 async function verifyMetaSignature(rawBody: string, signatureHeader: string | null, appSecret: string): Promise<boolean> {
-  if (!appSecret) return true; // Allows initial test mode until WHATSAPP_APP_SECRET is set
+  if (!appSecret) return false; // Fail closed: never accept unsigned webhooks in production
   if (!signatureHeader || !signatureHeader.startsWith("sha256=")) return false;
 
   const expectedHex = signatureHeader.slice("sha256=".length).trim().toLowerCase();

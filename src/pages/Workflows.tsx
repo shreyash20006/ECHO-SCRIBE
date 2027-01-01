@@ -3575,65 +3575,170 @@ export function AdminWorkspace() {
           ================================================================ */}
       {adminSection === 'settings' && (
         <>
-          <section className="dashboard-list">
-            <div className="admin-section-heading">
+          <section className="rounded-[18px] bg-[#141614] border border-[#2C302C] p-4 sm:p-6 flex flex-col gap-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <span className="eyebrow">COMMERCIAL / PRICING RULES</span>
-                <h2>Configured pricing rules</h2>
+                <h2 className="font-headline text-[20px] sm:text-[22px] font-bold text-[#F5F5F0] m-0 mt-1">
+                  Configured pricing rules
+                </h2>
+                <p className="text-[12.5px] text-[#92978F] m-0 mt-1">
+                  Only configured values appear here; ECHO’s final customer quote is confirmed separately.
+                </p>
               </div>
+              <span className="px-3 py-1 rounded-full bg-[#222522] border border-[#343834] text-[11px] font-mono-code text-[#D7FF81] shrink-0">
+                {ruleRows.length} {ruleRows.length === 1 ? 'rule' : 'rules'}
+              </span>
             </div>
-            <p>Only configured values appear here; ECHO’s final customer quote is confirmed separately.</p>
-            <div className="pricing-rules-grid">
-              {ruleRows.map((r, i) => (
-                <div className="pricing-admin-card" key={r.rule_key}>
-                  <b>{r.rule_key}</b>
-                  <div className="pricing-inputs-row">
-                    <div className="pricing-field-box">
-                      <label>Amount / Page (₹)</label>
-                      <input
-                        aria-label="Amount per page"
-                        type="number"
-                        step="0.01"
-                        value={r.amount_per_page ?? ''}
-                        onChange={e =>
-                          setRuleRows(rows => rows.map((x, j) => (i === j ? { ...x, amount_per_page: e.target.value === '' ? null : Number(e.target.value) } : x)))
-                        }
-                      />
+
+            <div className="grid grid-cols-1 gap-4">
+              {ruleRows.map((r, i) => {
+                const friendlyName =
+                  r.rule_key === 'text_page' || r.rule_key === 'text_per_page'
+                    ? 'Standard Text Page Rate'
+                    : r.rule_key === 'diagram_page' || r.rule_key === 'diagram_per_page'
+                      ? 'Diagram / Practical Page Rate'
+                      : r.rule_key === 'rush'
+                        ? 'Express Rush Surcharge (<48h)'
+                        : r.rule_key.replaceAll('_', ' ');
+                const hint =
+                  r.rule_key === 'rush'
+                    ? 'Extra % applied on urgent deadlines (Min % – Max % range).'
+                    : r.rule_key === 'diagram_per_page'
+                      ? 'Alias rule kept in sync with diagram_page.'
+                      : r.rule_key === 'text_per_page'
+                        ? 'Alias rule kept in sync with text_page.'
+                        : 'Used by calculator, auto-quote & Gemini reference scanner.';
+                return (
+                  <article
+                    className="rounded-[16px] bg-[#191B19] border border-[#343834] p-4 sm:p-5 flex flex-col gap-4 min-w-0"
+                    key={r.rule_key}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#292D28]">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-[15px] font-bold text-[#F5F5F0] m-0 capitalize">
+                            {friendlyName}
+                          </h3>
+                          <code className="px-2 py-0.5 rounded-[6px] bg-[#111311] border border-[#2C302C] font-mono-code text-[11px] text-[#92978F]">
+                            {r.rule_key}
+                          </code>
+                        </div>
+                        <p className="text-[11.5px] text-[#92978F] m-0 mt-1">{hint}</p>
+                      </div>
+
+                      <div className="flex items-center gap-3 shrink-0">
+                        <label className="inline-flex items-center gap-2 px-3 min-h-[36px] rounded-full bg-[#111311] border border-[#343834] text-[12px] font-semibold text-[#F5F5F0] cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={r.active}
+                            className="w-4 h-4 accent-[#B6F20D] cursor-pointer"
+                            onChange={e =>
+                              setRuleRows(rows =>
+                                rows.map((x, j) => (i === j ? { ...x, active: e.target.checked } : x)),
+                              )
+                            }
+                          />
+                          <span className={r.active ? 'text-[#86EFAC]' : 'text-[#92978F]'}>
+                            {r.active ? 'Active' : 'Paused'}
+                          </span>
+                        </label>
+                      </div>
                     </div>
-                    <div className="pricing-field-box">
-                      <label>Min (%)</label>
-                      <input
-                        aria-label="Minimum percent"
-                        type="number"
-                        value={r.min_percent ?? ''}
-                        onChange={e =>
-                          setRuleRows(rows => rows.map((x, j) => (i === j ? { ...x, min_percent: e.target.value === '' ? null : Number(e.target.value) } : x)))
-                        }
-                      />
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                      <div className="flex flex-col gap-1.5 min-w-0">
+                        <label
+                          htmlFor={`rule-amt-${r.rule_key}`}
+                          className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#92978F]"
+                        >
+                          Amount / Page (₹)
+                        </label>
+                        <input
+                          id={`rule-amt-${r.rule_key}`}
+                          aria-label="Amount per page"
+                          type="number"
+                          step="0.01"
+                          placeholder="—"
+                          value={r.amount_per_page ?? ''}
+                          onChange={e =>
+                            setRuleRows(rows =>
+                              rows.map((x, j) =>
+                                i === j
+                                  ? { ...x, amount_per_page: e.target.value === '' ? null : Number(e.target.value) }
+                                  : x,
+                              ),
+                            )
+                          }
+                          className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[11px] bg-[#111311] border border-[#343834] focus:border-[#B6F20D] focus:outline-none text-[14px] font-mono-code tabular-nums text-[#F5F5F0] placeholder:text-[#5F655E]"
+                        />
+                      </div>
+
+                      <div className="flex flex-col gap-1.5 min-w-0">
+                        <label
+                          htmlFor={`rule-min-${r.rule_key}`}
+                          className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#92978F]"
+                        >
+                          Min (%)
+                        </label>
+                        <input
+                          id={`rule-min-${r.rule_key}`}
+                          aria-label="Minimum percent"
+                          type="number"
+                          placeholder="—"
+                          value={r.min_percent ?? ''}
+                          onChange={e =>
+                            setRuleRows(rows =>
+                              rows.map((x, j) =>
+                                i === j
+                                  ? { ...x, min_percent: e.target.value === '' ? null : Number(e.target.value) }
+                                  : x,
+                              ),
+                            )
+                          }
+                          className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[11px] bg-[#111311] border border-[#343834] focus:border-[#B6F20D] focus:outline-none text-[14px] font-mono-code tabular-nums text-[#F5F5F0] placeholder:text-[#5F655E]"
+                        />
+                      </div>
+
+                      <div className="flex flex-col gap-1.5 min-w-0">
+                        <label
+                          htmlFor={`rule-max-${r.rule_key}`}
+                          className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#92978F]"
+                        >
+                          Max (%)
+                        </label>
+                        <input
+                          id={`rule-max-${r.rule_key}`}
+                          aria-label="Maximum percent"
+                          type="number"
+                          placeholder="—"
+                          value={r.max_percent ?? ''}
+                          onChange={e =>
+                            setRuleRows(rows =>
+                              rows.map((x, j) =>
+                                i === j
+                                  ? { ...x, max_percent: e.target.value === '' ? null : Number(e.target.value) }
+                                  : x,
+                              ),
+                            )
+                          }
+                          className="w-full min-h-[44px] px-3.5 py-2.5 rounded-[11px] bg-[#111311] border border-[#343834] focus:border-[#B6F20D] focus:outline-none text-[14px] font-mono-code tabular-nums text-[#F5F5F0] placeholder:text-[#5F655E]"
+                        />
+                      </div>
                     </div>
-                    <div className="pricing-field-box">
-                      <label>Max (%)</label>
-                      <input
-                        aria-label="Maximum percent"
-                        type="number"
-                        value={r.max_percent ?? ''}
-                        onChange={e =>
-                          setRuleRows(rows => rows.map((x, j) => (i === j ? { ...x, max_percent: e.target.value === '' ? null : Number(e.target.value) } : x)))
-                        }
-                      />
+
+                    <div className="flex items-center justify-end pt-1">
+                      <button
+                        type="button"
+                        onClick={() => void saveRule(r)}
+                        className="w-full sm:w-auto px-5 min-h-[42px] rounded-[11px] bg-[#263500] hover:bg-[#B6F20D] border border-[#B6F20D]/55 text-[#D7FF81] hover:text-[#141F00] text-[13px] font-bold transition-colors cursor-pointer"
+                      >
+                        Save Rule
+                      </button>
                     </div>
-                    <label className="pricing-active-toggle">
-                      <input
-                        type="checkbox"
-                        checked={r.active}
-                        onChange={e => setRuleRows(rows => rows.map((x, j) => (i === j ? { ...x, active: e.target.checked } : x)))}
-                      />{' '}
-                      Active
-                    </label>
-                    <button type="button" className="subtle-button" onClick={() => void saveRule(r)}>Save Rule</button>
-                  </div>
-                </div>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           </section>
 
@@ -3818,6 +3923,21 @@ export function ProfileWorkspace() {
         setMessage(`Could not save profile: ${savedProfile.error?.message || savedDetails.error?.message}`);
         return;
       }
+      // Save optional @username atomically via claim_username RPC if user edited/set it
+      const nextUsernameRaw = String(profile.username ?? '').trim().toLowerCase().replace(/^@+/, '');
+      if (nextUsernameRaw) {
+        const { data: claimed, error: uErr } = await supabase.rpc('claim_username', { p_username: nextUsernameRaw });
+        if (uErr) {
+          const msg = String(uErr.message || '');
+          const isMissingRpc = /could not find the function|does not exist/i.test(msg);
+          if (!isMissingRpc) {
+            setMessage(`Profile saved, but username was not updated: ${msg}`);
+            return;
+          }
+        } else if (claimed !== undefined) {
+          setProfile((p: any) => ({ ...p, username: claimed || '' }));
+        }
+      }
       if (profile.avatar_path && avatarPath !== profile.avatar_path && !isEchoAvatarRef(profile.avatar_path)) {
         await supabase.storage.from('profile-photos').remove([profile.avatar_path]);
       }
@@ -3953,6 +4073,24 @@ export function ProfileWorkspace() {
               <label className="field">
                 <span>Full name</span>
                 <input required maxLength={120} value={profile.full_name || String(user?.user_metadata?.full_name || '')} onChange={e => setProfile((p: any) => ({ ...p, full_name: e.target.value }))} />
+              </label>
+              <label className="field">
+                <span>Username (for sign-in)</span>
+                <input
+                  type="text"
+                  maxLength={24}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  placeholder="e.g. shreyash_06"
+                  value={profile.username || ''}
+                  onChange={e =>
+                    setProfile((p: any) => ({
+                      ...p,
+                      username: e.target.value.toLowerCase().replace(/[^a-z0-9._@]/g, ''),
+                    }))
+                  }
+                />
+                <small>3–24 lowercase letters, numbers, dots, or underscores. Sign in with @username + password.</small>
               </label>
               <label className="field">
                 <span>Email address</span>
@@ -4843,11 +4981,13 @@ export function CustomerOrders() {
                       ) : (
                         <small className="text-[#86EFAC]">Advance verified · remaining {money(due)} is payable via approved Pay on Delivery.</small>
                       )
-                    ) : (
+                    ) : captured === 0 ? (
                       <div className="flex flex-wrap gap-2.5">
                         <CashfreeCheckout order={o} paymentType="advance" duePaise={due} variant="primary" onResult={text => { setMessage(text); void load(); }} />
                         <CashfreeCheckout order={o} paymentType="full" duePaise={due} variant="secondary" onResult={text => { setMessage(text); void load(); }} />
                       </div>
+                    ) : (
+                      <small className="text-[#86EFAC]">Advance verified ({money(captured)}) · remaining {money(due)} is payable once your manual is ready for delivery handover.</small>
                     )}
                   </div>
                 )}

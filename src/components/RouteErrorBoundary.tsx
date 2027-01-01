@@ -11,7 +11,27 @@ interface RouteErrorBoundaryState {
 
 function isChunkLoadError(error: Error): boolean {
   const msg = `${error.name} ${error.message}`;
-  return /ChunkLoadError|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(msg);
+  return /ChunkLoadError|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|MIME type/i.test(msg);
+}
+
+const CHUNK_RELOAD_KEY = 'echo-scribe-chunk-reload-at';
+const CHUNK_RELOAD_COOLDOWN_MS = 15_000;
+
+export function triggerChunkRecoveryReload(force = false): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const last = Number(window.sessionStorage.getItem(CHUNK_RELOAD_KEY) || '0');
+    if (!force && Number.isFinite(last) && Date.now() - last < CHUNK_RELOAD_COOLDOWN_MS) {
+      return false;
+    }
+    window.sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+  } catch {
+    if (!force) return false;
+  }
+  const url = new URL(window.location.href);
+  url.searchParams.set('_echo_r', String(Date.now()));
+  window.location.replace(url.toString());
+  return true;
 }
 
 export class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, RouteErrorBoundaryState> {
@@ -24,15 +44,7 @@ export class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, Route
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('[ECHO Route Error]', error, info.componentStack);
     if (typeof window !== 'undefined' && isChunkLoadError(error)) {
-      const key = 'echo-scribe-chunk-reload';
-      try {
-        if (window.sessionStorage.getItem(key) !== window.location.pathname) {
-          window.sessionStorage.setItem(key, window.location.pathname);
-          window.location.reload();
-        }
-      } catch {
-        // Ignore storage restrictions; user still sees the Reload button.
-      }
+      triggerChunkRecoveryReload(false);
     }
   }
 
@@ -44,12 +56,7 @@ export class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, Route
 
   private handleReload = () => {
     if (typeof window !== 'undefined') {
-      try {
-        window.sessionStorage.removeItem('echo-scribe-chunk-reload');
-      } catch {
-        // Ignore storage errors.
-      }
-      window.location.reload();
+      triggerChunkRecoveryReload(true);
     }
   };
 

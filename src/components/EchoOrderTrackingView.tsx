@@ -364,7 +364,7 @@ export function EchoOrderTrackingView({
                       Advance verified. Remaining {formatMoneyInr(duePaise)} is payable via approved Pay on Delivery.
                     </p>
                   )
-                ) : (
+                ) : capturedCount === 0 ? (
                   <>
                     <CashfreeCheckout
                       order={order}
@@ -383,6 +383,10 @@ export function EchoOrderTrackingView({
                       onResult={onPaymentResult}
                     />
                   </>
+                ) : (
+                  <p className="text-[12px] text-[#86EFAC] m-0">
+                    Advance verified. Remaining {formatMoneyInr(duePaise)} is payable once your manual is ready for delivery handover.
+                  </p>
                 )}
               </div>
             )}

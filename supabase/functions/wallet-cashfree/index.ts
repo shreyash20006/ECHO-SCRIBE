@@ -211,11 +211,28 @@ Deno.serve(async (req: Request) => {
         ["FAILED", "CANCELLED", "USER_DROPPED", "VOID"].includes(String(p?.payment_status ?? "").toUpperCase()),
       );
       if (failedPayment && !providerPayments.some((p: any) => p?.payment_status === "PENDING")) {
-        await serviceRest(`echo_wallet_transactions?id=eq.${encodeURIComponent(txn.id)}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: "failed" }),
-        }).catch(() => {});
+        // Atomic guard: ONLY mark failed if row is STILL 'pending' (never overwrite a webhook 'success' capture!)
+        const updatedRows = await serviceRest(
+          `echo_wallet_transactions?id=eq.${encodeURIComponent(txn.id)}&status=eq.pending`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", Prefer: "return=representation" },
+            body: JSON.stringify({ status: "failed" }),
+          },
+        ).catch(() => []);
+        if (!Array.isArray(updatedRows) || updatedRows.length === 0) {
+          const freshRows = await serviceRest(
+            `echo_wallet_transactions?id=eq.${encodeURIComponent(txn.id)}&select=status,cf_payment_id`,
+          ).catch(() => []);
+          const fresh = Array.isArray(freshRows) ? freshRows[0] : null;
+          if (fresh?.status === "success") {
+            return json(
+              { status: "captured", message: "Wallet top-up already verified and credited!", cf_payment_id: fresh.cf_payment_id ?? null },
+              200,
+              corsFor(req),
+            );
+          }
+        }
         return json(
           { status: "failed", message: "Payment failed or was cancelled. No amount was added." },
           200,
