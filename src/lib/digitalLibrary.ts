@@ -48,7 +48,7 @@ export interface LibraryResource {
   language: string;
   author_name: string;
   hosting_provider: 'google_drive' | 'supabase_storage' | 'external_link';
-  file_url: string;
+  file_url: string | null;
   storage_path: string | null;
   file_size_bytes: number;
   is_premium: boolean;
@@ -152,6 +152,51 @@ export async function fetchLibraryCourses(streamSlug?: string): Promise<LibraryC
   return data ?? [];
 }
 
+const LIBRARY_CATALOG_PUBLIC_SELECT = [
+  'id',
+  'title',
+  'description',
+  'stream_slug',
+  'course_slug',
+  'branch_slug',
+  'university_name',
+  'academic_year',
+  'semester',
+  'subject_name',
+  'unit_name',
+  'resource_type',
+  'language',
+  'author_name',
+  'hosting_provider',
+  'file_size_bytes',
+  'is_premium',
+  'price_paise',
+  'thumbnail_url',
+  'is_published',
+  'download_count',
+  'created_at',
+  'updated_at',
+].join(',');
+
+function isCatalogPrivilegeError(error: { message?: string } | null): boolean {
+  const message = error?.message?.toLowerCase() ?? '';
+  return message.includes('is_admin') || message.includes('permission denied');
+}
+
+async function catalogSelectColumns(): Promise<string> {
+  if (!supabase) return LIBRARY_CATALOG_PUBLIC_SELECT;
+  const { data } = await supabase.auth.getSession();
+  return data.session ? '*' : LIBRARY_CATALOG_PUBLIC_SELECT;
+}
+
+function asLibraryResource(row: Record<string, unknown>): LibraryResource {
+  return {
+    ...(row as unknown as LibraryResource),
+    file_url: typeof row.file_url === 'string' ? row.file_url : null,
+    storage_path: typeof row.storage_path === 'string' ? row.storage_path : null,
+  };
+}
+
 /**
  * Fetch Library Resources with Filter Parameters.
  */
@@ -167,10 +212,12 @@ export async function fetchLibraryResources(filters: {
   sortBy?: 'latest' | 'popularity' | 'title';
 }): Promise<LibraryResource[]> {
   if (!supabase) return [];
-  let query = supabase
-    .from('library_resources')
-    .select('*')
-    .eq('is_published', true);
+  const client = supabase;
+  const buildQuery = (columns: string) => {
+    let query = client
+      .from('library_catalog')
+      .select(columns)
+      .eq('is_published', true);
 
   if (filters.streamSlug) query = query.eq('stream_slug', filters.streamSlug);
   if (filters.courseSlug) query = query.eq('course_slug', filters.courseSlug);
@@ -196,12 +243,19 @@ export async function fetchLibraryResources(filters: {
     query = query.order('created_at', { ascending: false });
   }
 
-  const { data, error } = await query.limit(200);
+    return query.limit(200);
+  };
+
+  const columns = await catalogSelectColumns();
+  let { data, error } = await buildQuery(columns);
+  if (error && isCatalogPrivilegeError(error)) {
+    ({ data, error } = await buildQuery(LIBRARY_CATALOG_PUBLIC_SELECT));
+  }
   if (error) {
     console.error('Error fetching library resources:', error);
     return [];
   }
-  return data ?? [];
+  return ((data ?? []) as unknown as Record<string, unknown>[]).map(asLibraryResource);
 }
 
 /**
@@ -209,14 +263,45 @@ export async function fetchLibraryResources(filters: {
  */
 export async function fetchLibraryResourceById(id: string): Promise<LibraryResource | null> {
   if (!supabase) return null;
-  const { data, error } = await supabase
-    .from('library_resources')
-    .select('*')
+  const columns = await catalogSelectColumns();
+  let { data, error } = await supabase
+    .from('library_catalog')
+    .select(columns)
     .eq('id', id)
-    .single();
+    .eq('is_published', true)
+    .maybeSingle();
 
-  if (error) return null;
-  return data;
+  if (error && isCatalogPrivilegeError(error)) {
+    ({ data, error } = await supabase
+      .from('library_catalog')
+      .select(LIBRARY_CATALOG_PUBLIC_SELECT)
+      .eq('id', id)
+      .eq('is_published', true)
+      .maybeSingle());
+  }
+
+  if (error || !data) return null;
+  return asLibraryResource(data as unknown as Record<string, unknown>);
+}
+
+export async function fetchLibraryResourcesByIds(ids: string[]): Promise<LibraryResource[]> {
+  if (!supabase || ids.length === 0) return [];
+  const columns = await catalogSelectColumns();
+  let { data, error } = await supabase
+    .from('library_catalog')
+    .select(columns)
+    .in('id', ids);
+  if (error && isCatalogPrivilegeError(error)) {
+    ({ data, error } = await supabase
+      .from('library_catalog')
+      .select(LIBRARY_CATALOG_PUBLIC_SELECT)
+      .in('id', ids));
+  }
+  if (error) {
+    console.error('Error fetching saved library resources:', error);
+    return [];
+  }
+  return ((data ?? []) as unknown as Record<string, unknown>[]).map(asLibraryResource);
 }
 
 /**

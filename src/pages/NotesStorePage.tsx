@@ -13,6 +13,7 @@ import {
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
 import { fetchLibraryResources, type LibraryResource } from '../lib/digitalLibrary';
+import { LibraryScreen } from './library/LibraryMotion';
 import './digital-library.css';
 
 export function NotesStorePage() {
@@ -127,6 +128,7 @@ export function NotesStorePage() {
   };
 
   return (
+    <LibraryScreen>
     <div className="echo-lib-page">
       <div className="echo-lib-subnav">
         <div className="echo-lib-subnav-inner">
@@ -281,5 +283,6 @@ export function NotesStorePage() {
         </section>
       </div>
     </div>
+    </LibraryScreen>
   );
 }

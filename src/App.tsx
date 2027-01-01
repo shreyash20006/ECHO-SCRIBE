@@ -25,11 +25,13 @@ const ManualDetailsPage = lazy(() =>
   import('./pages/ManualDetailsPage').then(m => ({ default: m.ManualDetailsPage })),
 );
 
-const LibraryLandingPage = lazy(() => import('./pages/DigitalLibraryPages').then(m => ({ default: m.LibraryLandingPage })));
-const LibraryBrowsePage = lazy(() => import('./pages/DigitalLibraryPages').then(m => ({ default: m.LibraryBrowsePage })));
-const LibraryStreamPage = lazy(() => import('./pages/DigitalLibraryPages').then(m => ({ default: m.LibraryStreamPage })));
-const LibraryResourceDetailPage = lazy(() => import('./pages/DigitalLibraryPages').then(m => ({ default: m.LibraryResourceDetailPage })));
-const MyLibraryPage = lazy(() => import('./pages/DigitalLibraryPages').then(m => ({ default: m.MyLibraryPage })));
+const LibraryShell = lazy(() => import('./pages/library/LibraryShell').then(m => ({ default: m.LibraryShell })));
+const LibraryIndexRedirect = lazy(() => import('./pages/library/LibraryOnboarding').then(m => ({ default: m.LibraryIndexRedirect })));
+const LibraryOnboardingPage = lazy(() => import('./pages/library/LibraryOnboarding').then(m => ({ default: m.LibraryOnboardingPage })));
+const LibraryHomePage = lazy(() => import('./pages/library/LibraryHome').then(m => ({ default: m.LibraryHomePage })));
+const LibraryInsightsPage = lazy(() => import('./pages/library/LibraryInsights').then(m => ({ default: m.LibraryInsightsPage })));
+const LibraryResourceDetailPage = lazy(() => import('./pages/library/LibraryResourceDetail').then(m => ({ default: m.LibraryResourceDetailPage })));
+const LibraryMyLibraryPage = lazy(() => import('./pages/library/LibrarySaved').then(m => ({ default: m.LibraryMyLibraryPage })));
 const NotesStorePage = lazy(() => import('./pages/NotesStorePage').then(m => ({ default: m.NotesStorePage })));
 const EchoWalletPage = lazy(() => import('./pages/EchoWalletPage').then(m => ({ default: m.EchoWalletPage })));
 const ReferAmbassadorPage = lazy(() => import('./pages/ReferAmbassadorPage').then(m => ({ default: m.ReferAmbassadorPage })));
@@ -74,13 +76,18 @@ export default function App() {
           <Route path="pricing" element={<PricingPage />} />
           <Route path="login" element={<LoginPage />} />
           <Route path="mentorship" element={<MentorshipComingSoonPage />} />
-          <Route path="library" element={<LibraryLandingPage />} />
-          <Route path="library/browse" element={<LibraryBrowsePage />} />
-          <Route path="library/stream/:streamSlug" element={<LibraryStreamPage />} />
-          <Route path="library/course/:courseSlug" element={<LibraryStreamPage />} />
-          <Route path="library/resource/:resourceId" element={<LibraryResourceDetailPage />} />
-          <Route path="library/store" element={<NotesStorePage />} />
-          <Route path="library/my-library" element={<Protected><MyLibraryPage /></Protected>} />
+          <Route path="library" element={<LibraryShell />}>
+            <Route index element={<LibraryIndexRedirect />} />
+            <Route path="onboarding" element={<LibraryOnboardingPage />} />
+            <Route path="home" element={<LibraryHomePage />} />
+            <Route path="insights" element={<LibraryInsightsPage />} />
+            <Route path="browse" element={<LibraryHomePage />} />
+            <Route path="stream/:streamSlug" element={<LibraryHomePage />} />
+            <Route path="course/:courseSlug" element={<LibraryHomePage />} />
+            <Route path="resource/:resourceId" element={<LibraryResourceDetailPage />} />
+            <Route path="store" element={<NotesStorePage />} />
+            <Route path="my-library" element={<LibraryMyLibraryPage />} />
+          </Route>
           <Route path="services" element={<MiniServicesPublicPage />} />
           <Route path="ambassador" element={<AmbassadorPublicPage />} />
           <Route path="roadmap" element={<RoadmapHubPage />} />

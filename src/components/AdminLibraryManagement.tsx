@@ -316,7 +316,7 @@ export function AdminLibraryManagement({ onMessage }: { onMessage: (msg: string)
                   <button
                     type="button"
                     className="subtle-button"
-                    onClick={() => handleTestLink(res.file_url)}
+                    onClick={() => handleTestLink(res.file_url || '')}
                   >
                     Test Link
                   </button>

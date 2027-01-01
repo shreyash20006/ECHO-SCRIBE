@@ -47,7 +47,7 @@ function prefetchRoute(to: string) {
     loader = () => import('../pages/MentorshipComingSoonPage');
   } else if (path === '/library' || path.startsWith('/library/')) {
     group = 'library';
-    loader = () => import('../pages/DigitalLibraryPages');
+    loader = () => import('../pages/library/LibraryShell');
   } else if (path === '/roadmap' || path.startsWith('/roadmap/')) {
     group = 'roadmap';
     loader = () => import('../pages/RoadmapPage');
@@ -170,14 +170,15 @@ export function SiteLayout() {
     || pathname === '/app/refer'
   );
   const isLoggedInPublicHome = Boolean(user) && pathname === '/';
-  const hideWebChrome = isWebAdminConsole || isWebRunnerConsole || isWebWriterConsole || isWebStudentConsole || isLoggedInPublicHome;
+  const isLibraryRoute = pathname === '/library' || pathname.startsWith('/library/');
+  const hideWebChrome = isWebAdminConsole || isWebRunnerConsole || isWebWriterConsole || isWebStudentConsole || isLoggedInPublicHome || isLibraryRoute;
   const isLoginRoute = pathname === '/login';
   const isRoadmapViewer = pathname.startsWith('/roadmap/');
-  const showInstagramSection = !nativeApp && !isWorkspaceRoute && !isLoginRoute && !isRoadmapViewer;
+  const showInstagramSection = !nativeApp && !isWorkspaceRoute && !isLoginRoute && !isRoadmapViewer && !isLibraryRoute;
   const showFooter = !nativeApp && !hideWebChrome && !isLoginRoute && !isRoadmapViewer;
   const mobileNavItems = nativeApp && user && (isWorkspaceRoute || pathname === '/') ? getAuthorizedMobileNavItems(roles) : [];
   const nativeHeader = getNativeHeaderMeta(pathname, roles);
-  const hideNativeTopbar = nativeApp && pathname === '/app';
+  const hideNativeTopbar = nativeApp && (pathname === '/app' || pathname === '/library' || pathname.startsWith('/library/'));
   const headerHidden = useHideOnScroll(pathname, open || accountOpen);
 
   useEffect(() => {
