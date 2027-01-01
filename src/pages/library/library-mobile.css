@@ -409,8 +409,13 @@ html .echo-library-app .echo-lib-page {
 }
 
 .echo-library-app .echo-lib-eye,
-.echo-library-app .echo-lib-eye-dot {
+.echo-library-app .echo-lib-eye-dot,
+.echo-library-app .echo-lib-page .text-\[\#B6F20D\] {
   color: #3d4a12 !important;
+}
+
+.echo-library-app .echo-lib-page .text-\[\#92978F\] {
+  color: #5c6158 !important;
 }
 
 .echo-library-app .echo-lib-links a.active {
