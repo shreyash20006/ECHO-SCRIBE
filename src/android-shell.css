@@ -17,6 +17,44 @@ html.native-android-shell .section-wrap {
 }
 
 /* Compact Native App Topbar */
+html.native-android-shell .campus-home-topbar,
+html.native-android-shell .campus-logged-in-bar {
+  padding-top: calc(10px + var(--safe-top));
+  padding-left: max(16px, var(--safe-left));
+  padding-right: max(16px, var(--safe-right));
+}
+
+html.native-android-shell .campus-home-body {
+  padding-bottom: calc(96px + var(--safe-bottom));
+}
+
+html.native-android-shell .native-pull-refresh {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+html.native-android-shell .native-offline-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: calc(24px + var(--safe-top)) 24px calc(24px + var(--safe-bottom));
+  background: var(--paper);
+  color: var(--text);
+  text-align: center;
+}
+
+html.native-android-shell .native-download-guard {
+  padding-top: 28px;
+}
+
 html.native-android-shell .native-app-topbar {
   position: sticky;
   top: 0;

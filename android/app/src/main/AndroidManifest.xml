@@ -40,10 +40,12 @@
                 <data android:scheme="https" android:host="www.echoscribe.shop" android:pathPrefix="/admin" />
                 <data android:scheme="https" android:host="www.echoscribe.shop" android:pathPrefix="/login" />
                 <data android:scheme="https" android:host="www.echoscribe.shop" android:pathPrefix="/join" />
+                <data android:scheme="https" android:host="www.echoscribe.shop" android:pathPrefix="/mentorship" />
                 <data android:scheme="https" android:host="echoscribe.shop" android:pathPrefix="/app" />
                 <data android:scheme="https" android:host="echoscribe.shop" android:pathPrefix="/admin" />
                 <data android:scheme="https" android:host="echoscribe.shop" android:pathPrefix="/login" />
                 <data android:scheme="https" android:host="echoscribe.shop" android:pathPrefix="/join" />
+                <data android:scheme="https" android:host="echoscribe.shop" android:pathPrefix="/mentorship" />
             </intent-filter>
 
         </activity>
@@ -72,6 +74,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- Android 11+ package visibility for UPI apps and external browser tabs -->
     <queries>

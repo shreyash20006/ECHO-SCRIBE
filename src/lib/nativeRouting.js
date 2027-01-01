@@ -13,6 +13,8 @@ const ALLOWED_DEEP_LINK_PATTERNS = [
   /^\/ambassador$/,
   /^\/library$/,
   /^\/library\/store$/,
+  /^\/mentorship$/,
+  /^\/download$/,
   /^\/login$/,
   /^\/terms$/,
   /^\/privacy$/,
@@ -182,9 +184,15 @@ export function resolveNativeBackDecision({
 
   if (
     cleanPath === '/app/orders'
+    || cleanPath === '/app/explore'
+    || cleanPath === '/app/wallet'
+    || cleanPath === '/app/mentorship'
+    || cleanPath === '/app/services'
+    || cleanPath === '/app/refer'
     || cleanPath === '/app/writer'
     || cleanPath === '/app/runner'
     || cleanPath === '/app/profile'
+    || cleanPath === '/mentorship'
   ) {
     return { action: 'navigate', to: '/app' };
   }

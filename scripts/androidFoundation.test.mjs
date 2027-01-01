@@ -77,6 +77,14 @@ test('resolveNativeBackDecision protects overlays, unsaved workflows, sub-routes
     resolveNativeBackDecision({ pathname: '/app/orders', canGoBack: true, now: 5000 }),
     { action: 'navigate', to: '/app' },
   );
+  assert.deepEqual(
+    resolveNativeBackDecision({ pathname: '/app/wallet', canGoBack: true, now: 5000 }),
+    { action: 'navigate', to: '/app' },
+  );
+  assert.deepEqual(
+    parseNativeDeepLink('https://echoscribe.shop/mentorship?cf_booking=b1'),
+    { kind: 'route', to: '/mentorship?cf_booking=b1' },
+  );
 
   const promptExit = resolveNativeBackDecision({ pathname: '/app', lastBackAttemptAt: 0, now: 5000 });
   assert.equal(promptExit.action, 'prompt_exit');

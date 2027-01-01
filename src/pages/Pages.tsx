@@ -2039,6 +2039,17 @@ export function DownloadPage() {
   } = useAndroidReleaseManifest();
   const [copiedSha, setCopiedSha] = useState(false);
 
+  if (isNativeApp()) {
+    return (
+      <section className="section-wrap native-download-guard">
+        <div className="eyebrow">ANDROID APP</div>
+        <h1>You are already in<br /><span>ECHO SCRIBE.</span></h1>
+        <p>This install is the official Android app. Continue to Campus Home or sign in to place orders.</p>
+        <Link className="button" to="/app">Open Campus Home</Link>
+      </section>
+    );
+  }
+
   const copyChecksum = async () => {
     if (!hasPublishedApk || !manifest?.sha256 || !navigator.clipboard) return;
     try {

@@ -10,6 +10,7 @@ import {
   initNativeAppListeners,
   initNativeShell,
   isNativeApp,
+  openExternalUrl,
   registerBackOverlayHandler,
   subscribeNetworkStatus,
   tryConsumeBackOverlay,
@@ -139,6 +140,8 @@ export function SiteLayout() {
   const [isOnline, setIsOnline] = useState(true);
   const [backNotice, setBackNotice] = useState('');
   const [authWelcomeName, setAuthWelcomeName] = useState('');
+  const [pullDistance, setPullDistance] = useState(0);
+  const pullStartY = useRef<number | null>(null);
   const accountMenu = useRef<HTMLDivElement>(null);
   const { user, roles, loading: authLoading, sessionNotice, profileDisplayName, profileAvatarUrl, clearSessionNotice, refreshSession } = useAuth();
   const { effectiveConfig: themeConfig } = useTheme();
@@ -175,6 +178,7 @@ export function SiteLayout() {
   const showFooter = !nativeApp && !hideWebChrome;
   const mobileNavItems = nativeApp && user && (isWorkspaceRoute || pathname === '/') ? getAuthorizedMobileNavItems(roles) : [];
   const nativeHeader = getNativeHeaderMeta(pathname, roles);
+  const hideNativeTopbar = nativeApp && pathname === '/app';
   const headerHidden = useHideOnScroll(pathname, open || accountOpen);
 
   useEffect(() => {
@@ -328,6 +332,60 @@ export function SiteLayout() {
     };
   }, [accountOpen]);
 
+  useEffect(() => {
+    if (!nativeApp) return;
+    const onClick = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest('a');
+      if (!anchor) return;
+      const href = anchor.getAttribute('href') || '';
+      if (!/^https?:\/\//i.test(href)) return;
+      try {
+        const parsed = new URL(href);
+        if (parsed.hostname === 'echoscribe.shop' || parsed.hostname === 'www.echoscribe.shop') return;
+        event.preventDefault();
+        void openExternalUrl(href);
+      } catch {
+        // Ignore malformed external URLs and let the WebView handle them.
+      }
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [nativeApp]);
+
+  useEffect(() => {
+    if (!nativeApp) return;
+    const onTouchStart = (event: TouchEvent) => {
+      if (window.scrollY > 4) {
+        pullStartY.current = null;
+        return;
+      }
+      pullStartY.current = event.touches[0]?.clientY ?? null;
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      if (pullStartY.current == null) return;
+      const delta = (event.touches[0]?.clientY ?? pullStartY.current) - pullStartY.current;
+      setPullDistance(delta > 0 ? Math.min(delta, 88) : 0);
+    };
+    const onTouchEnd = () => {
+      if (pullDistance >= 72) {
+        window.location.reload();
+        return;
+      }
+      pullStartY.current = null;
+      setPullDistance(0);
+    };
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd);
+    return () => {
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+    };
+  }, [nativeApp, pullDistance]);
+
   const displayName = String(profileDisplayName || user?.user_metadata?.full_name || user?.user_metadata?.name || user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'ECHO account');
   const avatarUrl = String(profileAvatarUrl || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || '');
   const roleLabel = getRoleLabel(roles);
@@ -362,7 +420,12 @@ export function SiteLayout() {
         <span>{authWelcomeName}</span>
       </div>
     )}
-    {nativeApp ? (
+    {nativeApp && pullDistance > 12 && (
+      <div className="native-pull-refresh" style={{ height: pullDistance }} role="status">
+        {pullDistance >= 72 ? 'Release to refresh' : 'Pull to refresh'}
+      </div>
+    )}
+    {nativeApp && !hideNativeTopbar ? (
       <header className="native-app-topbar">
         <div className="native-app-topbar-left">
           {nativeHeader.showBack && (
@@ -453,7 +516,17 @@ export function SiteLayout() {
         </div>
       </header>
     ) : null}
-    {!isOnline && (
+    {!isOnline && nativeApp && (
+      <div className="native-offline-screen" role="alert">
+        <WifiOff size={28} aria-hidden="true" />
+        <h2>You are offline</h2>
+        <p>Reconnect to sync orders, payments, mentorship bookings, and handovers.</p>
+        <button type="button" className="button" onClick={() => window.location.reload()}>
+          Try again
+        </button>
+      </div>
+    )}
+    {!isOnline && !nativeApp && (
       <div className="native-network-banner" role="status">
         <WifiOff size={16} aria-hidden="true" />
         <span>You are offline. Reconnect to sync orders, payments, or handovers.</span>
