@@ -1,0 +1,517 @@
+/* ECHO SCRIBE Phase 1 — cream gold light system.
+   Scoped to auth and student-core routes so later phases can adopt the same tokens. */
+
+:root {
+  --echo-light-bg: #f5f5f3;
+  --echo-light-gold: #f6e8c4;
+  --echo-light-card: #ffffff;
+  --echo-light-text: #141414;
+  --echo-light-muted: #66665f;
+  --echo-light-accent: #e8b44c;
+  --echo-light-accent-soft: #f3dfae;
+  --echo-light-success: #2f7d47;
+  --echo-light-danger: #b93a3a;
+  --echo-light-line: #eceae4;
+  --echo-light-radius: 20px;
+  --echo-light-shadow: 0 10px 30px rgba(40, 32, 12, 0.06);
+  --echo-light-font: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+}
+
+html.echo-light-phase1,
+html.echo-light-phase1 body,
+html.echo-light-phase1 #root {
+  background:
+    linear-gradient(180deg, var(--echo-light-bg) 0%, var(--echo-light-bg) 62%, var(--echo-light-gold) 100%) !important;
+  color: var(--echo-light-text);
+  color-scheme: light;
+}
+
+html.echo-light-phase1 body,
+html.echo-light-phase1 .echo-student-console,
+html.echo-light-phase1 .echo-auth-stage,
+html.echo-light-phase1 .echo-handover-light {
+  font-family: var(--echo-light-font);
+}
+
+html.echo-light-phase1 .echo-auth-stage,
+html.echo-light-phase1 .echo-student-console,
+html.echo-light-phase1 .echo-handover-light {
+  --stu-primary: #141414;
+  --stu-on-primary: #ffffff;
+  --stu-surface: transparent;
+  --stu-on-surface: var(--echo-light-text);
+  --stu-on-surface-variant: var(--echo-light-muted);
+  --stu-outline: var(--echo-light-line);
+  --echo-bg: var(--echo-light-bg);
+  --echo-surface: #ffffff;
+  --echo-card: #ffffff;
+  --echo-text: var(--echo-light-text);
+  --echo-muted: var(--echo-light-muted);
+  --echo-border: var(--echo-light-line);
+  --echo-accent: var(--echo-light-accent);
+  --paper: transparent;
+  --surface: #ffffff;
+  --text: var(--echo-light-text);
+  --muted: var(--echo-light-muted);
+  --border: var(--echo-light-line);
+  --lime: var(--echo-light-accent);
+  background: transparent;
+  color: var(--echo-light-text);
+}
+
+html.echo-light-phase1 .echo-login-scene {
+  opacity: 0.22;
+  filter: sepia(0.35) brightness(1.35);
+}
+
+html.echo-light-phase1 .echo-login-shade {
+  background: linear-gradient(180deg, rgba(245, 245, 243, 0.2), rgba(246, 232, 196, 0.72)) !important;
+}
+
+html.echo-light-phase1 .topbar,
+html.echo-light-phase1 .native-app-topbar {
+  background: rgba(245, 245, 243, 0.92) !important;
+  color: var(--echo-light-text) !important;
+  border-color: var(--echo-light-line) !important;
+}
+
+html.echo-light-phase1 .topbar a,
+html.echo-light-phase1 .topbar button,
+html.echo-light-phase1 .native-app-topbar,
+html.echo-light-phase1 .wordmark {
+  color: var(--echo-light-text) !important;
+}
+
+html.echo-light-phase1 .echo-auth-screen .auth-card,
+html.echo-light-phase1 .echo-stage-panel,
+html.echo-light-phase1 .wizard-card,
+html.echo-light-phase1 .summary-box,
+html.echo-light-phase1 .dashboard-list,
+html.echo-light-phase1 .confirmation-summary {
+  background: var(--echo-light-card) !important;
+  color: var(--echo-light-text) !important;
+  border: 1px solid var(--echo-light-line) !important;
+  border-radius: var(--echo-light-radius) !important;
+  box-shadow: var(--echo-light-shadow);
+}
+
+html.echo-light-phase1 .echo-auth-screen h1,
+html.echo-light-phase1 .echo-auth-screen h2,
+html.echo-light-phase1 .echo-student-console h1,
+html.echo-light-phase1 .echo-student-console h2,
+html.echo-light-phase1 .echo-student-console h3,
+html.echo-light-phase1 .echo-handover-light h1,
+html.echo-light-phase1 .font-headline,
+html.echo-light-phase1 .font-display {
+  font-family: var(--echo-light-font) !important;
+  color: var(--echo-light-text) !important;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+html.echo-light-phase1 .echo-auth-screen h2,
+html.echo-light-phase1 .echo-handover-light h1 {
+  font-size: 30px;
+  line-height: 1.15;
+}
+
+html.echo-light-phase1 .echo-student-console aside,
+html.echo-light-phase1 .student-console-header {
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: var(--echo-light-text) !important;
+  border-color: var(--echo-light-line) !important;
+}
+
+html.echo-light-phase1 .echo-mobile-bottom-nav,
+html.echo-light-phase1 .native-bottom-nav {
+  left: 16px !important;
+  right: 16px !important;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  border: 1px solid var(--echo-light-line) !important;
+  border-radius: 22px !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  box-shadow: 0 12px 32px rgba(40, 32, 12, 0.12);
+  padding: 6px 8px !important;
+}
+
+html.echo-light-phase1 .echo-mobile-bottom-link,
+html.echo-light-phase1 .native-bottom-nav a {
+  color: var(--echo-light-muted) !important;
+  min-height: 48px;
+}
+
+html.echo-light-phase1 .echo-mobile-bottom-link.active,
+html.echo-light-phase1 .native-bottom-nav a.active {
+  color: var(--echo-light-text) !important;
+  background: var(--echo-light-accent-soft) !important;
+}
+
+html.echo-light-phase1 .button,
+html.echo-light-phase1 .echo-auth-screen .button,
+html.echo-light-phase1 .echo-student-console .button {
+  min-height: 52px;
+  border-radius: 14px !important;
+  background: #141414 !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html.echo-light-phase1 .subtle-button,
+html.echo-light-phase1 .button.secondary {
+  background: #ffffff !important;
+  color: #141414 !important;
+  border: 1px solid var(--echo-light-line) !important;
+  border-radius: 14px !important;
+  min-height: 44px;
+}
+
+html.echo-light-phase1 input,
+html.echo-light-phase1 select,
+html.echo-light-phase1 textarea,
+html.echo-light-phase1 .echo-console-search {
+  background: #ffffff !important;
+  color: var(--echo-light-text) !important;
+  border: 1px solid var(--echo-light-line) !important;
+  border-radius: 14px !important;
+}
+
+html.echo-light-phase1 .echo-student-console [class*="bg-[#0A0A0A]"],
+html.echo-light-phase1 .echo-student-console [class*="bg-[#171817]"],
+html.echo-light-phase1 .echo-student-console [class*="bg-[#222522]"],
+html.echo-light-phase1 .echo-student-console [class*="bg-[#121412]"],
+html.echo-light-phase1 .echo-auth-stage [class*="bg-[#0A0A0A]"],
+html.echo-light-phase1 .echo-auth-stage [class*="bg-[#121412]"],
+html.echo-light-phase1 .echo-auth-stage [class*="bg-[#171817]"] {
+  background: #ffffff !important;
+}
+
+html.echo-light-phase1 .echo-student-console [class*="bg-[#263500]"],
+html.echo-light-phase1 .echo-student-console [class*="bg-[#293219]"],
+html.echo-light-phase1 .echo-auth-stage [class*="bg-[#B6F20D]"],
+html.echo-light-phase1 .echo-student-console [class*="bg-[#B6F20D]"] {
+  background: var(--echo-light-accent-soft) !important;
+  color: var(--echo-light-text) !important;
+}
+
+html.echo-light-phase1 .echo-student-console [class*="text-[#F5F5F0]"],
+html.echo-light-phase1 .echo-student-console [class*="text-[#C8CDC4]"],
+html.echo-light-phase1 .echo-auth-stage [class*="text-[#F5F5F0]"],
+html.echo-light-phase1 .echo-handover-light {
+  color: var(--echo-light-text) !important;
+}
+
+html.echo-light-phase1 .echo-student-console [class*="text-[#92978F]"],
+html.echo-light-phase1 .echo-auth-stage [class*="text-[#92978F]"] {
+  color: var(--echo-light-muted) !important;
+}
+
+html.echo-light-phase1 .echo-student-console [class*="text-[#B6F20D]"],
+html.echo-light-phase1 .echo-student-console [class*="text-[#D7FF81]"],
+html.echo-light-phase1 .echo-auth-stage [class*="text-[#B6F20D]"],
+html.echo-light-phase1 .echo-auth-stage [class*="text-[#D7FF81]"] {
+  color: #8a6414 !important;
+}
+
+html.echo-light-phase1 .echo-student-console [class*="border-[#343834]"],
+html.echo-light-phase1 .echo-auth-stage [class*="border-[#343834]"] {
+  border-color: var(--echo-light-line) !important;
+}
+
+html.echo-light-phase1 .chub-brand-bar,
+html.echo-light-phase1 .chub-search-shell,
+html.echo-light-phase1 .chub-live-strip,
+html.echo-light-phase1 .chub-tile,
+html.echo-light-phase1 .chub-campus-pill,
+html.echo-light-phase1 .chub-role-chip,
+html.echo-light-phase1 .chub-mini-metric,
+html.echo-light-phase1 .chub-offer-item,
+html.echo-light-phase1 .chub-slot-item,
+html.echo-light-phase1 .chub-earn-banner,
+html.echo-light-phase1 .chub-hero,
+html.echo-light-phase1 .chub-subject-chip,
+html.echo-light-phase1 .chub-wallet-pill {
+  background: #ffffff !important;
+  color: var(--echo-light-text) !important;
+  border-color: var(--echo-light-line) !important;
+  box-shadow: var(--echo-light-shadow);
+}
+
+html.echo-light-phase1 .chub-live-dot,
+html.echo-light-phase1 .chub-btn-lime {
+  background: #141414 !important;
+  color: #ffffff !important;
+}
+
+html.echo-light-phase1 .chub-search-input,
+html.echo-light-phase1 .chub-tile-copy b,
+html.echo-light-phase1 .chub-hero h2,
+html.echo-light-phase1 .chub-section-head h3,
+html.echo-light-phase1 .chub-mini-metric b,
+html.echo-light-phase1 .chub-live-copy b {
+  color: var(--echo-light-text) !important;
+}
+
+html.echo-light-phase1 .chub-mobile-only,
+html.echo-light-phase1 .chub-desktop-only,
+html.echo-light-phase1 .chub-mobile-only h2,
+html.echo-light-phase1 .chub-desktop-only h2,
+html.echo-light-phase1 .chub-mobile-only b,
+html.echo-light-phase1 .chub-desktop-only b {
+  color: var(--echo-light-text) !important;
+}
+
+html.echo-light-phase1 .chub-mobile-only p,
+html.echo-light-phase1 .chub-mobile-only small,
+html.echo-light-phase1 .chub-desktop-only p,
+html.echo-light-phase1 .chub-desktop-only small {
+  color: var(--echo-light-muted) !important;
+}
+
+html.echo-light-phase1 .eyebrow {
+  color: #8a6414 !important;
+}
+
+html.echo-light-phase1 .inline-message-error,
+html.echo-light-phase1 [class*="bg-[#3B1214]"],
+html.echo-light-phase1 [class*="bg-[#3b1214]"] {
+  background: #fdecec !important;
+  color: var(--echo-light-danger) !important;
+  border-color: #f0c9c9 !important;
+}
+
+html.echo-light-phase1 [class*="bg-[#143520]"] {
+  background: #e7f5ec !important;
+  color: var(--echo-light-success) !important;
+}
+
+.echo-light-card {
+  background: var(--echo-light-card);
+  border: 1px solid var(--echo-light-line);
+  border-radius: var(--echo-light-radius);
+  box-shadow: var(--echo-light-shadow);
+  padding: 16px;
+}
+
+.echo-light-btn {
+  min-height: 52px;
+  border-radius: 14px;
+  padding: 0 18px;
+  font: 600 15px var(--echo-light-font);
+  cursor: pointer;
+}
+
+.echo-light-btn-primary { background: #141414; color: #fff; border: 0; }
+.echo-light-btn-secondary { background: #fff; color: #141414; border: 1px solid var(--echo-light-line); }
+.echo-light-btn-text { background: transparent; color: #141414; border: 0; min-height: 44px; }
+
+.echo-light-input {
+  min-height: 52px;
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--echo-light-line);
+  padding: 0 14px;
+  background: #fff;
+  color: var(--echo-light-text);
+}
+
+.echo-light-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: #efece4;
+}
+
+.echo-light-tab {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--echo-light-muted);
+  font-weight: 600;
+}
+
+.echo-light-tab.active {
+  background: #fff;
+  color: var(--echo-light-text);
+  box-shadow: var(--echo-light-shadow);
+}
+
+.echo-light-stat-label,
+.echo-light-stat-hint { color: var(--echo-light-muted); font-size: 12px; }
+.echo-light-stat-value { display: flex; align-items: baseline; gap: 6px; font-size: 32px; font-weight: 600; letter-spacing: -0.04em; }
+.echo-light-stat-value small { font-size: 13px; color: var(--echo-light-muted); font-weight: 500; }
+
+.echo-light-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #f3f1eb;
+  color: var(--echo-light-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.echo-light-chip-success { background: #e7f5ec; color: var(--echo-light-success); }
+.echo-light-chip-danger { background: #fdecec; color: var(--echo-light-danger); }
+.echo-light-chip-accent { background: var(--echo-light-accent-soft); color: #6d4e10; }
+
+.echo-light-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.echo-light-timeline li { display: grid; grid-template-columns: 16px 1fr; gap: 10px; }
+.echo-light-timeline i { width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: var(--echo-light-line); }
+.echo-light-timeline li.done i { background: var(--echo-light-accent); }
+.echo-light-timeline span { display: block; color: var(--echo-light-muted); font-size: 12px; }
+
+.echo-light-ruler { display: grid; gap: 8px; margin-top: 8px; }
+.echo-light-ruler-readout { display: flex; align-items: baseline; gap: 6px; }
+.echo-light-ruler-readout strong { font-size: 32px; font-weight: 600; letter-spacing: -0.04em; }
+.echo-light-ruler-readout small { color: var(--echo-light-muted); }
+.echo-light-ruler-track { display: flex; justify-content: space-between; align-items: flex-end; height: 18px; }
+.echo-light-ruler-track span { width: 1px; height: 8px; background: #d9d3c4; }
+.echo-light-ruler-track span.major { height: 16px; background: #b7ad98; }
+.echo-light-ruler input[type="range"] { width: 100%; accent-color: #141414; min-height: 44px; }
+
+.echo-light-empty {
+  padding: 18px 16px;
+  border: 1px dashed var(--echo-light-line);
+  border-radius: 16px;
+  background: #fff;
+}
+.echo-light-empty p { margin: 6px 0 0; color: var(--echo-light-muted); }
+
+.echo-light-modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; }
+.echo-light-modal-backdrop { position: absolute; inset: 0; border: 0; background: rgba(20, 20, 20, 0.28); }
+.echo-light-modal-panel { position: relative; width: min(440px, 100%); background: #fff; border-radius: 20px; padding: 16px; }
+.echo-light-modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+
+.echo-handover-light { padding-bottom: 24px; }
+.echo-handover-code {
+  background: #fff;
+  border: 1px solid var(--echo-light-line);
+  border-radius: 20px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--echo-light-shadow);
+}
+.echo-handover-code label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #8a6414;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.echo-handover-code input {
+  font-size: 20px;
+  letter-spacing: 3px;
+  text-align: center;
+  min-height: 52px;
+}
+
+html.echo-light-phase1 .echo-auth-stage [class*="bg-[#263500]"],
+html.echo-light-phase1 .echo-auth-stage [class*="bg-[#293219]"] {
+  background: var(--echo-light-accent-soft) !important;
+  color: var(--echo-light-text) !important;
+}
+
+html.echo-light-phase1 .echo-stage-story h1,
+html.echo-light-phase1 .echo-stage-story h1 span {
+  color: var(--echo-light-text) !important;
+  text-shadow: none !important;
+}
+
+html.echo-light-phase1 .echo-stage-story h1 span {
+  color: #8a6414 !important;
+}
+
+html.echo-light-phase1 .echo-stage-story > p,
+html.echo-light-phase1 .echo-auth-screen .auth-card > p,
+html.echo-light-phase1 .echo-auth-screen .auth-card p {
+  color: var(--echo-light-muted) !important;
+  text-shadow: none !important;
+}
+
+html.echo-light-phase1 .echo-stage-story .auth-quote {
+  background: #ffffff !important;
+  color: var(--echo-light-text) !important;
+  border: 1px solid var(--echo-light-line) !important;
+  border-left: 3px solid var(--echo-light-accent) !important;
+}
+
+html.echo-light-phase1 .echo-live-pass {
+  background: #ffffff !important;
+  color: var(--echo-light-text) !important;
+  border: 1px solid var(--echo-light-line) !important;
+  box-shadow: var(--echo-light-shadow) !important;
+}
+
+html.echo-light-phase1 .echo-live-pass,
+html.echo-light-phase1 .echo-live-pass b,
+html.echo-light-phase1 .echo-live-pass strong,
+html.echo-light-phase1 .echo-live-pass span,
+html.echo-light-phase1 .echo-live-pass small,
+html.echo-light-phase1 .echo-live-pass p {
+  color: var(--echo-light-text) !important;
+}
+
+html.echo-light-phase1 .echo-pass-chip {
+  background: var(--echo-light-accent-soft) !important;
+  color: #6d4e10 !important;
+  border-color: transparent !important;
+}
+
+html.echo-light-phase1 .echo-pass-name,
+html.echo-light-phase1 .echo-pass-meta b {
+  color: var(--echo-light-text) !important;
+}
+
+html.echo-light-phase1 .echo-pass-email,
+html.echo-light-phase1 .echo-pass-meta small {
+  color: var(--echo-light-muted) !important;
+}
+
+html.echo-light-phase1 .echo-pass-meta {
+  border-top-color: var(--echo-light-line) !important;
+}
+
+html.echo-light-phase1 .echo-avatar-picker {
+  background: #ffffff !important;
+  border-color: var(--echo-light-line) !important;
+  color: var(--echo-light-text) !important;
+}
+
+html.echo-light-phase1 .echo-avatar-picker b,
+html.echo-light-phase1 .echo-avatar-picker small,
+html.echo-light-phase1 .echo-avatar-picker span {
+  color: var(--echo-light-text) !important;
+}
+
+html.echo-light-phase1 .echo-avatar-picker small {
+  color: var(--echo-light-muted) !important;
+}
+
+html.echo-light-phase1 .echo-avatar-picker-thumb {
+  background: var(--echo-light-accent-soft) !important;
+  border-color: var(--echo-light-accent) !important;
+  color: var(--echo-light-text) !important;
+}
+
+html.echo-light-phase1 .topbar .button,
+html.echo-light-phase1 .topbar .button * {
+  color: #ffffff !important;
+}
+
+html.echo-light-phase1 .echo-auth-stage [class*="bg-[#0A0A0A]"],
+html.echo-light-phase1 .echo-student-console .wizard-card,
+html.echo-light-phase1 .echo-student-console aside {
+  background: #ffffff !important;
+}
+
+@media (max-width: 800px) {
+  html.echo-light-phase1 .echo-auth-screen h2,
+  html.echo-light-phase1 .echo-handover-light h1 { font-size: 30px !important; }
+}

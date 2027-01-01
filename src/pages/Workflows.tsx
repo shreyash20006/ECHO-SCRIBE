@@ -2385,7 +2385,8 @@ export function HandoverVerifyPage() {
   };
 
   return (
-    <div className="section-wrap page-frame">
+    <StudentConsoleShell title="Confirm handover" subtitle="Verify the one-time campus handover code">
+    <div className="section-wrap page-frame echo-handover-light">
       <div className="eyebrow">ECHO HANDOVER / VERIFIED STEP</div>
       <h1>Confirm this<br /><span>handover.</span></h1>
       <p className="page-intro">{stageLabels[activeStage] || 'Campus handover'}</p>
@@ -2393,8 +2394,8 @@ export function HandoverVerifyPage() {
       <section className="dashboard-list" style={{ gap: '16px', maxWidth: '520px' }}>
         <p>The one-time code expires after 10 minutes. Sign in as an authorized participant in this order before confirming.</p>
 
-        <div style={{ background: '#181A16', padding: '16px', borderRadius: '12px', border: '1px solid #282C24', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <label style={{ fontSize: '12px', fontWeight: 600, color: '#C6FFA0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+        <div className="echo-handover-code">
+          <label>
             Enter Handover OTP Code
           </label>
           <input
@@ -2404,26 +2405,14 @@ export function HandoverVerifyPage() {
             value={typedCode}
             onChange={(e) => setTypedCode(e.target.value.toUpperCase())}
             disabled={done || loading}
-            style={{
-              fontSize: '20px',
-              fontFamily: 'monospace',
-              letterSpacing: '3px',
-              padding: '12px',
-              background: '#0F100D',
-              color: '#FFFFFF',
-              border: '1px solid #383D33',
-              borderRadius: '8px',
-              width: '100%',
-              textAlign: 'center',
-            }}
           />
-          <span style={{ fontSize: '11px', color: '#92978F' }}>
+          <span style={{ fontSize: '11px', color: '#66665F' }}>
             Ask the initiating sender to present the in-app code displayed on their screen.
           </span>
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: '12px', color: '#92978F' }}>
+          <span style={{ fontSize: '12px', color: '#66665F' }}>
             {resendStatus || 'Didn\'t receive code?'}
           </span>
           <button
@@ -2453,9 +2442,9 @@ export function HandoverVerifyPage() {
             style={{
               padding: '12px',
               borderRadius: '8px',
-              background: done ? 'rgba(198, 255, 160, 0.1)' : 'rgba(255, 100, 100, 0.1)',
-              border: `1px solid ${done ? '#C6FFA0' : '#FF6464'}`,
-              color: done ? '#C6FFA0' : '#FF6464',
+              background: done ? '#e7f5ec' : '#fdecec',
+              border: `1px solid ${done ? '#2F7D47' : '#B93A3A'}`,
+              color: done ? '#2F7D47' : '#B93A3A',
             }}
           >
             {message}
@@ -2463,6 +2452,7 @@ export function HandoverVerifyPage() {
         )}
       </section>
     </div>
+    </StudentConsoleShell>
   );
 }
 

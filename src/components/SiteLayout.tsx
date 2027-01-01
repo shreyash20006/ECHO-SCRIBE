@@ -170,7 +170,20 @@ export function SiteLayout() {
     || pathname === '/app/support'
     || pathname === '/app/mentor'
     || pathname === '/app/organisation'
+    || pathname === '/app/handover'
+    || pathname === '/__course-flow-preview'
   );
+
+  useEffect(() => {
+    const phase1 = pathname === '/login'
+      || pathname === '/app'
+      || pathname.startsWith('/app/orders')
+      || pathname === '/app/wallet'
+      || pathname === '/app/handover'
+      || pathname === '/__course-flow-preview';
+    document.documentElement.classList.toggle('echo-light-phase1', phase1);
+    return () => document.documentElement.classList.remove('echo-light-phase1');
+  }, [pathname]);
   const hideWebChrome = isWebAdminConsole || isWebRunnerConsole || isWebWriterConsole || isWebStudentConsole || isStandaloneMentorship || isStandaloneLibrary || isStandaloneRoadmap;
   const showInstagramSection = !nativeApp && !isWorkspaceRoute && !isStandaloneMentorship && !isStandaloneLibrary && !isStandaloneRoadmap;
   const showFooter = !nativeApp && !hideWebChrome;

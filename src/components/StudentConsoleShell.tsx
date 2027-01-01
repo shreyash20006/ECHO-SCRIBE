@@ -55,6 +55,11 @@ export function StudentConsoleShell({
   const { pathname } = useLocation();
   const nativeApp = isNativeApp();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const lightSurface = pathname === '/app'
+    || pathname.startsWith('/app/orders')
+    || pathname === '/app/wallet'
+    || pathname === '/app/handover'
+    || pathname === '/__course-flow-preview';
 
   const displayName = String(
     profileDisplayName
@@ -206,7 +211,7 @@ export function StudentConsoleShell({
   );
 
   return (
-    <div className="echo-student-console min-h-screen flex flex-col lg:flex-row overflow-x-clip">
+    <div className={`echo-student-console min-h-screen flex flex-col lg:flex-row overflow-x-clip${lightSurface ? ' echo-light-surface' : ''}`}>
       {/* Desktop Left Sidebar */}
       {!nativeApp && (
         <aside className="hidden lg:flex w-[268px] shrink-0 min-h-screen bg-[#171817] border-r border-[#343834] p-5 flex-col sticky top-0 max-h-screen overflow-y-auto">
