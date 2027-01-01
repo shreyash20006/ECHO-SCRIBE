@@ -7,12 +7,26 @@ export const ALLOWED_ORIGINS = new Set([
   "capacitor://localhost",
 ]);
 
+export function isAllowedOrigin(origin: string | null) {
+  if (!origin) return false;
+  if (ALLOWED_ORIGINS.has(origin)) return true;
+  try {
+    const url = new URL(origin);
+    return url.protocol === "https:" && (
+      url.hostname === "echoscribe123.netlify.app" ||
+      url.hostname.endsWith("--echoscribe123.netlify.app")
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function corsFor(req: Request): HeadersInit {
   const origin = req.headers.get("Origin");
   return {
     "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-echo-internal-secret",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Origin": origin && ALLOWED_ORIGINS.has(origin) ? origin : "https://echoscribe.shop",
+    "Access-Control-Allow-Origin": isAllowedOrigin(origin) ? origin! : "https://echoscribe.shop",
     Vary: "Origin",
   };
 }
@@ -135,6 +149,19 @@ export async function serviceRest(path: string, init: RequestInit = {}) {
     throw new ServiceHttpError(response.status, pgCode);
   }
   return body;
+}
+
+export async function vaultSecretMatches(kind: string, secret: string) {
+  if (!secret) return false;
+  try {
+    const matched = await serviceRpc("verify_echo_internal_secret", {
+      p_kind: kind,
+      p_secret: secret,
+    });
+    return matched === true;
+  } catch {
+    return false;
+  }
 }
 
 export async function serviceRpc(name: string, args: Record<string, unknown>) {

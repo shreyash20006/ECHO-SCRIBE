@@ -1,5 +1,4 @@
 import {
-  ALLOWED_ORIGINS,
   buildEchoBrandedEmailHtml,
   chunkArray,
   corsFor,
@@ -7,6 +6,7 @@ import {
   getBrevoConfig,
   getFcmAccessToken,
   getFcmServiceAccount,
+  isAllowedOrigin,
   json,
   redactEmails,
   requireUser,
@@ -144,7 +144,7 @@ function sanitizeBroadcastSummary(raw: any) {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsFor(req) });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, corsFor(req));
-  if (req.headers.get("Origin") && !ALLOWED_ORIGINS.has(req.headers.get("Origin")!)) {
+  if (req.headers.get("Origin") && !isAllowedOrigin(req.headers.get("Origin"))) {
     return json({ error: "Origin not allowed" }, 403, corsFor(req));
   }
 

@@ -135,3 +135,59 @@ export async function sendWhatsAppTemplate(params: {
     return { sent: false, error: err instanceof Error ? err.message : "Network error" };
   }
 }
+
+/**
+ * Sends a free-form plain-text WhatsApp reply inside Meta's 24-hour
+ * user-initiated customer service conversation window.
+ */
+export async function sendWhatsAppText(params: {
+  to: string | null | undefined;
+  body: string;
+  phoneNumberId?: string;
+}): Promise<{ sent: boolean; skipped?: boolean; messageId?: string; error?: string }> {
+  const cfg = whatsappConfig();
+  const phoneId = (params.phoneNumberId || cfg.phoneNumberId || "").trim();
+  if (!cfg.accessToken || !phoneId) {
+    return { sent: false, skipped: true, error: "WhatsApp Cloud API secrets not configured" };
+  }
+
+  const recipient = normalizeIndianWhatsAppPhone(params.to);
+  if (!recipient) {
+    return { sent: false, skipped: true, error: "Missing or invalid phone number" };
+  }
+
+  const text = String(params.body || "").trim().slice(0, 4096);
+  if (!text) {
+    return { sent: false, skipped: true, error: "Empty message body" };
+  }
+
+  try {
+    const res = await fetch(
+      `https://graph.facebook.com/${cfg.apiVersion}/${encodeURIComponent(phoneId)}/messages`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${cfg.accessToken}`,
+        },
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          recipient_type: "individual",
+          to: recipient,
+          type: "text",
+          text: { preview_url: true, body: text },
+        }),
+      },
+    );
+
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      const msg = String(data?.error?.message || `Meta API HTTP ${res.status}`);
+      return { sent: false, error: msg.slice(0, 240) };
+    }
+    const messageId = String(data?.messages?.[0]?.id || "");
+    return { sent: true, messageId };
+  } catch (err) {
+    return { sent: false, error: err instanceof Error ? err.message : "Network error" };
+  }
+}

@@ -5,6 +5,7 @@ import {
   json,
   secretApiKey,
   serviceRest,
+  vaultSecretMatches,
 } from "../_shared/cashfree.ts";
 import { sendMentorshipReminderNotifications } from "../_shared/captureAlerts.ts";
 
@@ -16,6 +17,9 @@ async function isAuthorizedCronCall(req: Request): Promise<boolean> {
     return true;
   }
   if (dispatchSecret && headerSecret && constantTimeEqual(headerSecret, dispatchSecret)) {
+    return true;
+  }
+  if (headerSecret && await vaultSecretMatches("mentorship_reminder", headerSecret)) {
     return true;
   }
   const srvKey = secretApiKey();
@@ -118,7 +122,7 @@ Deno.serve(async (req: Request) => {
 
       // Mark sent once at least one recipient was delivered (or skipped when Brevo isn't configured)
       // so cron never spam-loops on the same booking.
-      if (result.studentSent || result.mentorSent || (result.errors.length === 0 && !result.skipped)) {
+      if ((result.studentSent || result.mentorSent || result.skipped || result.alreadyHandled) && result.errors.length === 0) {
         await serviceRest(`mentorship_bookings?id=eq.${encodeURIComponent(String(booking.id))}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json", Prefer: "return=minimal" },

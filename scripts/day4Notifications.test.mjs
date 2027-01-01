@@ -317,7 +317,7 @@ test('5. All automatic order, payout, offer, runner reassignment & application n
   );
   assert.match(resubmitFn, /where r\.role = 'admin'[\s\S]*and r\.user_id is distinct from v_app\.user_id/i);
   assert.match(resubmitFn, /\/admin\/runner-applications\//);
-  assert.match(migrationSql, /e\.new_status in \('approved', 'rejected', 'changes_requested'\)/i);
+  assert.match(migrationSql, /e\.new_status in \('approved', 'rejected', 'changes_requested', 'pending_review'\)/i);
   assert.match(migrationSql, /not exists \([\s\S]*mn\.application_review_event_id = e\.id/i);
 });
 

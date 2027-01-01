@@ -7,14 +7,42 @@ export const corsHeaders = {
   "Vary": "Origin",
 };
 
+function isEchoPreviewOrigin(origin: string) {
+  try {
+    const url = new URL(origin);
+    return url.protocol === "https:" && (
+      url.hostname === "echoscribe123.netlify.app" ||
+      url.hostname.endsWith("--echoscribe123.netlify.app")
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function allowedOrigin(origin: string | null) {
   return (
     origin === "https://echoscribe.shop" ||
     origin === "https://www.echoscribe.shop" ||
+    origin === "https://echo-scribe-seven.vercel.app" ||
     origin === "http://localhost:5173" ||
     origin === "https://localhost" ||
-    origin === "capacitor://localhost"
+    origin === "capacitor://localhost" ||
+    (origin !== null && isEchoPreviewOrigin(origin))
   );
+}
+
+/** USER_DROPPED while the Cashfree order is still ACTIVE is not a terminal failure. */
+export function cashfreePaymentsAreTerminalFailure(
+  payments: Array<{ payment_status?: string | null }>,
+  orderStatus?: string | null,
+) {
+  const statuses = payments.map((p) => String(p?.payment_status ?? "").toUpperCase());
+  if (statuses.includes("SUCCESS") || statuses.includes("PENDING")) return false;
+  const failed = statuses.filter((status) => ["FAILED", "CANCELLED", "USER_DROPPED", "VOID"].includes(status));
+  if (!failed.length) return false;
+  const onlyDropped = failed.every((status) => status === "USER_DROPPED");
+  if (onlyDropped && String(orderStatus || "").toUpperCase() === "ACTIVE") return false;
+  return true;
 }
 
 export function corsFor(req: Request): HeadersInit {
@@ -128,6 +156,19 @@ export function serviceRpc(name: string, args: Record<string, unknown>) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(args),
   });
+}
+
+export async function vaultSecretMatches(kind: string, secret: string) {
+  if (!secret) return false;
+  try {
+    const matched = await serviceRpc("verify_echo_internal_secret", {
+      p_kind: kind,
+      p_secret: secret,
+    });
+    return matched === true;
+  } catch {
+    return false;
+  }
 }
 
 export async function hmacBase64(secret: string, message: string | Uint8Array) {
