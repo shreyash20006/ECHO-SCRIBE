@@ -319,10 +319,10 @@
   cursor: pointer;
 }
 
-.echo-library-app .echo-lib-page {
+html .echo-library-app .echo-lib-page {
   background: transparent;
   color: var(--libm-charcoal);
-  padding-top: 0;
+  padding-top: 0 !important;
 }
 
 .echo-library-app .echo-lib-hero-band,
@@ -371,12 +371,18 @@
 }
 
 .echo-library-app .echo-lib-page label,
-.echo-library-app .echo-lib-sub,
+.echo-library-app .echo-lib-sub {
+  color: #6d7268 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
 .echo-library-app .echo-lib-empty {
   color: #6d7268 !important;
   background: #ffffff !important;
   border: 1px solid #e4e6dc !important;
   border-radius: 16px !important;
+  padding: 24px 16px !important;
 }
 
 .echo-library-app .echo-library-card,

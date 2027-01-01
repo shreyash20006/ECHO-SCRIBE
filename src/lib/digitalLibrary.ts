@@ -183,6 +183,12 @@ function isCatalogPrivilegeError(error: { message?: string } | null): boolean {
   return message.includes('is_admin') || message.includes('permission denied');
 }
 
+async function catalogSelectColumns(): Promise<string> {
+  if (!supabase) return LIBRARY_CATALOG_PUBLIC_SELECT;
+  const { data } = await supabase.auth.getSession();
+  return data.session ? '*' : LIBRARY_CATALOG_PUBLIC_SELECT;
+}
+
 function asLibraryResource(row: Record<string, unknown>): LibraryResource {
   return {
     ...(row as unknown as LibraryResource),
@@ -240,7 +246,8 @@ export async function fetchLibraryResources(filters: {
     return query.limit(200);
   };
 
-  let { data, error } = await buildQuery('*');
+  const columns = await catalogSelectColumns();
+  let { data, error } = await buildQuery(columns);
   if (error && isCatalogPrivilegeError(error)) {
     ({ data, error } = await buildQuery(LIBRARY_CATALOG_PUBLIC_SELECT));
   }
@@ -256,9 +263,10 @@ export async function fetchLibraryResources(filters: {
  */
 export async function fetchLibraryResourceById(id: string): Promise<LibraryResource | null> {
   if (!supabase) return null;
+  const columns = await catalogSelectColumns();
   let { data, error } = await supabase
     .from('library_catalog')
-    .select('*')
+    .select(columns)
     .eq('id', id)
     .eq('is_published', true)
     .maybeSingle();
@@ -273,14 +281,15 @@ export async function fetchLibraryResourceById(id: string): Promise<LibraryResou
   }
 
   if (error || !data) return null;
-  return asLibraryResource(data as Record<string, unknown>);
+  return asLibraryResource(data as unknown as Record<string, unknown>);
 }
 
 export async function fetchLibraryResourcesByIds(ids: string[]): Promise<LibraryResource[]> {
   if (!supabase || ids.length === 0) return [];
+  const columns = await catalogSelectColumns();
   let { data, error } = await supabase
     .from('library_catalog')
-    .select('*')
+    .select(columns)
     .in('id', ids);
   if (error && isCatalogPrivilegeError(error)) {
     ({ data, error } = await supabase
