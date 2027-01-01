@@ -15,7 +15,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { CampusLoggedInBar } from '../components/CampusLoggedInBar';
 import { MINI_SERVICES } from './MiniServicesPage';
 import { supabase } from '../lib/supabase';
-import { isNativeApp } from '../lib/nativeBridge';
+import { isNativeApp, openExternalUrl } from '../lib/nativeBridge';
 import {
   formatMentorshipPrice,
   formatSlotDateIst,
@@ -276,7 +276,17 @@ export function CampusHomePage() {
                   </p>
                 </div>
                 {nextSession.google_meet_url ? (
-                  <a className="campus-book-btn" href={nextSession.google_meet_url} target="_blank" rel="noopener noreferrer">
+                  <a
+                    className="campus-book-btn"
+                    href={nextSession.google_meet_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={event => {
+                      if (!nativeApp || !nextSession.google_meet_url) return;
+                      event.preventDefault();
+                      void openExternalUrl(nextSession.google_meet_url);
+                    }}
+                  >
                     Join Google Meet
                   </a>
                 ) : (

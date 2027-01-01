@@ -43,6 +43,20 @@ export function isNativeApp(): boolean {
   }
 }
 
+export async function openExternalUrl(url: string): Promise<void> {
+  const href = String(url || '').trim();
+  if (!href) return;
+  if (!isNativeApp()) {
+    window.open(href, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  try {
+    await Browser.open({ url: href, presentationStyle: 'popover' });
+  } catch {
+    window.open(href, '_blank', 'noopener,noreferrer');
+  }
+}
+
 export function isAndroidApp(): boolean {
   try {
     return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
@@ -136,6 +150,13 @@ export async function initNativeShell(): Promise<() => void> {
   await applyNativeSystemBars(initialTheme);
 
   const handles: Array<Promise<{ remove: () => Promise<void> }>> = [];
+  const scrollFocusedField = () => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement) {
+      active.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  };
+
   if (isAndroidApp()) {
     const updateKeyboardVars = (heightPx: number) => {
       if (typeof document === 'undefined') return;
@@ -155,10 +176,12 @@ export async function initNativeShell(): Promise<() => void> {
     handles.push(
       Keyboard.addListener('keyboardDidHide', () => updateKeyboardVars(0)),
     );
+    document.addEventListener('focusin', scrollFocusedField);
   }
 
   return () => {
     shellInitialized = false;
+    document.removeEventListener('focusin', scrollFocusedField);
     for (const h of handles) {
       void h.then(listener => listener.remove());
     }

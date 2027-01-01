@@ -89,7 +89,7 @@ Deno.serve(async (req: Request) => {
           customer_phone: customerPhone,
         },
         order_meta: {
-          return_url: `https://www.echoscribe.shop/app/orders?cf_order=${encodeURIComponent(merchantOrderId)}&payment_id=${encodeURIComponent(attempt.id)}`,
+          return_url: `https://echoscribe.shop/app/orders?cf_order=${encodeURIComponent(merchantOrderId)}&payment_id=${encodeURIComponent(attempt.id)}`,
           ...(supabaseUrl ? { notify_url: `${supabaseUrl}/functions/v1/cashfree-webhook` } : {}),
         },
         order_note: `ECHO SCRIBE Order ${orderId.slice(0, 8)} (${paymentType})`,

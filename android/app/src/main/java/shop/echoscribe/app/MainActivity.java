@@ -99,9 +99,37 @@ public class MainActivity extends BridgeActivity {
                     if (handleNativePaymentIntent(url)) {
                         return true;
                     }
+                    if (handleExternalBrowserUrl(url)) {
+                        return true;
+                    }
                     return super.shouldOverrideUrlLoading(view, request);
                 }
             });
+        }
+    }
+
+    private boolean handleExternalBrowserUrl(Uri uri) {
+        if (uri == null || uri.getScheme() == null) {
+            return false;
+        }
+        String scheme = uri.getScheme().toLowerCase();
+        if (!"http".equals(scheme) && !"https".equals(scheme)) {
+            return false;
+        }
+        String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
+        if (host.equals("localhost")
+                || host.equals("echoscribe.shop")
+                || host.equals("www.echoscribe.shop")
+                || host.endsWith(".supabase.co")
+                || host.endsWith(".cashfree.com")
+                || host.equals("cashfree.com")) {
+            return false;
+        }
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, uri));
+            return true;
+        } catch (ActivityNotFoundException ignored) {
+            return false;
         }
     }
 
