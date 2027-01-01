@@ -15,6 +15,7 @@ import {
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
 import { StudentConsoleShell } from '../components/StudentConsoleShell';
+import { EmptyState } from '../components/ui/light/LightUI';
 
 interface WalletSummary {
   balance_paise: number;
@@ -374,7 +375,7 @@ export function EchoWalletPage() {
           {loading ? (
             <p className="text-[13px] text-[#92978F] m-0">Loading wallet ledger…</p>
           ) : txns.length === 0 ? (
-            <p className="text-[13px] text-[#92978F] m-0">No wallet transactions yet. Top up via Cashfree or share your referral code to earn ₹25!</p>
+            <EmptyState title="No wallet transactions yet" body="No wallet transactions yet. Top up via Cashfree or share your referral code to earn ₹25!" />
           ) : (
             <div className="flex flex-col gap-2.5">
               {txns.map(txn => (

@@ -9,6 +9,7 @@ import './index.css';
 import './android-shell.css';
 import './student-console.css';
 import './web-premium.css';
+import './theme/light-redesign.css';
 
 // Clean up any cache-busting query param added after a deploy-chunk reload
 if (typeof window !== 'undefined' && window.location.search.includes('_echo_r=')) {
