@@ -65,6 +65,11 @@ const SERVICE_TILES: Array<{
   { id: 'refer', label: 'Refer & Earn', hint: 'Campus rewards', to: '/app/refer', icon: Gift },
 ];
 
+function firstNameFrom(displayName: string, email?: string | null): string {
+  const source = displayName.trim() || String(email || '').split('@')[0] || 'there';
+  return source.split(/\s+/)[0] || 'there';
+}
+
 const BOTTOM_TABS = [
   { id: 'home', label: 'Home', to: '/app', icon: Home },
   { id: 'manuals', label: 'Manuals', to: '/app/explore', icon: Compass },
@@ -81,7 +86,11 @@ function isUpcomingIst(dateStr?: string | null, timeStr?: string | null): boolea
 }
 
 export function CampusHomePage() {
-  const { user, roles } = useAuth();
+  const { user, roles, profileDisplayName } = useAuth();
+  const greetingName = firstNameFrom(
+    String(profileDisplayName || user?.user_metadata?.full_name || user?.user_metadata?.name || ''),
+    user?.email,
+  );
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const nativeApp = isNativeApp();
@@ -212,13 +221,19 @@ export function CampusHomePage() {
           </div>
         )}
 
+        <section className="campus-hello" aria-label="Campus greeting">
+          <p className="campus-hello-kicker">Campus home</p>
+          <h1>Hi, {greetingName}</h1>
+          <p>Manuals, mentors, notes, and campus help in one place.</p>
+        </section>
+
         <form className="campus-search-panel" onSubmit={onSearch} role="search">
           <Search size={18} aria-hidden="true" />
           <input
             type="search"
             value={query}
             onChange={event => setQuery(event.target.value)}
-            placeholder="Search manuals, notes, PYQs, 1:1 mentors, services…"
+            placeholder="Search campus services"
             aria-label="Search campus services"
           />
           <button type="submit">Search</button>
@@ -238,8 +253,8 @@ export function CampusHomePage() {
                 );
               }
               return (
-                <Link key={tile.id} to={tile.to} className="campus-service-tile">
-                  <span className="campus-service-icon"><Icon size={18} aria-hidden="true" /></span>
+                <Link key={tile.id} to={tile.to} className="campus-service-tile" data-service={tile.id}>
+                  <span className="campus-service-icon"><Icon size={20} aria-hidden="true" /></span>
                   <b>{tile.label}</b>
                   <small>{tile.hint}</small>
                 </Link>
@@ -308,8 +323,8 @@ export function CampusHomePage() {
                 <Link key={service.key} to="/app/services" className="campus-carousel-tile">
                   <b>{service.title}</b>
                   <small>{service.summary}</small>
-                  <small>₹{service.price} · {service.eta}</small>
-                  {miniOrderCounts[service.title] ? <small>{miniOrderCounts[service.title]} campus orders</small> : null}
+                  <span className="campus-price">₹{service.price}</span>
+                  <small>{service.eta}{miniOrderCounts[service.title] ? ` · ${miniOrderCounts[service.title]} campus orders` : ''}</small>
                 </Link>
               ))}
             </div>
@@ -330,7 +345,7 @@ export function CampusHomePage() {
                   <b>{slot.mentor_name || slot.title || 'Campus mentor'}</b>
                   <small>{slot.title}</small>
                   <small>{formatSlotDateIst(slot.slot_date)} · {formatSlotTimeIst(slot.start_time)}</small>
-                  <small>{formatMentorshipPrice(slot.price_paise, slot.is_free)}</small>
+                  <span className="campus-price">{formatMentorshipPrice(slot.price_paise, slot.is_free)}</span>
                   <Link className="campus-book-btn" to={`/mentorship?slot=${encodeURIComponent(slot.id)}#book`}>
                     Book
                   </Link>
