@@ -4,7 +4,7 @@ import { CampusRelayStageCanvas } from './CampusRelaySection';
 
 const CSS = String.raw`
 /* Root: do NOT put overflow-x:hidden on any ancestor of this, it breaks position:sticky. clip is safe. */
-.es{--lime:#B8F20F;--bg:#0a0a0a;--card:#1b1d1a;--mut:#9a9a94;--es-nav:28px;background:var(--bg);color:#fff;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.es{--lime:#B6F20D;--bg:#0a0a0a;--card:#171817;--mut:#92978f;--es-nav:28px;background:var(--bg);color:#fff;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 html.native-android-shell .es{--es-nav:72px}
 .es *{box-sizing:border-box}
 .es-D{font-family:Anton,Impact,"Arial Narrow",sans-serif;text-transform:uppercase;line-height:.97;letter-spacing:.005em;margin:0;font-weight:400}
@@ -42,9 +42,9 @@ html:not(.native-android-shell) .es-hero-scene .es-stage{padding-top:calc(var(--
 .es-lm{color:var(--lime)}
 .es-sub{max-width:500px;color:#bdbdb6;font-size:clamp(15px,1.9vw,18px);line-height:1.55;margin:16px 0 0}
 .es-btns{display:flex;gap:18px;align-items:center;margin-top:20px;flex-wrap:wrap}
-.es-btn{background:var(--lime);color:#000;font-weight:800;border-radius:16px;padding:16px 22px;border:2px solid #333;font-size:16px;cursor:pointer;display:inline-flex;align-items:center;min-height:48px;text-decoration:none;transition:transform .16s cubic-bezier(.2,.8,.2,1),box-shadow .16s ease,background-color .16s ease}
-.es-btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #333}
-.es-btn:active{transform:translate(1px,1px) scale(.985);box-shadow:1px 1px 0 #333}
+.es-btn{background:var(--lime);color:#0a0a0a;font-weight:800;border-radius:999px;padding:16px 22px;border:1px solid var(--lime);font-size:16px;cursor:pointer;display:inline-flex;align-items:center;min-height:48px;text-decoration:none;transition:transform .16s cubic-bezier(.2,.8,.2,1),filter .16s ease,background-color .16s ease}
+.es-btn:hover{transform:translateY(-1px);filter:brightness(1.03)}
+.es-btn:active{transform:scale(.985)}
 .es-lnk{font-weight:800;border-bottom:2px solid currentColor;padding:8px 0 6px;min-height:44px;display:inline-flex;align-items:center;cursor:pointer;color:inherit;text-decoration:none;background:none;border-top:0;border-left:0;border-right:0;transition:opacity .16s ease,transform .16s ease}
 .es-lnk:hover{opacity:.82;transform:translateX(2px)}
 .es-lnk:active{transform:scale(.98)}
@@ -104,7 +104,7 @@ html:not(.native-android-shell) .es-hero-scene .es-stage{padding-top:calc(var(--
 .es-static .es-t{opacity:1!important;transform:none!important}
 .es-static .es-mq-top,.es-static .es-mq-bot{transform:none}
 .es-static .es-panel{transform:none;border-radius:28px}
-.es-static .es-done{color:#B8F20F}
+.es-static .es-done{color:#B6F20D}
 
 @media(max-width:960px){
   .es-lime-grid{grid-template-columns:minmax(0,1.1fr) minmax(220px,.9fr);gap:20px}

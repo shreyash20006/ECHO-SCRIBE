@@ -1,0 +1,335 @@
+/* Shared ECHO SCRIBE color and control system.
+   Every public screen, student flow, and native shell uses the same
+   lime primary, ink secondary, surface, and pill language. */
+
+:root {
+  --echo-sys-bg: #0a0a0a;
+  --echo-sys-surface: #171817;
+  --echo-sys-card: #222522;
+  --echo-sys-ink: #f5f5f0;
+  --echo-sys-muted: #92978f;
+  --echo-sys-line: #343834;
+  --echo-sys-lime: #b6f20d;
+  --echo-sys-lime-ink: #0a0a0a;
+  --echo-sys-pill: 999px;
+  --echo-sys-card-radius: 20px;
+}
+
+.echo-lib-page,
+.echo-connect,
+.echo-road-hub {
+  --lib-bg: var(--echo-sys-bg);
+  --lib-surface: var(--echo-sys-surface);
+  --lib-lime: var(--echo-sys-lime);
+  --lib-ink: var(--echo-sys-ink);
+  --lib-muted: var(--echo-sys-muted);
+  --lib-border: var(--echo-sys-line);
+  --mc-bg: var(--echo-sys-bg);
+  --mc-s: var(--echo-sys-surface);
+  --mc-e: var(--echo-sys-card);
+  --mc-l: var(--echo-sys-lime);
+  --mc-w: var(--echo-sys-ink);
+  --mc-m: var(--echo-sys-muted);
+  --mc-b: var(--echo-sys-line);
+  --rh-bg: var(--echo-sys-bg);
+  --rh-s: var(--echo-sys-surface);
+  --rh-l: var(--echo-sys-lime);
+  --rh-w: var(--echo-sys-ink);
+  --rh-m: var(--echo-sys-muted);
+  --rh-b: var(--echo-sys-line);
+  background: var(--echo-sys-bg);
+  color: var(--echo-sys-ink);
+}
+
+:root:not([data-theme="light"]) .campus-home-shell {
+  background:
+    radial-gradient(720px 280px at 12% -8%, rgba(182, 242, 13, 0.12), transparent 62%),
+    var(--echo-sys-bg);
+  color: var(--echo-sys-ink);
+}
+
+/* Shared site chrome on library, mentorship, and roadmap. */
+html:not(.native-android-shell) .echo-lib-page,
+html:not(.native-android-shell) .echo-connect,
+html:not(.native-android-shell) .echo-road-hub {
+  padding-top: 88px;
+}
+
+html:not(.native-android-shell) .echo-lib-subnav,
+html:not(.native-android-shell) .echo-connect-header,
+html:not(.native-android-shell) .echo-road-nav {
+  position: relative;
+  top: auto;
+  z-index: 1;
+  background: transparent;
+  border-bottom: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html:not(.native-android-shell) .echo-road-nav {
+  display: none;
+}
+
+html:not(.native-android-shell) .echo-lib-brand,
+html:not(.native-android-shell) .echo-connect-brand-link,
+html:not(.native-android-shell) .echo-road-brand {
+  display: none;
+}
+
+html:not(.native-android-shell) .echo-lib-subnav-inner,
+html:not(.native-android-shell) .echo-connect-nav,
+html:not(.native-android-shell) .echo-road-nav-inner {
+  justify-content: flex-start;
+  padding-top: 18px;
+  padding-bottom: 4px;
+}
+
+html:not(.native-android-shell) .echo-lib-links,
+html:not(.native-android-shell) .echo-connect-nav-links,
+html:not(.native-android-shell) .echo-road-links {
+  width: 100%;
+}
+
+html:not(.native-android-shell) .echo-lib-links {
+  flex-wrap: wrap;
+}
+
+@media (min-width: 981px) {
+  html:not(.native-android-shell) .echo-lib-page,
+  html:not(.native-android-shell) .echo-connect,
+  html:not(.native-android-shell) .echo-road-hub {
+    padding-top: 112px;
+  }
+}
+
+/* One primary / secondary button language. */
+.button,
+.button-small,
+.es-btn,
+.echo-lib-btn.p,
+.echo-lib-search-btn,
+.mc-btn.p,
+.echo-road-cta,
+.campus-search-panel button,
+.campus-book-btn,
+.echo-auth-screen .button,
+.echo-student-console .button,
+html.native-android-shell .button,
+html.native-android-shell .button-small {
+  border-radius: var(--echo-sys-pill) !important;
+  background: var(--echo-sys-lime) !important;
+  color: var(--echo-sys-lime-ink) !important;
+  border: 1px solid var(--echo-sys-lime) !important;
+  box-shadow: none !important;
+  font-weight: 700;
+}
+
+.button:hover:not(:disabled),
+.button-small:hover:not(:disabled),
+.echo-lib-btn.p:hover,
+.mc-btn.p:hover,
+.echo-road-cta:hover,
+.campus-search-panel button:hover,
+.campus-book-btn:hover,
+.echo-auth-screen .button:hover:not(:disabled),
+.echo-student-console .button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.03);
+  box-shadow: none !important;
+}
+
+.button:disabled,
+.button-small:disabled,
+.echo-lib-btn:disabled,
+.mc-btn:disabled,
+.echo-auth-screen .button:disabled,
+.echo-student-console .button:disabled {
+  background: var(--echo-sys-lime) !important;
+  color: var(--echo-sys-lime-ink) !important;
+  border-color: var(--echo-sys-lime) !important;
+  opacity: 0.42;
+  filter: none;
+}
+
+.subtle-button,
+.echo-lib-btn:not(.p),
+.mc-btn:not(.p),
+.oauth-button,
+.echo-auth-screen .oauth-button,
+.echo-auth-screen .subtle-button,
+.echo-student-console .subtle-button {
+  border-radius: var(--echo-sys-pill) !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme="dark"] .subtle-button,
+:root[data-theme="dark"] .oauth-button,
+.echo-lib-btn:not(.p),
+.mc-btn:not(.p),
+.echo-auth-screen .oauth-button,
+.echo-auth-screen .subtle-button,
+.echo-student-console .subtle-button {
+  background: var(--echo-sys-card) !important;
+  color: var(--echo-sys-ink) !important;
+  border: 1px solid var(--echo-sys-line) !important;
+}
+
+.subtle-button:hover:not(:disabled),
+.echo-lib-btn:not(.p):hover,
+.mc-btn:not(.p):hover,
+.oauth-button:hover:not(:disabled),
+.echo-auth-screen .oauth-button:hover:not(:disabled) {
+  border-color: var(--echo-sys-lime) !important;
+}
+
+:root[data-theme="dark"] .subtle-button:hover:not(:disabled),
+:root[data-theme="dark"] .oauth-button:hover:not(:disabled),
+.echo-auth-screen .oauth-button:hover:not(:disabled) {
+  background: #292d28 !important;
+}
+
+.echo-lib-links a,
+.echo-road-links a,
+.echo-connect-nav-links a {
+  border-radius: var(--echo-sys-pill) !important;
+  border: 1px solid var(--echo-sys-line) !important;
+  color: var(--echo-sys-muted) !important;
+  background: transparent !important;
+}
+
+/* Active chips and tabs use the same lime fill as primary buttons. */
+.echo-lib-links a.active,
+.echo-road-links a.active,
+.echo-connect-nav-links a.active,
+.native-segment-tab.active,
+.campus-home-bottom-nav a.is-active,
+.echo-mobile-bottom-link.active,
+.native-bottom-link.active {
+  background: var(--echo-sys-lime) !important;
+  color: var(--echo-sys-lime-ink) !important;
+  border-color: var(--echo-sys-lime) !important;
+}
+
+.echo-lib-page .echo-lib-card,
+.echo-connect .mc-card,
+.echo-road-card,
+.campus-service-tile,
+.auth-card,
+.wizard-card,
+.form-card,
+.instagram-card {
+  border-radius: var(--echo-sys-card-radius);
+}
+
+.echo-connect .mc-preview-session {
+  background: var(--echo-sys-card) !important;
+  color: var(--echo-sys-ink) !important;
+  border: 1px solid var(--echo-sys-line) !important;
+}
+
+.echo-connect .mc-preview-session .mc-preview-kicker {
+  color: var(--echo-sys-lime) !important;
+}
+
+.echo-connect .mc-preview-session p:last-child {
+  color: var(--echo-sys-muted) !important;
+}
+
+.echo-auth-screen [role="tablist"],
+.echo-auth-screen .space-y-4 > .grid {
+  border-radius: var(--echo-sys-pill) !important;
+}
+
+.echo-auth-screen [role="tab"],
+.echo-auth-screen .space-y-4 > .grid > button {
+  border-radius: var(--echo-sys-pill) !important;
+}
+
+.instagram-card {
+  border: 1px solid var(--echo-sys-line) !important;
+  box-shadow: none !important;
+}
+
+.instagram-cta {
+  border-radius: var(--echo-sys-pill) !important;
+  background: var(--echo-sys-lime) !important;
+  color: var(--echo-sys-lime-ink) !important;
+  border: 1px solid var(--echo-sys-lime) !important;
+  box-shadow: none !important;
+}
+
+.instagram-cta:hover,
+.instagram-cta:focus-visible,
+.instagram-cta:active {
+  transform: none;
+  box-shadow: none !important;
+  background: var(--echo-sys-lime) !important;
+  color: var(--echo-sys-lime-ink) !important;
+}
+
+.cta-strip .button,
+.es-panel .es-btn {
+  background: var(--echo-sys-lime-ink) !important;
+  color: var(--echo-sys-lime) !important;
+  border-color: var(--echo-sys-lime-ink) !important;
+}
+
+html:not(.native-android-shell) .topbar .button-small {
+  border-radius: var(--echo-sys-pill) !important;
+  background: var(--echo-sys-lime) !important;
+  color: var(--echo-sys-lime-ink) !important;
+  border-color: var(--echo-sys-lime) !important;
+}
+
+html:not(.native-android-shell) .topbar .login-link {
+  border-radius: var(--echo-sys-pill);
+}
+
+.echo-lib-page .input-field,
+.echo-lib-page input[type="text"],
+.echo-lib-page select,
+.page-frame .input-field,
+.page-frame input[type="text"],
+.page-frame select {
+  min-height: 46px;
+  border-radius: 999px !important;
+  border: 1px solid var(--echo-sys-line) !important;
+  background: var(--echo-sys-surface) !important;
+  color: var(--echo-sys-ink) !important;
+  padding: 0 16px !important;
+}
+
+.page-frame:has(.echo-lib-subnav) {
+  --lib-bg: var(--echo-sys-bg);
+  --lib-surface: var(--echo-sys-surface);
+  --lib-lime: var(--echo-sys-lime);
+  --lib-ink: var(--echo-sys-ink);
+  --lib-muted: var(--echo-sys-muted);
+  --lib-border: var(--echo-sys-line);
+  background: var(--echo-sys-bg);
+  color: var(--echo-sys-ink);
+}
+
+.echo-lib-search-btn {
+  border-radius: var(--echo-sys-pill) !important;
+}
+
+html:not(.native-android-shell) .echo-road-viewer {
+  top: 88px;
+  z-index: 30;
+}
+
+body:has(.echo-landing-switcher) .echo-road-viewer {
+  top: 132px;
+}
+
+@media (min-width: 981px) {
+  html:not(.native-android-shell) .echo-road-viewer {
+    top: 112px;
+  }
+
+  body:has(.echo-landing-switcher) .echo-road-viewer {
+    top: 156px;
+  }
+}
