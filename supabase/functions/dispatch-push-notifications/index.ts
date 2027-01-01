@@ -13,12 +13,16 @@ import {
   serviceRest,
   serviceRpc,
   shouldDeliverByPrefs,
+  vaultSecretMatches,
 } from "../_shared/notifications.ts";
 
 async function isAuthorizedInternalCall(req: Request): Promise<boolean> {
   const internalSecret = env("PUSH_DISPATCH_SECRET");
   const headerSecret = req.headers.get("x-echo-internal-secret") ?? "";
   if (internalSecret && await constantTimeEqual(headerSecret, internalSecret)) {
+    return true;
+  }
+  if (headerSecret && await vaultSecretMatches("push_dispatch", headerSecret)) {
     return true;
   }
   const srvKey = serviceKey();

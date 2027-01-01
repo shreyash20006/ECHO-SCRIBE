@@ -1,12 +1,13 @@
 import {
-  ALLOWED_ORIGINS,
   constantTimeEqual,
+  isAllowedOrigin,
   corsFor,
   env,
   json,
   requireUser,
   serviceKey,
   serviceRpc,
+  vaultSecretMatches,
 } from "../_shared/notifications.ts";
 import {
   ORDER_EMAIL_EVENTS,
@@ -20,6 +21,9 @@ async function isAuthorizedInternalCall(req: Request): Promise<boolean> {
   const internalSecret = env("ORDER_EMAIL_DISPATCH_SECRET") || env("PUSH_DISPATCH_SECRET");
   const headerSecret = req.headers.get("x-echo-internal-secret") ?? "";
   if (internalSecret && headerSecret && await constantTimeEqual(headerSecret, internalSecret)) {
+    return true;
+  }
+  if (headerSecret && await vaultSecretMatches("order_email", headerSecret)) {
     return true;
   }
   const srvKey = serviceKey();
@@ -39,7 +43,7 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, corsFor(req));
 
   const origin = req.headers.get("Origin");
-  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+  if (origin && !isAllowedOrigin(origin)) {
     return json({ error: "Origin not allowed" }, 403, corsFor(req));
   }
 

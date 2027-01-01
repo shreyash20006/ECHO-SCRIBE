@@ -2128,6 +2128,7 @@ as $$
     case e.new_status
       when 'approved' then 'Runner application approved'
       when 'rejected' then 'Runner application update'
+      when 'pending_review' then 'Runner application resubmitted'
       else 'Changes requested for runner application'
     end,
     case
@@ -2135,13 +2136,14 @@ as $$
         'Congratulations! Your ECHO SCRIBE Runner application has been approved. Your account is now active.'
         || case when e.reason is not null then ' Note: ' || e.reason else '' end
       when e.reason is not null then e.reason
+      when e.new_status = 'pending_review' then 'Your updated application is back under Admin review.'
       else 'Your application status is now ' || replace(e.new_status, '_', ' ') || '.'
     end,
     e.created_at,
     e.read_at
   from public.application_review_events e
   where e.user_id = auth.uid()
-    and e.new_status in ('approved', 'rejected', 'changes_requested')
+    and e.new_status in ('approved', 'rejected', 'changes_requested', 'pending_review')
     and not exists (
       select 1 from public.marketplace_notifications mn
       where mn.application_review_event_id = e.id
@@ -2198,6 +2200,7 @@ as $$
       case e.new_status
         when 'approved' then 'Runner application approved'
         when 'rejected' then 'Runner application update'
+        when 'pending_review' then 'Runner application resubmitted'
         else 'Changes requested for runner application'
       end as title,
       case
@@ -2205,6 +2208,7 @@ as $$
           'Congratulations! Your ECHO SCRIBE Runner application has been approved. Your account is now active.'
           || case when e.reason is not null then ' Note: ' || e.reason else '' end
         when e.reason is not null then e.reason
+        when e.new_status = 'pending_review' then 'Your updated application is back under Admin review.'
         else 'Your application status is now ' || replace(e.new_status, '_', ' ') || '.'
       end as body,
       'applications'::text as category,
@@ -2215,7 +2219,7 @@ as $$
       e.read_at
     from public.application_review_events e
     where e.user_id = auth.uid()
-      and e.new_status in ('approved', 'rejected', 'changes_requested')
+      and e.new_status in ('approved', 'rejected', 'changes_requested', 'pending_review')
       and not exists (
         select 1 from public.marketplace_notifications mn
         where mn.application_review_event_id = e.id

@@ -46,7 +46,7 @@ test('3. order-lifecycle-email Edge Function enforces JWT, CORS allowlist, UUID/
   const edgeTs = read('supabase/functions/order-lifecycle-email/index.ts');
 
   assert.match(edgeTs, /requireUser\(req\)/);
-  assert.match(edgeTs, /ALLOWED_ORIGINS\.has\(origin\)/);
+  assert.match(edgeTs, /isAllowedOrigin\(origin\)/);
   assert.match(edgeTs, /ORDER_EMAIL_EVENTS\.has\(event\)/);
   assert.match(edgeTs, /finance_actor_is_admin/);
   assert.match(edgeTs, /forbidden_not_participant[\s\S]*403/);

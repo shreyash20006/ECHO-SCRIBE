@@ -87,7 +87,7 @@ begin
   from (
     select amount_paise from public.payments where status = 'captured' and created_at < v_cutoff
     union all
-    select amount_paise from public.cod_collections where created_at < v_cutoff
+    select amount_paise from public.cod_collections where collected_at < v_cutoff
   ) t;
 
   if v_prev_revenue_paise > 0 then
@@ -131,11 +131,16 @@ begin
   select coalesce(sum(amount_paise), 0) into v_cod_collections_paise from public.cod_collections;
 
   if exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'worker_earnings') then
-    select coalesce(sum(amount_paise), 0) into v_pending_payouts_paise from public.worker_earnings where payout_batch_id is null;
+    select coalesce(sum(round(net_amount * 100)), 0) into v_pending_payouts_paise
+    from public.worker_earnings
+    where payout_id is null;
   end if;
 
   -- 7. PLATFORM HEALTH
-  if exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'notification_outbox') then
+  if exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'notification_push_outbox') then
+    select count(*) into v_pending_notifications from public.notification_push_outbox where status = 'pending';
+    select count(*) into v_failed_notifications from public.notification_push_outbox where status = 'failed';
+  elsif exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'notification_outbox') then
     select count(*) into v_pending_notifications from public.notification_outbox where status = 'pending';
     select count(*) into v_failed_notifications from public.notification_outbox where status = 'failed';
   end if;

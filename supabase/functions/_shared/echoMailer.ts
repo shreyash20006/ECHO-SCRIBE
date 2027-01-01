@@ -326,10 +326,38 @@ export async function claimNotificationKey(
         channel,
         event_type: eventType.slice(0, 80),
         recipient: recipient.slice(0, 160),
-        status: "sent",
+        status: "pending",
       }),
     });
-    return Array.isArray(inserted) && inserted.length > 0;
+    if (Array.isArray(inserted) && inserted.length > 0) return true;
+
+    const existing = await serviceRest(
+      `growth_notification_logs?event_key=eq.${encodeURIComponent(eventKey.slice(0, 220))}&select=status,created_at`,
+    ).catch(() => []);
+    const row = Array.isArray(existing) ? existing[0] : null;
+    const status = String(row?.status || "");
+    if (status === "failed") {
+      await serviceRest(`growth_notification_logs?event_key=eq.${encodeURIComponent(eventKey.slice(0, 220))}&status=eq.failed`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify({ status: "pending", safe_error: null, created_at: new Date().toISOString() }),
+      });
+      return true;
+    }
+    const createdAt = Date.parse(String(row?.created_at || ""));
+    if (status === "pending" && Number.isFinite(createdAt) && Date.now() - createdAt > 10 * 60 * 1000) {
+      const cutoff = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+      const reclaimed = await serviceRest(
+        `growth_notification_logs?event_key=eq.${encodeURIComponent(eventKey.slice(0, 220))}&status=eq.pending&created_at=lt.${encodeURIComponent(cutoff)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json", Prefer: "return=representation" },
+          body: JSON.stringify({ created_at: new Date().toISOString(), safe_error: null }),
+        },
+      ).catch(() => []);
+      return Array.isArray(reclaimed) && reclaimed.length > 0;
+    }
+    return false;
   } catch {
     // If the optional log table isn't migrated yet, allow send rather than blocking notifications.
     return true;

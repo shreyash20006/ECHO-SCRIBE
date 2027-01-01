@@ -5,6 +5,9 @@ site_url = "https://www.echoscribe.shop"
 additional_redirect_urls = [
   "https://echo-scribe-seven.vercel.app/",
   "https://echo-scribe-seven.vercel.app/**",
+  "https://echoscribe123.netlify.app/",
+  "https://echoscribe123.netlify.app/**",
+  "https://*--echoscribe123.netlify.app/**",
   "https://www.echoscribe.shop/",
   "https://www.echoscribe.shop/**",
   "https://echoscribe.shop/",
