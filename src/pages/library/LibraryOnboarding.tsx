@@ -19,6 +19,7 @@ export function LibraryOnboardingPage() {
   const [semester, setSemester] = useState(existing?.semester ?? 1);
   const [goal, setGoal] = useState(existing?.dailyGoalMinutes ?? 45);
   const ticks = useMemo(() => Array.from({ length: 25 }, (_, index) => index), []);
+  const filledTick = Math.round(((goal - GOAL_MIN) / (GOAL_MAX - GOAL_MIN)) * (ticks.length - 1));
 
   const finish = () => {
     writeLibraryPrefs({ semester, dailyGoalMinutes: goal });
@@ -66,7 +67,11 @@ export function LibraryOnboardingPage() {
               <div className="echo-library-ruler-track" aria-hidden="true">
                 <div className="echo-library-ruler-ticks">
                   {ticks.map(tick => (
-                    <i key={tick} style={{ height: tick % 4 === 0 ? 36 : 18 }} />
+                    <i
+                      key={tick}
+                      className={tick <= filledTick ? 'is-filled' : undefined}
+                      style={{ height: tick % 4 === 0 ? 36 : 18 }}
+                    />
                   ))}
                 </div>
               </div>

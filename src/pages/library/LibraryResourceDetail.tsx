@@ -66,7 +66,8 @@ export function LibraryResourceDetailPage() {
     );
   }
 
-  const locked = !resource.file_url;
+  const premiumLocked = Boolean(resource.is_premium && Number(resource.price_paise || 0) > 0 && !resource.file_url);
+  const needsSignIn = !resource.file_url && !premiumLocked;
   const preview = resource.file_url ? validateExternalResourceUrl(resource.file_url) : null;
 
   return (
@@ -94,9 +95,11 @@ export function LibraryResourceDetailPage() {
         <article className="echo-library-card">
           <p className="echo-library-kicker">Access</p>
           <p className="echo-library-muted" style={{ margin: 0 }}>
-            {locked
+            {premiumLocked
               ? 'This premium file stays locked until it is unlocked from the Notes Store.'
-              : `${resource.download_count} recorded opens · ${resource.hosting_provider.replaceAll('_', ' ')}`}
+              : needsSignIn
+                ? 'Sign in to open this published file. The public catalog hides file links until you are signed in.'
+                : `${resource.download_count} recorded opens · ${resource.hosting_provider.replaceAll('_', ' ')}`}
           </p>
         </article>
         {preview?.embedUrl && (
@@ -114,8 +117,10 @@ export function LibraryResourceDetailPage() {
         <button type="button" className="echo-library-secondary" onClick={() => void save()}>
           {saved ? 'Saved in My Library' : 'Save to My Library'}
         </button>
-        {locked ? (
+        {premiumLocked ? (
           <Link to="/library/store" className="echo-library-primary">Unlock in Notes Store</Link>
+        ) : needsSignIn ? (
+          <Link to={`/login?next=/library/resource/${resource.id}`} className="echo-library-primary">Sign in to Start Reading</Link>
         ) : (
           <a className="echo-library-primary" href={resource.file_url!} target="_blank" rel="noopener noreferrer">
             Start Reading
