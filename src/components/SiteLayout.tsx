@@ -221,6 +221,14 @@ export function SiteLayout() {
   }, [authLoading]);
 
   useEffect(() => {
+    if (!nativeApp) return;
+    const timer = window.setTimeout(() => {
+      void hideNativeSplash();
+    }, 4500);
+    return () => window.clearTimeout(timer);
+  }, [nativeApp]);
+
+  useEffect(() => {
     if (!nativeApp || !user?.id) {
       void removePushListeners();
       return;
