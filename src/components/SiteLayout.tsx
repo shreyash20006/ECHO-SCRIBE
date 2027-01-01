@@ -155,9 +155,6 @@ export function SiteLayout() {
   const navigate = useNavigate();
   const nativeApp = isNativeApp();
   const isWorkspaceRoute = pathname.startsWith('/app') || pathname.startsWith('/admin');
-  const isStandaloneMentorship = pathname === '/mentorship';
-  const isStandaloneLibrary = pathname === '/library' || pathname.startsWith('/library/');
-  const isStandaloneRoadmap = pathname === '/roadmap' || pathname.startsWith('/roadmap/');
   const isWebAdminConsole = !nativeApp && pathname.startsWith('/admin');
   const isWebRunnerConsole = !nativeApp && pathname === '/app/runner';
   const isWebWriterConsole = !nativeApp && pathname === '/app/writer';
@@ -173,10 +170,11 @@ export function SiteLayout() {
     || pathname === '/app/refer'
   );
   const isLoggedInPublicHome = Boolean(user) && pathname === '/';
-  const hideWebChrome = isWebAdminConsole || isWebRunnerConsole || isWebWriterConsole || isWebStudentConsole || isStandaloneMentorship || isStandaloneLibrary || isStandaloneRoadmap || isLoggedInPublicHome;
+  const hideWebChrome = isWebAdminConsole || isWebRunnerConsole || isWebWriterConsole || isWebStudentConsole || isLoggedInPublicHome;
   const isLoginRoute = pathname === '/login';
-  const showInstagramSection = !nativeApp && !isWorkspaceRoute && !isStandaloneMentorship && !isStandaloneLibrary && !isStandaloneRoadmap && !isLoginRoute;
-  const showFooter = !nativeApp && !hideWebChrome && !isLoginRoute;
+  const isRoadmapViewer = pathname.startsWith('/roadmap/');
+  const showInstagramSection = !nativeApp && !isWorkspaceRoute && !isLoginRoute && !isRoadmapViewer;
+  const showFooter = !nativeApp && !hideWebChrome && !isLoginRoute && !isRoadmapViewer;
   const mobileNavItems = nativeApp && user && (isWorkspaceRoute || pathname === '/') ? getAuthorizedMobileNavItems(roles) : [];
   const nativeHeader = getNativeHeaderMeta(pathname, roles);
   const hideNativeTopbar = nativeApp && pathname === '/app';

@@ -1110,7 +1110,7 @@ export function LoginPage() {
                 onClick={() => { setSignInMethod('password'); setMessage(''); }}
                 className={`min-h-[40px] rounded-[8px] text-[12px] font-semibold cursor-pointer ${
                   signInMethod === 'password'
-                    ? 'bg-[#263500] text-[#D7FF81] border border-[#B6F20D]/40'
+                    ? 'bg-[#B6F20D] text-[#141F00] font-bold'
                     : 'text-[#92978F] hover:text-[#F5F5F0]'
                 }`}
               >
@@ -1121,7 +1121,7 @@ export function LoginPage() {
                 onClick={() => { setSignInMethod('otp'); setMessage(''); }}
                 className={`min-h-[40px] rounded-[8px] text-[12px] font-semibold cursor-pointer ${
                   signInMethod === 'otp'
-                    ? 'bg-[#263500] text-[#D7FF81] border border-[#B6F20D]/40'
+                    ? 'bg-[#B6F20D] text-[#141F00] font-bold'
                     : 'text-[#92978F] hover:text-[#F5F5F0]'
                 }`}
               >
