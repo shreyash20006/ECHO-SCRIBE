@@ -1222,10 +1222,22 @@
 
   .echo-connect-nav-links {
     width: 100%;
+    max-width: 100%;
     justify-content: flex-start;
     overflow-x: auto;
     flex-wrap: nowrap;
+    gap: 8px;
     padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .echo-connect-nav-links a {
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--mc-b);
+    background: var(--mc-s);
+    white-space: nowrap;
   }
 
   .mc-preview-session {

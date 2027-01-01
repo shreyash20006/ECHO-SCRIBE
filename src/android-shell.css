@@ -637,18 +637,25 @@ html.native-android-shell .metric-grid.admin-overview .metric b {
 
 /* Native Bottom Nav Polish */
 html.native-android-shell .native-bottom-nav {
-  background: var(--surface);
-  border-top: 2px solid var(--border);
-  box-shadow: 0 -4px 14px var(--shadow-card);
+  background: rgba(23, 24, 23, 0.96);
+  border-top: 1px solid var(--border);
+  box-shadow: none;
   padding: 6px max(8px, var(--safe-right)) calc(6px + var(--safe-bottom)) max(8px, var(--safe-left));
   gap: 4px;
 }
 
 html.native-android-shell .native-bottom-link {
   min-height: 52px;
-  border-radius: 0;
+  border-radius: 14px;
   font-size: 10px;
   font-weight: 800;
+}
+
+html.native-android-shell .native-bottom-link.active {
+  background: #b6f20d;
+  color: #141f00;
+  border-color: transparent;
+  box-shadow: none;
 }
 
 html.native-android-shell main.with-native-bottom-nav {

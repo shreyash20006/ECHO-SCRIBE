@@ -320,23 +320,30 @@
   .echo-split-auth,
   .echo-split-auth[data-mode='signup'] {
     grid-template-columns: 1fr;
-    gap: 18px;
-    padding-top: 18px;
-    padding-bottom: 36px;
-  }
-  .echo-split-auth .echo-stage-panel,
-  .echo-split-auth[data-mode='signup'] .echo-stage-panel {
-    order: 1;
+    gap: 16px;
     min-height: auto;
-    padding: 8px 4px;
-  }
-  .echo-stage-panel[data-mode='signup'],
-  .echo-stage-panel[data-mode='done'] {
-    padding: 20px;
+    padding-top: 8px;
+    padding-bottom: 28px;
   }
   .echo-split-auth .auth-card,
   .echo-split-auth[data-mode='signup'] .auth-card {
+    order: 1;
+  }
+  .echo-split-auth .echo-stage-panel,
+  .echo-split-auth[data-mode='signup'] .echo-stage-panel {
     order: 2;
+    min-height: auto;
+    padding: 8px 4px;
+  }
+  .echo-split-auth[data-mode='login'] .echo-stage-panel {
+    display: none;
+  }
+  .echo-stage-panel[data-mode='signup'],
+  .echo-stage-panel[data-mode='done'] {
+    padding: 18px;
+  }
+  .echo-split-auth .auth-card h2 {
+    font-size: clamp(28px, 8vw, 34px);
   }
 }
 

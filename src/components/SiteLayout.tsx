@@ -174,8 +174,9 @@ export function SiteLayout() {
   );
   const isLoggedInPublicHome = Boolean(user) && pathname === '/';
   const hideWebChrome = isWebAdminConsole || isWebRunnerConsole || isWebWriterConsole || isWebStudentConsole || isStandaloneMentorship || isStandaloneLibrary || isStandaloneRoadmap || isLoggedInPublicHome;
-  const showInstagramSection = !nativeApp && !isWorkspaceRoute && !isStandaloneMentorship && !isStandaloneLibrary && !isStandaloneRoadmap;
-  const showFooter = !nativeApp && !hideWebChrome;
+  const isLoginRoute = pathname === '/login';
+  const showInstagramSection = !nativeApp && !isWorkspaceRoute && !isStandaloneMentorship && !isStandaloneLibrary && !isStandaloneRoadmap && !isLoginRoute;
+  const showFooter = !nativeApp && !hideWebChrome && !isLoginRoute;
   const mobileNavItems = nativeApp && user && (isWorkspaceRoute || pathname === '/') ? getAuthorizedMobileNavItems(roles) : [];
   const nativeHeader = getNativeHeaderMeta(pathname, roles);
   const hideNativeTopbar = nativeApp && pathname === '/app';
