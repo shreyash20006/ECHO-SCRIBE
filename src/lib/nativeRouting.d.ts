@@ -32,7 +32,7 @@ export function resolveNativeBackDecision(params: {
 }): NativeBackDecision;
 
 export type MobileNavItem = {
-  id: 'home' | 'orders' | 'new_order' | 'writer' | 'runner' | 'admin' | 'profile';
+  id: 'home' | 'orders' | 'new_order' | 'library' | 'writer' | 'runner' | 'alerts' | 'admin' | 'profile';
   label: string;
   to: string;
 };

@@ -110,23 +110,14 @@ function useAndroidReleaseManifest() {
 
 export function LandingPage() {
   const { user, roles, loading: authLoading } = useAuth();
-  const [animateFirstVisit, setAnimateFirstVisit] = useState(false);
   const [isAuthCallback] = useState(() => {
     if (typeof window === 'undefined') return false;
     const params = new URLSearchParams(window.location.search);
     const hash = window.location.hash || '';
     return params.has('code') || /(?:^|[#&])(access_token|refresh_token)=/.test(hash);
   });
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      if (window.sessionStorage.getItem('echo-scribe-home-intro') === '1') return;
-      window.sessionStorage.setItem('echo-scribe-home-intro', '1');
-      setAnimateFirstVisit(true);
-    } catch {
-      // Keep the home page immediately available when session storage is blocked.
-    }
-  }, []);
+  const [welcomeBusy, setWelcomeBusy] = useState<'google' | 'microsoft' | ''>('');
+  const [welcomeError, setWelcomeError] = useState('');
   if (!isNativeApp() && isAuthCallback) {
     if (authLoading) {
       return <BrandedSplashScreen message="Signing you in…" />;
@@ -142,46 +133,39 @@ export function LandingPage() {
     if (user) {
       return <Navigate to={getRoleLandingPath(roles)} replace />;
     }
+    const startWelcomeOAuth = async (provider: 'google' | 'microsoft') => {
+      if (welcomeBusy) return;
+      setWelcomeBusy(provider);
+      setWelcomeError('');
+      void triggerNativeHaptic('light');
+      const result = provider === 'google'
+        ? await startGoogleOAuth('/app')
+        : await startMicrosoftOAuth('/app');
+      if (result.error) setWelcomeError(result.error.message || 'Sign-in could not start. Please try again.');
+      setWelcomeBusy('');
+    };
     return (
-      <section className={`section-wrap native-welcome-wrap${animateFirstVisit ? ' homepage-intro' : ''}`}>
-        <div className="native-welcome-hero">
-          <div className="native-welcome-brand">
-            <img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" />
-            <div>
-              <div className="eyebrow"><span className="pulse" /> CAMPUS SERVICE · ANDROID</div>
-              <small>Student to student. On campus.</small>
-            </div>
-          </div>
-          <h1>Skip the writing.<br /><span>Track every</span><br />handover.</h1>
-          <p className="native-welcome-lede">
-            Request handwritten lab manuals, compare writer quotes, and follow verified campus pickups &amp; returns in one place.
-          </p>
-          <div className="native-welcome-actions">
-            <Link className="button full" to="/login" onClick={() => void triggerNativeHaptic('light')}>
-              Sign in <ArrowRight />
-            </Link>
-            <Link className="native-secondary-btn" to="/login?mode=signup" onClick={() => void triggerNativeHaptic('light')}>
-              Create account <ArrowUpRight size={17} />
-            </Link>
-          </div>
+      <section className="echo-native-welcome">
+        <b className="echo-native-brand"><span aria-hidden="true">■</span> Echo Scribe</b>
+        <h1>Start Your<br />First Order</h1>
+        <p>Manuals, orders and wallet in one place.</p>
+        <div className="echo-native-welcome-art" aria-hidden="true">
+          <svg width="260" height="220" viewBox="0 0 260 220">
+            <path d="M30 140l100-50 100 50-100 50z" fill="#F3DFAE" />
+            <path d="M30 118l100-50 100 50-100 50z" fill="#fff" stroke="#D8D5CC" />
+            <path d="M30 96l100-50 100 50-100 50z" fill="#E8B44C" />
+          </svg>
         </div>
-        <div className="native-welcome-highlights">
-          <div className="native-highlight-pill"><BookOpen size={16} /> <span>Manual requests &amp; quotes</span></div>
-          <div className="native-highlight-pill"><Truck size={16} /> <span>QR &amp; OTP verified pickups</span></div>
-          <div className="native-highlight-pill"><ShieldCheck size={16} /> <span>Cashfree protected checkout</span></div>
-        </div>
-        <div className="native-welcome-links">
-          <Link to="/how-it-works">How it works <ChevronRight size={15} /></Link>
-          <Link to="/about">About us <ChevronRight size={15} /></Link>
-          <Link to="/pricing">Pricing &amp; quotes <ChevronRight size={15} /></Link>
-          <Link to="/join/writer">Apply as a writer <ChevronRight size={15} /></Link>
-          <Link to="/join/delivery-partner">Apply as a runner <ChevronRight size={15} /></Link>
-          <div className="native-legal-links">
-            <Link to="/terms">Terms</Link>
-            <span>·</span>
-            <Link to="/privacy">Privacy</Link>
-          </div>
-        </div>
+        {welcomeError && <p className="echo-native-welcome-error" role="alert">{welcomeError}</p>}
+        <button type="button" className="echo-native-oauth" disabled={Boolean(welcomeBusy)} onClick={() => void startWelcomeOAuth('google')}>
+          <span aria-hidden="true">G</span> {welcomeBusy === 'google' ? 'Opening Google…' : 'Continue with Google'}
+        </button>
+        <button type="button" className="echo-native-oauth" disabled={Boolean(welcomeBusy)} onClick={() => void startWelcomeOAuth('microsoft')}>
+          <span aria-hidden="true">M</span> {welcomeBusy === 'microsoft' ? 'Opening Microsoft…' : 'Continue with Microsoft'}
+        </button>
+        <Link className="echo-native-primary" to="/login" onClick={() => void triggerNativeHaptic('light')}>
+          Sign In / Sign Up →
+        </Link>
       </section>
     );
   }
@@ -1043,20 +1027,7 @@ export function LoginPage() {
         ? 'signup'
         : 'login';
 
-  return (
-    <div className="echo-auth-stage">
-      <LoginBackdrop3D />
-      <div className="section-wrap echo-auth-screen echo-split-auth" data-mode={splitAuthMode}>
-      <EchoAuthStagePanel
-        mode={splitAuthMode}
-        name={fullName}
-        email={sentEmail || email}
-        avatarUrl={previewAvatarUrl}
-        avatarZoom={previewAvatarZoom}
-        verified={otpVisualState === 'verified'}
-      />
-      <div className="auth-card">
-        {/* Stitch Auth Flow Tabs */}
+  const authFlowTabs = (
         <div className="grid grid-cols-3 gap-1 p-1 rounded-[12px] bg-[#0A0A0A] border border-[#343834] mb-4" role="tablist" aria-label="Authentication flow">
           <button
             type="button"
@@ -1099,7 +1070,25 @@ export function LoginPage() {
             Verify OTP
           </button>
         </div>
+  );
 
+  return (
+    <div className="echo-auth-stage">
+      {!isNativeApp() && <LoginBackdrop3D />}
+      <div className="section-wrap echo-auth-screen echo-split-auth" data-mode={splitAuthMode}>
+      <EchoAuthStagePanel
+        mode={splitAuthMode}
+        name={fullName}
+        email={sentEmail || email}
+        avatarUrl={previewAvatarUrl}
+        avatarZoom={previewAvatarZoom}
+        verified={otpVisualState === 'verified'}
+      />
+      <div className="auth-card">
+        {isNativeApp() && (
+          <b className="echo-native-brand"><span aria-hidden="true">■</span> Echo Scribe</b>
+        )}
+        {!isNativeApp() && authFlowTabs}
         <div className="eyebrow">
           {stage === 'forgot' || stage === 'forgot_reset' || stage === 'forgot_done'
             ? 'PASSWORD RECOVERY'
@@ -1109,15 +1098,18 @@ export function LoginPage() {
         </div>
         <h2>
           {stage === 'forgot'
-            ? 'Reset your password.'
+            ? (isNativeApp() ? 'Reset password' : 'Reset your password.')
             : stage === 'forgot_reset'
-              ? 'Enter recovery code.'
+              ? (isNativeApp() ? 'Verify email' : 'Enter recovery code.')
               : stage === 'forgot_done'
                 ? 'Password updated.'
-                : signupMode
-                  ? 'Create your account.'
-                  : 'Let’s get you in.'}
+                : stage === 'otp'
+                  ? (isNativeApp() ? 'Verify email' : 'Let’s get you in.')
+                  : signupMode
+                    ? (isNativeApp() ? 'Create account' : 'Create your account.')
+                    : (isNativeApp() ? 'Welcome back' : 'Let’s get you in.')}
         </h2>
+        {isNativeApp() && authFlowTabs}
         <p>
           {stage === 'forgot' || stage === 'forgot_reset' || stage === 'forgot_done'
             ? `Recover access with your registered email and an ${OTP_LENGTH}-digit verification code.`
@@ -1134,7 +1126,7 @@ export function LoginPage() {
                 <MicrosoftMark /> {busyAction === 'microsoft' ? 'Opening Microsoft…' : 'Continue with Microsoft'}
               </button>
             </div>
-            <div className="divider"><span>OR CONTINUE WITH EMAIL</span></div>
+            <div className="divider"><span>{isNativeApp() ? 'or use email' : 'OR CONTINUE WITH EMAIL'}</span></div>
           </>
         )}
 
@@ -1197,6 +1189,54 @@ export function LoginPage() {
                   {busyAction === 'send' ? 'Sending…' : 'Send email code'} <ArrowRight />
                 </button>
               </form>
+            ) : isNativeApp() ? (
+              <form className="echo-native-auth-form" onSubmit={e => { e.preventDefault(); void passwordSignIn(); }} noValidate>
+                <label htmlFor="login-email">Email or @username</label>
+                <input
+                  id="login-email"
+                  required
+                  type="text"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  autoComplete="username"
+                  placeholder="you@example.com or @username"
+                  value={email}
+                  onChange={e => {
+                    setEmail(e.target.value);
+                    if (message) { setMessage(''); setMessageKind('info'); }
+                  }}
+                />
+                <label htmlFor="login-password">Password</label>
+                <input
+                  id="login-password"
+                  required
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={e => {
+                    setPassword(e.target.value);
+                    if (message) { setMessage(''); setMessageKind('info'); }
+                  }}
+                />
+                <button
+                  type="button"
+                  className="echo-native-otp-link"
+                  onClick={() => { setStage('forgot'); setMessage(''); setMessageKind('info'); }}
+                >
+                  Forgot password? →
+                </button>
+                <button
+                  type="button"
+                  className="echo-native-otp-link"
+                  onClick={() => { setSignInMethod('otp'); setMessage(''); }}
+                >
+                  Email me an OTP →
+                </button>
+                <button type="submit" className="button full" disabled={busy}>
+                  {busyAction === 'password' ? 'Signing in…' : 'Sign In →'}
+                </button>
+              </form>
             ) : (
               <form onSubmit={e => { e.preventDefault(); void passwordSignIn(); }} noValidate>
                 <label htmlFor="login-email">Email or username</label>
@@ -1253,6 +1293,7 @@ export function LoginPage() {
               </form>
             )}
 
+            {!isNativeApp() && (
             <p className="text-[12px] text-[#92978F] text-center m-0 pt-1">
               New to ECHO SCRIBE?{' '}
               <button
@@ -1263,6 +1304,7 @@ export function LoginPage() {
                 Create an account
               </button>
             </p>
+            )}
           </div>
         )}
 
@@ -1279,7 +1321,7 @@ export function LoginPage() {
               onChange={e => { setFullName(e.target.value); if (message) { setMessage(''); setMessageKind('info'); } }}
             />
             <div
-              className="echo-avatar-picker"
+              className={isNativeApp() ? 'echo-avatar-picker echo-native-avatar-source' : 'echo-avatar-picker'}
               role="button"
               tabIndex={0}
               onClick={() => avatarFileInputRef.current?.click()}
@@ -1361,7 +1403,7 @@ export function LoginPage() {
                 );
               })}
             </div>
-            <label htmlFor="login-email">Email address</label>
+            <label htmlFor="login-email">{isNativeApp() ? 'Email' : 'Email address'}</label>
             <input
               id="login-email"
               required
@@ -1374,7 +1416,7 @@ export function LoginPage() {
               value={email}
               onChange={e => { setEmail(e.target.value); if (message) { setMessage(''); setMessageKind('info'); } }}
             />
-            <label htmlFor="signup-mobile">Mobile number</label>
+            <label htmlFor="signup-mobile">{isNativeApp() ? 'Mobile number (contact only)' : 'Mobile number'}</label>
             <input
               id="signup-mobile"
               required
@@ -1427,6 +1469,15 @@ export function LoginPage() {
                 {showConfirmPassword ? <EyeOff size={17} /> : <Eye size={17} />}
               </button>
             </div>
+            {isNativeApp() && (
+              <button
+                type="button"
+                className="echo-native-otp-link"
+                onClick={() => avatarFileInputRef.current?.click()}
+              >
+                {previewAvatarUrl ? 'Change avatar →' : 'Choose avatar →'}
+              </button>
+            )}
             <label className="flex items-start gap-2.5 text-[12px] text-[#C8CDC4] cursor-pointer min-h-[44px] pt-1">
               <input
                 type="checkbox"
@@ -1434,15 +1485,27 @@ export function LoginPage() {
                 onChange={e => { setTermsAccepted(e.target.checked); if (message) { setMessage(''); setMessageKind('info'); } }}
               />
               <span>
-                I agree to the{' '}
-                <Link to="/terms" className="text-[#B6F20D] underline">Terms &amp; Conditions</Link>{' '}
-                and{' '}
-                <Link to="/privacy" className="text-[#B6F20D] underline">Privacy Policy</Link>.
+                {isNativeApp() ? (
+                  <>
+                    I accept{' '}
+                    <Link to="/terms">Terms</Link>
+                    {' & '}
+                    <Link to="/privacy">Privacy</Link>
+                  </>
+                ) : (
+                  <>
+                    I agree to the{' '}
+                    <Link to="/terms" className="text-[#B6F20D] underline">Terms &amp; Conditions</Link>{' '}
+                    and{' '}
+                    <Link to="/privacy" className="text-[#B6F20D] underline">Privacy Policy</Link>.
+                  </>
+                )}
               </span>
             </label>
             <button type="submit" className="button full" disabled={busy}>
-              {busyAction === 'password' ? 'Creating account…' : 'Create account'} <ArrowRight />
+              {busyAction === 'password' ? 'Creating account…' : (isNativeApp() ? 'Sign Up →' : <>Create account <ArrowRight /></>)}
             </button>
+            {!isNativeApp() && (
             <p className="text-[12px] text-[#92978F] text-center m-0 pt-1">
               Already registered?{' '}
               <button
@@ -1453,6 +1516,7 @@ export function LoginPage() {
                 Sign in
               </button>
             </p>
+            )}
           </form>
         )}
 
@@ -1635,6 +1699,7 @@ export function LoginPage() {
             {message}
           </div>
         )}
+        {!isNativeApp() && (
         <div className="flex flex-wrap items-center justify-between gap-2 pt-3 mt-2 border-t border-[#343834] text-[11px] text-[#92978F]">
           <span className="inline-flex items-center gap-1.5"><LockKeyhole size={14} /> Single-use codes · Encrypted session</span>
           <span className="inline-flex items-center gap-3">
@@ -1642,6 +1707,7 @@ export function LoginPage() {
             <Link to="/privacy" className="text-[#C8CDC4] hover:text-[#B6F20D]">Privacy</Link>
           </span>
         </div>
+        )}
       </div>
       </div>
     </div>

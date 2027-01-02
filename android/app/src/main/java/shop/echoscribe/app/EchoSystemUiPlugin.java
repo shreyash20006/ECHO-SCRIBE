@@ -23,9 +23,9 @@ public class EchoSystemUiPlugin extends Plugin {
     private static final String PREFS_NAME = "CapacitorStorage";
     private static final String THEME_PREF_KEY = "echo_theme_preference";
 
-    private static final String LIGHT_STATUS_BAR = "#F7F7F2";
-    private static final String LIGHT_NAV_BAR = "#F7F7F2";
-    private static final String LIGHT_BG = "#F7F7F2";
+    private static final String LIGHT_STATUS_BAR = "#F5F5F3";
+    private static final String LIGHT_NAV_BAR = "#F5F5F3";
+    private static final String LIGHT_BG = "#F5F5F3";
 
     private static final String DARK_STATUS_BAR = "#0C0D0A";
     private static final String DARK_NAV_BAR = "#151712";

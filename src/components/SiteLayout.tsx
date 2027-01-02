@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType, type NavigateFunction } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, ChevronDown, ClipboardList, Home, Instagram, Linkedin, LogOut, Mail, Menu, PenTool, PlusCircle, Settings, ShieldCheck, Truck, UserRound, WifiOff, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Bell, BookOpen, ChevronDown, ClipboardList, Home, Instagram, Linkedin, LogOut, Mail, Menu, PenTool, PlusCircle, Settings, ShieldCheck, Truck, UserRound, WifiOff, X } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { signOutAndRedirect } from '../auth/signOut.js';
 import { clearAllNativeAuthStorage } from '../lib/supabaseStorage';
@@ -105,6 +105,8 @@ function getNativeHeaderMeta(pathname: string, roles: string[]): { title: string
   if (pathname === '/app/writer') return { title: 'Writer Work', badge, showBack: false };
   if (pathname === '/app/runner') return { title: 'Runner', badge, showBack: false };
   if (pathname === '/app/profile') return { title: 'Profile', badge, showBack: false };
+  if (pathname === '/app/alerts') return { title: 'Alerts', badge, showBack: false };
+  if (pathname === '/library' || pathname.startsWith('/library/')) return { title: 'Library', badge, showBack: pathname !== '/library' };
   if (pathname === '/app/handover') return { title: 'Handover', badge, showBack: true };
   if (pathname.startsWith('/app/application/')) return { title: 'Application', badge, showBack: true };
   if (pathname.startsWith('/admin/runner-applications/')) return { title: 'Runner Review', badge, showBack: true };
@@ -123,8 +125,10 @@ const bottomNavIcons: Record<MobileNavItem['id'], typeof Home> = {
   home: Home,
   orders: ClipboardList,
   new_order: PlusCircle,
+  library: BookOpen,
   writer: PenTool,
   runner: Truck,
+  alerts: Bell,
   admin: ShieldCheck,
   profile: UserRound,
 };
@@ -175,19 +179,24 @@ export function SiteLayout() {
   );
 
   useEffect(() => {
-    const phase1 = pathname === '/login'
+    const phase1 = nativeApp
+      || pathname === '/login'
       || pathname === '/app'
       || pathname.startsWith('/app/orders')
       || pathname === '/app/wallet'
       || pathname === '/app/handover'
       || pathname === '/__course-flow-preview';
     document.documentElement.classList.toggle('echo-light-phase1', phase1);
-    return () => document.documentElement.classList.remove('echo-light-phase1');
-  }, [pathname]);
+    document.documentElement.classList.toggle('echo-native-app', nativeApp);
+    return () => {
+      document.documentElement.classList.remove('echo-light-phase1');
+      document.documentElement.classList.remove('echo-native-app');
+    };
+  }, [pathname, nativeApp]);
   const hideWebChrome = isWebAdminConsole || isWebRunnerConsole || isWebWriterConsole || isWebStudentConsole || isStandaloneMentorship || isStandaloneLibrary || isStandaloneRoadmap;
   const showInstagramSection = !nativeApp && !isWorkspaceRoute && !isStandaloneMentorship && !isStandaloneLibrary && !isStandaloneRoadmap;
   const showFooter = !nativeApp && !hideWebChrome;
-  const mobileNavItems = nativeApp && user && (isWorkspaceRoute || pathname === '/') ? getAuthorizedMobileNavItems(roles) : [];
+  const mobileNavItems = nativeApp && user && (isWorkspaceRoute || pathname === '/' || isStandaloneLibrary) ? getAuthorizedMobileNavItems(roles) : [];
   const nativeHeader = getNativeHeaderMeta(pathname, roles);
   const headerHidden = useHideOnScroll(pathname, open || accountOpen);
 
@@ -377,6 +386,7 @@ export function SiteLayout() {
       </div>
     )}
     {nativeApp ? (
+      (!user && (pathname === '/' || pathname === '/login')) ? null : (
       <header className="native-app-topbar">
         <div className="native-app-topbar-left">
           {nativeHeader.showBack && (
@@ -394,12 +404,11 @@ export function SiteLayout() {
               <ArrowLeft size={19} aria-hidden="true" />
             </button>
           )}
-          <Link to={user ? '/app' : '/'} className="wordmark native-wordmark" aria-label="ECHO SCRIBE home">
-            <img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" />
+          <Link to={user ? '/app' : '/'} className="echo-native-brand native-wordmark" aria-label="ECHO SCRIBE home">
+            <span aria-hidden="true">■</span> Echo Scribe
           </Link>
           <div className="native-app-title-group">
             <b>{nativeHeader.title}</b>
-            {user && nativeHeader.badge && <span className="native-role-chip">{nativeHeader.badge}</span>}
           </div>
         </div>
         <div className="native-app-topbar-actions">
@@ -420,6 +429,7 @@ export function SiteLayout() {
           )}
         </div>
       </header>
+      )
     ) : !hideWebChrome ? (
       <header className="topbar" data-header-hidden={headerHidden ? 'true' : 'false'}>
         <Link to="/" className="wordmark" aria-label="ECHO SCRIBE home"><img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" /></Link>
@@ -499,9 +509,15 @@ export function SiteLayout() {
       <nav className="native-bottom-nav" aria-label="App navigation">
         {mobileNavItems.map(item => {
           const Icon = bottomNavIcons[item.id];
-          const active = item.to.startsWith('/app?') || item.to === '/app'
+          const active = item.id === 'home'
             ? pathname === '/app'
-            : pathname.startsWith(item.to);
+            : item.id === 'orders'
+              ? pathname === '/app/orders'
+              : item.id === 'new_order'
+                ? pathname === '/app/orders/new'
+                : item.id === 'library'
+                  ? pathname === '/library' || pathname.startsWith('/library/')
+                  : pathname === item.to || pathname.startsWith(`${item.to}/`);
           return (
             <Link
               key={item.id}
