@@ -648,7 +648,69 @@ html.native-android-shell .echo-split-auth {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
-  padding: 8px 0 20px !important;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 20px 12px !important;
+}
+
+html.echo-native-app .auth-card,
+html.native-android-shell .auth-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+html.echo-native-app .auth-card h2,
+html.native-android-shell .auth-card h2 {
+  order: 0;
+}
+
+html.echo-native-app .echo-native-auth-form,
+html.native-android-shell .echo-native-auth-form,
+html.echo-native-app .auth-card form,
+html.native-android-shell .auth-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+html.echo-native-app .auth-card label,
+html.native-android-shell .auth-card label {
+  background: transparent !important;
+  border: 0 !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: #141414 !important;
+}
+
+html.echo-native-app .auth-card input:not([type="checkbox"]):not([type="file"]):not([type="range"]),
+html.native-android-shell .auth-card input:not([type="checkbox"]):not([type="file"]):not([type="range"]) {
+  height: 44px;
+  margin-top: 2px;
+}
+
+html.echo-native-app .divider,
+html.native-android-shell .divider {
+  color: #66665F !important;
+  font-size: 12px;
+}
+
+html.echo-native-app .echo-native-avatar-source,
+html.echo-native-app .auth-card [aria-label="Choose a preset avatar"],
+html.native-android-shell .echo-native-avatar-source,
+html.native-android-shell .auth-card [aria-label="Choose a preset avatar"] {
+  display: none !important;
+}
+
+html.echo-native-app .auth-card .button.full,
+html.native-android-shell .auth-card .button.full {
+  min-height: 52px;
+  background: #141414 !important;
+  color: #fff !important;
+  border-radius: 14px !important;
+}
+
+html.echo-native-app .auth-card .relative > button[aria-label*="password"],
+html.native-android-shell .auth-card .relative > button[aria-label*="password"] {
+  display: none;
 }
 
 html.echo-native-app .auth-card .text-\[\#B6F20D\],
@@ -696,10 +758,8 @@ html.native-android-shell .auth-card [role="tab"][aria-selected="true"] {
 
 html.echo-native-app .oauth-button,
 html.echo-native-app .auth-card input,
-html.echo-native-app .auth-card label,
 html.native-android-shell .oauth-button,
-html.native-android-shell .auth-card input,
-html.native-android-shell .auth-card label {
+html.native-android-shell .auth-card input {
   background: #fff !important;
   color: #141414 !important;
   border-color: #ECEAE4 !important;

@@ -1027,23 +1027,7 @@ export function LoginPage() {
         ? 'signup'
         : 'login';
 
-  return (
-    <div className="echo-auth-stage">
-      {!isNativeApp() && <LoginBackdrop3D />}
-      <div className="section-wrap echo-auth-screen echo-split-auth" data-mode={splitAuthMode}>
-      <EchoAuthStagePanel
-        mode={splitAuthMode}
-        name={fullName}
-        email={sentEmail || email}
-        avatarUrl={previewAvatarUrl}
-        avatarZoom={previewAvatarZoom}
-        verified={otpVisualState === 'verified'}
-      />
-      <div className="auth-card">
-        {isNativeApp() && (
-          <b className="echo-native-brand"><span aria-hidden="true">■</span> Echo Scribe</b>
-        )}
-        {/* Stitch Auth Flow Tabs */}
+  const authFlowTabs = (
         <div className="grid grid-cols-3 gap-1 p-1 rounded-[12px] bg-[#0A0A0A] border border-[#343834] mb-4" role="tablist" aria-label="Authentication flow">
           <button
             type="button"
@@ -1086,7 +1070,25 @@ export function LoginPage() {
             Verify OTP
           </button>
         </div>
+  );
 
+  return (
+    <div className="echo-auth-stage">
+      {!isNativeApp() && <LoginBackdrop3D />}
+      <div className="section-wrap echo-auth-screen echo-split-auth" data-mode={splitAuthMode}>
+      <EchoAuthStagePanel
+        mode={splitAuthMode}
+        name={fullName}
+        email={sentEmail || email}
+        avatarUrl={previewAvatarUrl}
+        avatarZoom={previewAvatarZoom}
+        verified={otpVisualState === 'verified'}
+      />
+      <div className="auth-card">
+        {isNativeApp() && (
+          <b className="echo-native-brand"><span aria-hidden="true">■</span> Echo Scribe</b>
+        )}
+        {!isNativeApp() && authFlowTabs}
         <div className="eyebrow">
           {stage === 'forgot' || stage === 'forgot_reset' || stage === 'forgot_done'
             ? 'PASSWORD RECOVERY'
@@ -1107,6 +1109,7 @@ export function LoginPage() {
                     ? (isNativeApp() ? 'Create account' : 'Create your account.')
                     : (isNativeApp() ? 'Welcome back' : 'Let’s get you in.')}
         </h2>
+        {isNativeApp() && authFlowTabs}
         <p>
           {stage === 'forgot' || stage === 'forgot_reset' || stage === 'forgot_done'
             ? `Recover access with your registered email and an ${OTP_LENGTH}-digit verification code.`
@@ -1123,7 +1126,7 @@ export function LoginPage() {
                 <MicrosoftMark /> {busyAction === 'microsoft' ? 'Opening Microsoft…' : 'Continue with Microsoft'}
               </button>
             </div>
-            <div className="divider"><span>OR CONTINUE WITH EMAIL</span></div>
+            <div className="divider"><span>{isNativeApp() ? 'or use email' : 'OR CONTINUE WITH EMAIL'}</span></div>
           </>
         )}
 
@@ -1186,6 +1189,54 @@ export function LoginPage() {
                   {busyAction === 'send' ? 'Sending…' : 'Send email code'} <ArrowRight />
                 </button>
               </form>
+            ) : isNativeApp() ? (
+              <form className="echo-native-auth-form" onSubmit={e => { e.preventDefault(); void passwordSignIn(); }} noValidate>
+                <label htmlFor="login-email">Email or @username</label>
+                <input
+                  id="login-email"
+                  required
+                  type="text"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  autoComplete="username"
+                  placeholder="you@example.com or @username"
+                  value={email}
+                  onChange={e => {
+                    setEmail(e.target.value);
+                    if (message) { setMessage(''); setMessageKind('info'); }
+                  }}
+                />
+                <label htmlFor="login-password">Password</label>
+                <input
+                  id="login-password"
+                  required
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={e => {
+                    setPassword(e.target.value);
+                    if (message) { setMessage(''); setMessageKind('info'); }
+                  }}
+                />
+                <button
+                  type="button"
+                  className="echo-native-otp-link"
+                  onClick={() => { setStage('forgot'); setMessage(''); setMessageKind('info'); }}
+                >
+                  Forgot password? →
+                </button>
+                <button
+                  type="button"
+                  className="echo-native-otp-link"
+                  onClick={() => { setSignInMethod('otp'); setMessage(''); }}
+                >
+                  Email me an OTP →
+                </button>
+                <button type="submit" className="button full" disabled={busy}>
+                  {busyAction === 'password' ? 'Signing in…' : 'Sign In →'}
+                </button>
+              </form>
             ) : (
               <form onSubmit={e => { e.preventDefault(); void passwordSignIn(); }} noValidate>
                 <label htmlFor="login-email">Email or username</label>
@@ -1239,18 +1290,10 @@ export function LoginPage() {
                 <button type="submit" className="button full" disabled={busy}>
                   {busyAction === 'password' ? 'Signing in…' : 'Sign in'} <ArrowRight />
                 </button>
-                {isNativeApp() && (
-                  <button
-                    type="button"
-                    className="echo-native-otp-link"
-                    onClick={() => { setSignInMethod('otp'); setMessage(''); }}
-                  >
-                    Email me an OTP →
-                  </button>
-                )}
               </form>
             )}
 
+            {!isNativeApp() && (
             <p className="text-[12px] text-[#92978F] text-center m-0 pt-1">
               New to ECHO SCRIBE?{' '}
               <button
@@ -1261,6 +1304,7 @@ export function LoginPage() {
                 Create an account
               </button>
             </p>
+            )}
           </div>
         )}
 
@@ -1277,7 +1321,7 @@ export function LoginPage() {
               onChange={e => { setFullName(e.target.value); if (message) { setMessage(''); setMessageKind('info'); } }}
             />
             <div
-              className="echo-avatar-picker"
+              className={isNativeApp() ? 'echo-avatar-picker echo-native-avatar-source' : 'echo-avatar-picker'}
               role="button"
               tabIndex={0}
               onClick={() => avatarFileInputRef.current?.click()}
@@ -1359,7 +1403,7 @@ export function LoginPage() {
                 );
               })}
             </div>
-            <label htmlFor="login-email">Email address</label>
+            <label htmlFor="login-email">{isNativeApp() ? 'Email' : 'Email address'}</label>
             <input
               id="login-email"
               required
@@ -1372,7 +1416,7 @@ export function LoginPage() {
               value={email}
               onChange={e => { setEmail(e.target.value); if (message) { setMessage(''); setMessageKind('info'); } }}
             />
-            <label htmlFor="signup-mobile">Mobile number</label>
+            <label htmlFor="signup-mobile">{isNativeApp() ? 'Mobile number (contact only)' : 'Mobile number'}</label>
             <input
               id="signup-mobile"
               required
@@ -1425,6 +1469,15 @@ export function LoginPage() {
                 {showConfirmPassword ? <EyeOff size={17} /> : <Eye size={17} />}
               </button>
             </div>
+            {isNativeApp() && (
+              <button
+                type="button"
+                className="echo-native-otp-link"
+                onClick={() => avatarFileInputRef.current?.click()}
+              >
+                {previewAvatarUrl ? 'Change avatar →' : 'Choose avatar →'}
+              </button>
+            )}
             <label className="flex items-start gap-2.5 text-[12px] text-[#C8CDC4] cursor-pointer min-h-[44px] pt-1">
               <input
                 type="checkbox"
@@ -1432,15 +1485,27 @@ export function LoginPage() {
                 onChange={e => { setTermsAccepted(e.target.checked); if (message) { setMessage(''); setMessageKind('info'); } }}
               />
               <span>
-                I agree to the{' '}
-                <Link to="/terms" className="text-[#B6F20D] underline">Terms &amp; Conditions</Link>{' '}
-                and{' '}
-                <Link to="/privacy" className="text-[#B6F20D] underline">Privacy Policy</Link>.
+                {isNativeApp() ? (
+                  <>
+                    I accept{' '}
+                    <Link to="/terms">Terms</Link>
+                    {' & '}
+                    <Link to="/privacy">Privacy</Link>
+                  </>
+                ) : (
+                  <>
+                    I agree to the{' '}
+                    <Link to="/terms" className="text-[#B6F20D] underline">Terms &amp; Conditions</Link>{' '}
+                    and{' '}
+                    <Link to="/privacy" className="text-[#B6F20D] underline">Privacy Policy</Link>.
+                  </>
+                )}
               </span>
             </label>
             <button type="submit" className="button full" disabled={busy}>
-              {busyAction === 'password' ? 'Creating account…' : 'Create account'} <ArrowRight />
+              {busyAction === 'password' ? 'Creating account…' : (isNativeApp() ? 'Sign Up →' : <>Create account <ArrowRight /></>)}
             </button>
+            {!isNativeApp() && (
             <p className="text-[12px] text-[#92978F] text-center m-0 pt-1">
               Already registered?{' '}
               <button
@@ -1451,6 +1516,7 @@ export function LoginPage() {
                 Sign in
               </button>
             </p>
+            )}
           </form>
         )}
 
@@ -1633,6 +1699,7 @@ export function LoginPage() {
             {message}
           </div>
         )}
+        {!isNativeApp() && (
         <div className="flex flex-wrap items-center justify-between gap-2 pt-3 mt-2 border-t border-[#343834] text-[11px] text-[#92978F]">
           <span className="inline-flex items-center gap-1.5"><LockKeyhole size={14} /> Single-use codes · Encrypted session</span>
           <span className="inline-flex items-center gap-3">
@@ -1640,6 +1707,7 @@ export function LoginPage() {
             <Link to="/privacy" className="text-[#C8CDC4] hover:text-[#B6F20D]">Privacy</Link>
           </span>
         </div>
+        )}
       </div>
       </div>
     </div>
