@@ -381,7 +381,7 @@ export function SiteLayout() {
         <span>{authWelcomeName}</span>
       </div>
     )}
-    {nativeApp ? (
+    {nativeApp && !(!user && (pathname === '/' || pathname === '/login')) ? (
       <header className="native-app-topbar">
         <div className="native-app-topbar-left">
           {nativeHeader.showBack && (
@@ -399,12 +399,11 @@ export function SiteLayout() {
               <ArrowLeft size={19} aria-hidden="true" />
             </button>
           )}
-          <Link to={user ? '/app' : '/'} className="wordmark native-wordmark" aria-label="ECHO SCRIBE home">
-            <img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" />
+          <Link to={user ? '/app' : '/'} className="echo-native-brand native-wordmark" aria-label="ECHO SCRIBE home">
+            <span aria-hidden="true">■</span> Echo Scribe
           </Link>
           <div className="native-app-title-group">
             <b>{nativeHeader.title}</b>
-            {user && nativeHeader.badge && <span className="native-role-chip">{nativeHeader.badge}</span>}
           </div>
         </div>
         <div className="native-app-topbar-actions">

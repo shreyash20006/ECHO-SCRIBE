@@ -137,8 +137,7 @@ export function AlertsPage() {
     <section className="section-wrap echo-alerts-page">
       <div className="echo-alerts-head">
         <div>
-          <p className="eyebrow">Inbox</p>
-          <h1>Alerts</h1>
+          <h1>Notifications</h1>
           <p>{unreadTotal > 0 ? `${unreadTotal} unread` : 'You are up to date.'}</p>
         </div>
         <div className="echo-alerts-actions">
