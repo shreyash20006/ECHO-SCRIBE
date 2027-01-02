@@ -187,7 +187,11 @@ export function SiteLayout() {
       || pathname === '/app/handover'
       || pathname === '/__course-flow-preview';
     document.documentElement.classList.toggle('echo-light-phase1', phase1);
-    return () => document.documentElement.classList.remove('echo-light-phase1');
+    document.documentElement.classList.toggle('echo-native-app', nativeApp);
+    return () => {
+      document.documentElement.classList.remove('echo-light-phase1');
+      document.documentElement.classList.remove('echo-native-app');
+    };
   }, [pathname, nativeApp]);
   const hideWebChrome = isWebAdminConsole || isWebRunnerConsole || isWebWriterConsole || isWebStudentConsole || isStandaloneMentorship || isStandaloneLibrary || isStandaloneRoadmap;
   const showInstagramSection = !nativeApp && !isWorkspaceRoute && !isStandaloneMentorship && !isStandaloneLibrary && !isStandaloneRoadmap;
@@ -381,7 +385,8 @@ export function SiteLayout() {
         <span>{authWelcomeName}</span>
       </div>
     )}
-    {nativeApp && !(!user && (pathname === '/' || pathname === '/login')) ? (
+    {nativeApp ? (
+      (!user && (pathname === '/' || pathname === '/login')) ? null : (
       <header className="native-app-topbar">
         <div className="native-app-topbar-left">
           {nativeHeader.showBack && (
@@ -424,6 +429,7 @@ export function SiteLayout() {
           )}
         </div>
       </header>
+      )
     ) : !hideWebChrome ? (
       <header className="topbar" data-header-hidden={headerHidden ? 'true' : 'false'}>
         <Link to="/" className="wordmark" aria-label="ECHO SCRIBE home"><img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" /></Link>

@@ -1239,6 +1239,15 @@ export function LoginPage() {
                 <button type="submit" className="button full" disabled={busy}>
                   {busyAction === 'password' ? 'Signing in…' : 'Sign in'} <ArrowRight />
                 </button>
+                {isNativeApp() && (
+                  <button
+                    type="button"
+                    className="echo-native-otp-link"
+                    onClick={() => { setSignInMethod('otp'); setMessage(''); }}
+                  >
+                    Email me an OTP →
+                  </button>
+                )}
               </form>
             )}
 
