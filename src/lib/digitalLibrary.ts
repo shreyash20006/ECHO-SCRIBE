@@ -32,6 +32,33 @@ export interface LibraryBranch {
   is_active: boolean;
 }
 
+export const LIBRARY_RESOURCE_SAFE_COLUMNS = [
+  'id',
+  'title',
+  'description',
+  'stream_slug',
+  'course_slug',
+  'branch_slug',
+  'university_name',
+  'academic_year',
+  'semester',
+  'subject_name',
+  'unit_name',
+  'resource_type',
+  'language',
+  'author_name',
+  'hosting_provider',
+  'file_size_bytes',
+  'is_premium',
+  'price_paise',
+  'thumbnail_url',
+  'is_published',
+  'download_count',
+  'created_by',
+  'created_at',
+  'updated_at',
+].join(',');
+
 export interface LibraryResource {
   id: string;
   title: string;
@@ -48,16 +75,29 @@ export interface LibraryResource {
   language: string;
   author_name: string;
   hosting_provider: 'google_drive' | 'supabase_storage' | 'external_link';
-  file_url: string;
-  storage_path: string | null;
+  file_url?: string;
+  storage_path?: string | null;
   file_size_bytes: number;
   is_premium: boolean;
   price_paise: number;
   thumbnail_url: string | null;
   is_published: boolean;
   download_count: number;
+  created_by?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface LibraryResourceAccess {
+  can_access: boolean;
+  reason: string;
+  requires_auth?: boolean;
+  requires_purchase?: boolean;
+  price_paise?: number;
+  hosting_provider?: string;
+  file_url?: string;
+  embed_url?: string | null;
+  expires_in?: number | null;
 }
 
 export interface LibraryContributorSubmission {
@@ -72,6 +112,7 @@ export interface LibraryContributorSubmission {
   description: string | null;
   file_url: string;
   author_name: string;
+  suggested_price_paise?: number;
   status: 'pending' | 'approved' | 'rejected';
   rejection_reason: string | null;
   created_at: string;
@@ -169,7 +210,7 @@ export async function fetchLibraryResources(filters: {
   if (!supabase) return [];
   let query = supabase
     .from('library_resources')
-    .select('*')
+    .select(LIBRARY_RESOURCE_SAFE_COLUMNS)
     .eq('is_published', true);
 
   if (filters.streamSlug) query = query.eq('stream_slug', filters.streamSlug);
@@ -201,22 +242,67 @@ export async function fetchLibraryResources(filters: {
     console.error('Error fetching library resources:', error);
     return [];
   }
-  return data ?? [];
+  return (data ?? []) as unknown as LibraryResource[];
 }
 
 /**
- * Fetch a single resource by ID.
+ * Fetch a single resource metadata row by ID (never exposes file_url or storage_path).
  */
 export async function fetchLibraryResourceById(id: string): Promise<LibraryResource | null> {
   if (!supabase) return null;
   const { data, error } = await supabase
     .from('library_resources')
-    .select('*')
+    .select(LIBRARY_RESOURCE_SAFE_COLUMNS)
     .eq('id', id)
     .single();
 
   if (error) return null;
-  return data;
+  return data as unknown as LibraryResource;
+}
+
+/**
+ * Requests server-authorized file access (short-lived signed URL for private library/
+ * objects, or authorized external link only for free/purchased/uploader/admin).
+ */
+export async function requestLibraryResourceAccess(resourceId: string): Promise<LibraryResourceAccess> {
+  if (!supabase) {
+    return { can_access: false, reason: 'unavailable' };
+  }
+  const { data, error } = await supabase.functions.invoke('library-resource-access', {
+    body: { action: 'get_access', resource_id: resourceId },
+  });
+  if (error) {
+    const ctx = error && typeof error === 'object' && 'context' in error ? (error as { context?: unknown }).context : null;
+    if (ctx instanceof Response) {
+      const payload = (await ctx.clone().json().catch(() => null)) as LibraryResourceAccess | null;
+      if (payload && typeof payload.can_access === 'boolean') return payload;
+    }
+    return { can_access: false, reason: 'error' };
+  }
+  return (data as LibraryResourceAccess) || { can_access: false, reason: 'error' };
+}
+
+/**
+ * Admin-only: fetches file_url / storage_path via Edge Function so table-level
+ * SELECT stays revoked from authenticated clients.
+ */
+export async function fetchAdminLibraryLinks(): Promise<Record<string, { file_url: string; storage_path: string | null; hosting_provider: string }>> {
+  if (!supabase) return {};
+  const { data, error } = await supabase.functions.invoke('library-resource-access', {
+    body: { action: 'list_admin_links' },
+  });
+  if (error || !Array.isArray(data?.items)) return {};
+  const map: Record<string, { file_url: string; storage_path: string | null; hosting_provider: string }> = {};
+  for (const row of data.items) {
+    if (row?.id) {
+      map[String(row.id)] = {
+        file_url: String(row.file_url || ''),
+        storage_path: row.storage_path ? String(row.storage_path) : null,
+        hosting_provider: String(row.hosting_provider || 'external_link'),
+      };
+    }
+  }
+  return map;
 }
 
 /**

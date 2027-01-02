@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType, type NavigateFunction } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, ChevronDown, ClipboardList, Home, Instagram, Linkedin, LogOut, Mail, Menu, PenTool, PlusCircle, Settings, ShieldCheck, Truck, UserRound, WifiOff, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, BookOpen, ChevronDown, ClipboardList, Home, Instagram, Linkedin, LogOut, Mail, Menu, PenTool, PlusCircle, Settings, ShieldCheck, Truck, UserRound, WifiOff, X } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { signOutAndRedirect } from '../auth/signOut.js';
 import { clearAllNativeAuthStorage } from '../lib/supabaseStorage';
@@ -102,27 +102,47 @@ function getNativeHeaderMeta(pathname: string, roles: string[]): { title: string
 
   if (pathname === '/app/orders/new') return { title: 'New Request', badge, showBack: true };
   if (pathname === '/app/orders') return { title: 'My Orders', badge, showBack: false };
+  if (pathname === '/app/explore' || pathname.startsWith('/app/explore/')) return { title: 'Explore Manuals', badge, showBack: true };
+  if (pathname === '/app/wallet') return { title: 'Echo Wallet', badge, showBack: true };
+  if (pathname === '/app/services' || pathname === '/services') return { title: 'Mini-Services', badge, showBack: true };
+  if (pathname === '/app/refer' || pathname === '/ambassador') return { title: 'Refer & Earn', badge, showBack: true };
+  if (pathname === '/app/saved') return { title: 'Saved Items', badge, showBack: true };
+  if (pathname === '/app/support') return { title: 'Help & Support', badge, showBack: true };
+  if (pathname === '/app/pricing') return { title: 'Pricing', badge, showBack: true };
+  if (pathname === '/app/mentor') return { title: 'Mentor Portal', badge, showBack: true };
+  if (pathname === '/app/organisation') return { title: 'Organisation', badge, showBack: true };
+  if (pathname === '/opportunities') return { title: 'Opportunities', badge, showBack: true };
+  if (pathname.startsWith('/library')) return { title: 'Digital Library', badge, showBack: pathname !== '/library' };
+  if (pathname.startsWith('/roadmap')) return { title: 'Career Roadmaps', badge, showBack: true };
+  if (pathname === '/mentorship') return { title: 'Mentorship', badge, showBack: true };
   if (pathname === '/app/writer') return { title: 'Writer Work', badge, showBack: false };
   if (pathname === '/app/runner') return { title: 'Runner', badge, showBack: false };
   if (pathname === '/app/profile') return { title: 'Profile', badge, showBack: false };
   if (pathname === '/app/handover') return { title: 'Handover', badge, showBack: true };
   if (pathname.startsWith('/app/application/')) return { title: 'Application', badge, showBack: true };
   if (pathname.startsWith('/admin/runner-applications/')) return { title: 'Runner Review', badge, showBack: true };
+  if (pathname.startsWith('/admin/users/')) return { title: 'Customer 360', badge, showBack: true };
+  if (pathname === '/admin/users') return { title: 'User Directory', badge, showBack: true };
   if (pathname === '/admin') return { title: 'Admin Console', badge, showBack: false };
-  if (pathname === '/app') return { title: 'Home', badge, showBack: false };
+  if (pathname === '/app') return { title: 'Echo Scribe', badge, showBack: false };
   if (pathname === '/login') return { title: 'Sign In', badge: '', showBack: true };
   if (pathname === '/how-it-works') return { title: 'How It Works', badge: '', showBack: true };
+  if (pathname === '/about' || pathname === '/about-founder') return { title: 'About', badge: '', showBack: true };
   if (pathname === '/pricing') return { title: 'Pricing', badge: '', showBack: true };
-  if (pathname.startsWith('/join/')) return { title: 'Apply', badge: '', showBack: true };
+  if (pathname.startsWith('/join/')) return { title: 'Join Partner', badge: '', showBack: true };
   if (pathname === '/terms') return { title: 'Terms', badge: '', showBack: true };
   if (pathname === '/privacy') return { title: 'Privacy', badge: '', showBack: true };
-  return { title: 'ECHO SCRIBE', badge: '', showBack: false };
+  return { title: 'Echo Scribe', badge: '', showBack: false };
 }
 
-const bottomNavIcons: Record<MobileNavItem['id'], typeof Home> = {
+type ExtendedBottomNavId = MobileNavItem['id'] | 'library';
+type ExtendedBottomNavItem = { id: ExtendedBottomNavId; label: string; to: string };
+
+const bottomNavIcons: Record<ExtendedBottomNavId, typeof Home> = {
   home: Home,
   orders: ClipboardList,
   new_order: PlusCircle,
+  library: BookOpen,
   writer: PenTool,
   runner: Truck,
   admin: ShieldCheck,
@@ -174,7 +194,24 @@ export function SiteLayout() {
   const hideWebChrome = isWebAdminConsole || isWebRunnerConsole || isWebWriterConsole || isWebStudentConsole || isStandaloneMentorship || isStandaloneLibrary || isStandaloneRoadmap;
   const showInstagramSection = !nativeApp && !isWorkspaceRoute && !isStandaloneMentorship && !isStandaloneLibrary && !isStandaloneRoadmap;
   const showFooter = !nativeApp && !hideWebChrome;
-  const mobileNavItems = nativeApp && user && (isWorkspaceRoute || pathname === '/') ? getAuthorizedMobileNavItems(roles) : [];
+  const isNativeNavRoute = isWorkspaceRoute
+    || pathname === '/'
+    || pathname.startsWith('/library')
+    || pathname.startsWith('/opportunities')
+    || pathname.startsWith('/mentorship')
+    || pathname.startsWith('/services')
+    || pathname.startsWith('/roadmap');
+  const baseMobileNavItems: ExtendedBottomNavItem[] = nativeApp && user && isNativeNavRoute ? getAuthorizedMobileNavItems(roles) : [];
+  const isStudentOnlyNav = nativeApp && user && !roles.includes('admin') && !roles.includes('writer') && !roles.includes('runner');
+  const mobileNavItems: ExtendedBottomNavItem[] = isStudentOnlyNav && baseMobileNavItems.length > 0
+    ? [
+        { id: 'home', label: 'Home', to: '/app' },
+        { id: 'orders', label: 'Orders', to: '/app/orders' },
+        { id: 'new_order', label: '+ New', to: '/app/orders/new' },
+        { id: 'library', label: 'Library', to: '/library' },
+        { id: 'profile', label: 'Profile', to: '/app/profile' },
+      ]
+    : baseMobileNavItems;
   const nativeHeader = getNativeHeaderMeta(pathname, roles);
   const headerHidden = useHideOnScroll(pathname, open || accountOpen);
 
@@ -382,12 +419,14 @@ export function SiteLayout() {
             </button>
           )}
           <Link to={user ? '/app' : '/'} className="wordmark native-wordmark" aria-label="ECHO SCRIBE home">
-            <img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" />
+            <span className="native-brand-square" aria-hidden="true">■</span>
+            <span className="native-brand-text">Echo Scribe</span>
           </Link>
-          <div className="native-app-title-group">
-            <b>{nativeHeader.title}</b>
-            {user && nativeHeader.badge && <span className="native-role-chip">{nativeHeader.badge}</span>}
-          </div>
+          {nativeHeader.showBack && (
+            <div className="native-app-title-group">
+              <b>{nativeHeader.title}</b>
+            </div>
+          )}
         </div>
         <div className="native-app-topbar-actions">
           {user ? (
@@ -488,7 +527,9 @@ export function SiteLayout() {
           const Icon = bottomNavIcons[item.id];
           const active = item.to.startsWith('/app?') || item.to === '/app'
             ? pathname === '/app'
-            : pathname.startsWith(item.to);
+            : item.to === '/app/orders'
+              ? pathname === '/app/orders'
+              : pathname.startsWith(item.to);
           return (
             <Link
               key={item.id}

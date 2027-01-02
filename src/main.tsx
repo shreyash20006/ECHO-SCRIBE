@@ -6,9 +6,9 @@ import { ThemeProvider } from './theme/ThemeProvider';
 import { RouteErrorBoundary, triggerChunkRecoveryReload } from './components/RouteErrorBoundary';
 import App from './App';
 import './index.css';
-import './android-shell.css';
 import './student-console.css';
 import './web-premium.css';
+import './android-shell.css';
 
 // Clean up any cache-busting query param added after a deploy-chunk reload
 if (typeof window !== 'undefined' && window.location.search.includes('_echo_r=')) {

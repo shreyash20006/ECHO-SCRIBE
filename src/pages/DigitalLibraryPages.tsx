@@ -7,21 +7,25 @@ import {
   Cpu,
   ExternalLink,
   Eye,
+  Lock,
   Pill,
   Search,
+  ShoppingBag,
   Stethoscope,
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
+import { supabase } from '../lib/supabase';
 import {
   fetchLibraryCourses,
   fetchLibraryResourceById,
   fetchLibraryResources,
   fetchLibraryStreams,
   fetchUserBookmarks,
+  requestLibraryResourceAccess,
   toggleResourceBookmark,
-  validateExternalResourceUrl,
   type LibraryCourse,
   type LibraryResource,
+  type LibraryResourceAccess,
   type LibraryStream,
 } from '../lib/digitalLibrary';
 import {
@@ -665,28 +669,59 @@ export function LibraryResourceDetailPage() {
   const { resourceId } = useParams<{ resourceId: string }>();
   const { user } = useAuth();
   const [resource, setResource] = useState<LibraryResource | null>(null);
+  const [access, setAccess] = useState<LibraryResourceAccess | null>(null);
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [buyBusy, setBuyBusy] = useState(false);
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
+    let active = true;
     async function load() {
       if (!resourceId) return;
       setLoading(true);
-      const res = await fetchLibraryResourceById(resourceId);
+      const [res, accessRes] = await Promise.all([
+        fetchLibraryResourceById(resourceId),
+        requestLibraryResourceAccess(resourceId),
+      ]);
+      if (!active) return;
       setResource(res);
+      setAccess(accessRes);
       if (res && user) {
         const bookmarks = await fetchUserBookmarks(user.id);
-        setIsBookmarked(bookmarks.includes(res.id));
+        if (active) setIsBookmarked(bookmarks.includes(res.id));
       }
       setLoading(false);
     }
     void load();
+    return () => { active = false; };
   }, [resourceId, user]);
 
   const handleBookmarkToggle = async () => {
-    if (!user || !resource) return;
+    if (!user || !resource) {
+      setNotice('Sign in to save resources to your library.');
+      return;
+    }
     const newState = await toggleResourceBookmark(user.id, resource.id, isBookmarked);
     setIsBookmarked(newState);
+  };
+
+  const handleBuy = async () => {
+    if (!supabase || !user || !resource || buyBusy) return;
+    setBuyBusy(true);
+    setNotice('');
+    try {
+      const { error } = await supabase.rpc('purchase_library_resource_with_wallet', { p_resource_id: resource.id });
+      if (error) {
+        setNotice(error.message || 'Could not complete wallet purchase.');
+        return;
+      }
+      const nextAccess = await requestLibraryResourceAccess(resource.id);
+      setAccess(nextAccess);
+      setNotice('Unlocked! Your PDF is ready below.');
+    } finally {
+      setBuyBusy(false);
+    }
   };
 
   if (loading) {
@@ -707,7 +742,9 @@ export function LibraryResourceDetailPage() {
     );
   }
 
-  const linkValidation = validateExternalResourceUrl(resource.file_url);
+  const priceRs = Math.round(Number(resource.price_paise || 0) / 100);
+  const authorizedUrl = access?.can_access ? access.file_url || '' : '';
+  const authorizedEmbed = access?.can_access ? access.embed_url || '' : '';
 
   return (
     <div className="section-wrap page-frame">
@@ -717,8 +754,15 @@ export function LibraryResourceDetailPage() {
       <h1>{resource.title}</h1>
       <p className="page-intro">{resource.description || 'Verified academic study material provided by ECHO SCRIBE.'}</p>
 
+      {notice && (
+        <div className="inline-message" role="status" style={{ maxWidth: '640px', marginTop: '14px' }}>
+          <span>{notice}</span>
+          <button type="button" className="subtle-button" onClick={() => setNotice('')}>Dismiss</button>
+        </div>
+      )}
+
       <div className="dashboard-list" style={{ marginTop: '24px', maxWidth: '640px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
           <div>
             <b>Subject: {resource.subject_name}</b>
             <small style={{ display: 'block', color: '#92978F' }}>Author: {resource.author_name} &middot; Provider: {resource.hosting_provider}</small>
@@ -732,29 +776,57 @@ export function LibraryResourceDetailPage() {
           </button>
         </div>
 
-        {/* EMBED OR PREVIEW */}
+        {/* SERVER-AUTHORIZED EMBED / DOWNLOAD OR PURCHASE GATE */}
         <div style={{ marginTop: '20px', padding: '16px', background: '#171817', borderRadius: '12px', border: '1px solid #343834' }}>
-          {linkValidation.embedUrl ? (
-            <iframe
-              src={linkValidation.embedUrl}
-              title={resource.title}
-              style={{ width: '100%', height: '420px', border: 'none', borderRadius: '8px' }}
-            />
-          ) : (
-            <p style={{ fontSize: '13px', color: '#92978F' }}>Preview is available directly at the source provider.</p>
-          )}
+          {access?.can_access && authorizedUrl ? (
+            <>
+              {authorizedEmbed ? (
+                <iframe
+                  src={authorizedEmbed}
+                  title={resource.title}
+                  style={{ width: '100%', height: '420px', border: 'none', borderRadius: '8px' }}
+                />
+              ) : (
+                <p style={{ fontSize: '13px', color: '#92978F' }}>Preview is available directly at the source provider.</p>
+              )}
 
-          <div style={{ marginTop: '16px', display: 'flex', gap: '12px' }}>
-            <a
-              href={resource.file_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="button w-full"
-              style={{ justifyContent: 'center' }}
-            >
-              Open / Download Resource <ExternalLink size={16} />
-            </a>
-          </div>
+              <div style={{ marginTop: '16px', display: 'flex', gap: '12px', flexDirection: 'column' }}>
+                <a
+                  href={authorizedUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="button w-full"
+                  style={{ justifyContent: 'center' }}
+                >
+                  Open / Download Resource <ExternalLink size={16} />
+                </a>
+                {access.expires_in && (
+                  <small style={{ color: '#92978F', textAlign: 'center' }}>
+                    Secure link expires in {Math.round(access.expires_in / 60)} minutes. Refresh page to renew.
+                  </small>
+                )}
+              </div>
+            </>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', alignItems: 'center', textAlign: 'center', padding: '20px 10px' }}>
+              <Lock size={28} style={{ color: '#B6F20D' }} />
+              <b style={{ fontSize: '16px', color: '#F5F5F0' }}>
+                {resource.is_premium && priceRs > 0 ? `Premium Study Material · ₹${priceRs}` : 'Access Locked'}
+              </b>
+              <p style={{ fontSize: '13px', color: '#92978F', margin: 0, maxWidth: '420px' }}>
+                This file is protected server-side. Only buyers, the uploader, and authorized admins can open or download it.
+              </p>
+              {user ? (
+                <button type="button" className="button" disabled={buyBusy} onClick={() => void handleBuy()}>
+                  <ShoppingBag size={16} /> {buyBusy ? 'Unlocking…' : `Buy with Echo Wallet · ₹${priceRs}`}
+                </button>
+              ) : (
+                <Link to={`/login?next=${encodeURIComponent(`/library/resource/${resource.id}`)}`} className="button">
+                  <Lock size={15} /> Sign in to Buy (₹{priceRs})
+                </Link>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

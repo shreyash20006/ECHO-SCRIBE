@@ -1,5 +1,6 @@
 import {
   cashfreeConfig,
+  cashfreeHeaders,
   constantTimeEqual,
   corsFor,
   hmacBase64,
@@ -99,6 +100,35 @@ Deno.serve(async (req: Request) => {
       ).slice(0, 64);
 
       // 1) ECHO WALLET TOP-UP AUTO-CREDIT (backup when user closes browser mid-UPI)
+      if (cashfreeOrderId.startsWith("MENTOR_")) {
+        const { appId, secretKey, baseUrl } = cashfreeConfig();
+        let orderStatus = "";
+        if (appId && secretKey) {
+          const ordRes = await fetch(`${baseUrl}/orders/${encodeURIComponent(cashfreeOrderId)}`, {
+            method: "GET",
+            headers: cashfreeHeaders(appId, secretKey),
+          }).catch(() => null);
+          const ordJson = ordRes ? await ordRes.json().catch(() => null) : null;
+          orderStatus = String(ordJson?.order_status || "").toUpperCase();
+        }
+        if (["EXPIRED", "TERMINATED", "CANCELLED"].includes(orderStatus)) {
+          const mRows = await serviceRest(
+            `mentorship_bookings?cashfree_order_id=eq.${encodeURIComponent(cashfreeOrderId)}&select=id`,
+          ).catch(() => []);
+          const mb = Array.isArray(mRows) ? mRows[0] : null;
+          if (mb?.id) {
+            await serviceRpc("release_mentorship_hold_server", {
+              p_booking_id: mb.id,
+              p_reason: `cashfree_order_${orderStatus.toLowerCase()}`,
+            }).catch(() => undefined);
+          }
+          await markEvent(eventId, mb?.id ? "processed" : "ignored", `order_${orderStatus.toLowerCase()}`);
+          return json({ received: true }, 200, corsFor(req));
+        }
+        await markEvent(eventId, "ignored", "Mentorship order still active; hold preserved.");
+        return json({ received: true }, 200, corsFor(req));
+      }
+
       if (cashfreeOrderId.startsWith("WALLET_")) {
         const wRows = await serviceRest(
           `echo_wallet_transactions?cashfree_order_id=eq.${encodeURIComponent(cashfreeOrderId)}&select=id,user_id,amount_paise,status`,
@@ -159,16 +189,54 @@ Deno.serve(async (req: Request) => {
         if (!amountCheck.matched) {
           throw new Error("Mentorship webhook amount or currency mismatch.");
         }
-        const newlyCaptured = await serviceRpc("record_mentorship_cashfree_capture", {
+        const captureStatus = String(await serviceRpc("record_mentorship_cashfree_capture_v2", {
           p_booking_id: booking.id,
           p_cashfree_order_id: cashfreeOrderId,
           p_cf_payment_id: cfPaymentId,
           p_amount_paise: Number(booking.amount_paise),
           p_method: methodName,
-        });
+        }));
+
+        if (captureStatus === "slot_full_refund_needed" || captureStatus === "terminal_refund_needed") {
+          const { appId, secretKey, baseUrl } = cashfreeConfig();
+          const refundRef = `MREF_LATE_${cfPaymentId.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24)}`;
+          let refunded = false;
+          if (appId && secretKey) {
+            const cfRefundRes = await fetch(`${baseUrl}/orders/${encodeURIComponent(cashfreeOrderId)}/refunds`, {
+              method: "POST",
+              headers: cashfreeHeaders(appId, secretKey),
+              body: JSON.stringify({
+                refund_amount: Number((Number(booking.amount_paise) / 100).toFixed(2)),
+                refund_id: refundRef,
+                refund_note: captureStatus === "slot_full_refund_needed"
+                  ? "Auto-refund: mentorship slot filled before late payment capture"
+                  : "Auto-refund: booking closed/cancelled before late payment capture",
+              }),
+            }).catch(() => null);
+            refunded = Boolean(cfRefundRes?.ok);
+          }
+          await serviceRest(`mentorship_bookings?id=eq.${encodeURIComponent(String(booking.id))}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
+            body: JSON.stringify({
+              payment_status: refunded ? "refunded" : "refund_pending",
+              cf_payment_id: cfPaymentId,
+              failure_reason: captureStatus,
+              updated_at: new Date().toISOString(),
+            }),
+          }).catch(() => undefined);
+          await markEvent(eventId, "processed", `${captureStatus}:${refunded ? "auto_refunded" : "refund_pending"}`);
+          return json({ received: true }, 200, corsFor(req));
+        }
+
+        if (captureStatus === "mismatch") {
+          await markEvent(eventId, "ignored", "Mentorship webhook booking/order mismatch.");
+          return json({ received: true }, 200, corsFor(req));
+        }
+
         await markEvent(eventId, "processed");
         await fulfillMentorshipBooking(String(booking.id)).catch(() => undefined);
-        if (newlyCaptured === true) {
+        if (captureStatus === "captured") {
           await sendMentorshipConfirmedNotifications({
             bookingId: String(booking.id),
             sessionId: String(booking.session_id),
@@ -231,6 +299,35 @@ Deno.serve(async (req: Request) => {
     }
 
     if ((eventType === "PAYMENT_FAILED_WEBHOOK" || eventType === "PAYMENT_USER_DROPPED_WEBHOOK") && cashfreeOrderId) {
+      if (cashfreeOrderId.startsWith("MENTOR_")) {
+        const { appId, secretKey, baseUrl } = cashfreeConfig();
+        let orderStatus = "";
+        if (appId && secretKey) {
+          const ordRes = await fetch(`${baseUrl}/orders/${encodeURIComponent(cashfreeOrderId)}`, {
+            method: "GET",
+            headers: cashfreeHeaders(appId, secretKey),
+          }).catch(() => null);
+          const ordJson = ordRes ? await ordRes.json().catch(() => null) : null;
+          orderStatus = String(ordJson?.order_status || "").toUpperCase();
+        }
+        if (["EXPIRED", "TERMINATED", "CANCELLED"].includes(orderStatus)) {
+          const mRows = await serviceRest(
+            `mentorship_bookings?cashfree_order_id=eq.${encodeURIComponent(cashfreeOrderId)}&select=id`,
+          ).catch(() => []);
+          const mb = Array.isArray(mRows) ? mRows[0] : null;
+          if (mb?.id) {
+            await serviceRpc("release_mentorship_hold_server", {
+              p_booking_id: mb.id,
+              p_reason: `cashfree_order_${orderStatus.toLowerCase()}`,
+            }).catch(() => undefined);
+          }
+          await markEvent(eventId, mb?.id ? "processed" : "ignored", `order_${orderStatus.toLowerCase()}`);
+          return json({ received: true }, 200, corsFor(req));
+        }
+        await markEvent(eventId, "ignored", "Mentorship order still active; hold preserved.");
+        return json({ received: true }, 200, corsFor(req));
+      }
+
       if (cashfreeOrderId.startsWith("WALLET_")) {
         const wRows = await serviceRest(
           `echo_wallet_transactions?cashfree_order_id=eq.${encodeURIComponent(cashfreeOrderId)}&status=eq.pending&select=id`,

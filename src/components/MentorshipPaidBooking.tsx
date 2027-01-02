@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
+import { isNativeApp } from '../lib/nativeBridge';
 import {
   SESSION_TYPE_TO_SLOT,
   SLOT_TYPE_LABELS,
@@ -308,16 +309,25 @@ export function MentorshipPaidBooking({
         },
       });
       if (verifyError) throw new Error(await edgeError(verifyError, 'Could not verify payment right now.'));
-      const payload = data as { status?: string; message?: string };
+      const payload = data as { status?: string; message?: string; hold_kept?: boolean };
       if (payload?.status === 'captured') {
         await supabase.functions.invoke('mentorship-fulfill', { body: { booking_id: bookingId } }).catch(() => undefined);
         await loadResult(bookingId);
         setResultState('success');
         await Promise.all([loadUpcoming(), loadSlots()]);
-      } else if (payload?.status === 'failed') {
-        await supabase.rpc('release_mentorship_hold', { p_booking_id: bookingId });
+      } else if (payload?.status === 'refunded') {
+        await loadResult(bookingId);
         setResultState('failed');
-        setError(payload.message || 'Payment failed or was cancelled.');
+        setError(payload.message || 'Your slot filled or expired before payment completed. A full refund has been initiated automatically.');
+        await Promise.all([loadUpcoming(), loadSlots()]);
+      } else if (payload?.status === 'retryable_failed') {
+        await loadResult(bookingId);
+        setResultState('pending');
+        setError(payload.message || 'Your payment did not go through, but your seat hold is still active — tap Pay Now to retry.');
+      } else if (payload?.status === 'failed') {
+        setResultState('failed');
+        setError(payload.message || 'Payment expired or was cancelled.');
+        await Promise.all([loadUpcoming(), loadSlots()]);
       } else {
         await loadResult(bookingId);
         setResultState('pending');
@@ -422,7 +432,7 @@ export function MentorshipPaidBooking({
       const cashfree = window.Cashfree({ mode: payload.environment === 'production' ? 'production' : 'sandbox' });
       const checkout = await cashfree.checkout({
         paymentSessionId: payload.payment_session_id,
-        redirectTarget: '_self',
+        redirectTarget: isNativeApp() ? '_modal' : '_self',
       });
       if (checkout?.error) {
         throw new Error(checkout.error.message || 'Checkout was closed before payment completed.');

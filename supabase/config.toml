@@ -121,3 +121,6 @@ verify_jwt = true
 
 [functions.username-signin]
 verify_jwt = false
+
+[functions.library-resource-access]
+verify_jwt = false

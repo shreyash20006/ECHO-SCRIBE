@@ -39,6 +39,8 @@ import { CampusRelaySection } from '../components/CampusRelaySection';
 import ScrollStory from '../components/ScrollStory';
 import { HomeGrowthShowcase } from '../components/HomeGrowthShowcase';
 import { PricingLockedGate, PricingRatesContent } from './PricingRatesPage';
+import { clearPendingQuote, readPendingQuote } from '../lib/pendingQuote';
+import { DEFAULT_AUTO_QUOTE_CONFIG, calculateAutoQuote, type AutoQuoteConfig } from '../lib/autoQuoteEngine';
 export { PricingRatesPage } from './PricingRatesPage';
 
 export function MentorshipPage() {
@@ -145,36 +147,54 @@ export function LandingPage() {
       <section className={`section-wrap native-welcome-wrap${animateFirstVisit ? ' homepage-intro' : ''}`}>
         <div className="native-welcome-hero">
           <div className="native-welcome-brand">
-            <img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" />
-            <div>
-              <div className="eyebrow"><span className="pulse" /> CAMPUS SERVICE · ANDROID</div>
-              <small>Student to student. On campus.</small>
-            </div>
+            <span className="native-welcome-dot" aria-hidden="true">■</span>
+            <b>Echo Scribe</b>
           </div>
-          <h1>Skip the writing.<br /><span>Track every</span><br />handover.</h1>
+          <h1>Start Your<br />First Order.</h1>
           <p className="native-welcome-lede">
-            Request handwritten lab manuals, compare writer quotes, and follow verified campus pickups &amp; returns in one place.
+            Manuals, orders, free PYQs, mentorship, opportunities, and Echo Wallet — all in one campus app.
           </p>
           <div className="native-welcome-actions">
-            <Link className="button full" to="/login" onClick={() => void triggerNativeHaptic('light')}>
-              Sign in <ArrowRight />
+            <button
+              type="button"
+              className="native-oauth-btn"
+              onClick={() => { void triggerNativeHaptic('light'); void startGoogleOAuth('/app'); }}
+            >
+              <GoogleMark /> <span>Continue with Google</span>
+            </button>
+            <button
+              type="button"
+              className="native-oauth-btn"
+              onClick={() => { void triggerNativeHaptic('light'); void startMicrosoftOAuth('/app'); }}
+            >
+              <MicrosoftMark /> <span>Continue with Microsoft</span>
+            </button>
+            <Link className="native-primary-black-btn" to="/login" onClick={() => void triggerNativeHaptic('light')}>
+              Sign In <ArrowRight size={17} />
             </Link>
             <Link className="native-secondary-btn" to="/login?mode=signup" onClick={() => void triggerNativeHaptic('light')}>
               Create account <ArrowUpRight size={17} />
             </Link>
           </div>
+          <p className="native-welcome-hint">Sign in with Google, Microsoft, email/@username + password, or email OTP.</p>
         </div>
-        <div className="native-welcome-highlights">
-          <div className="native-highlight-pill"><BookOpen size={16} /> <span>Manual requests &amp; quotes</span></div>
-          <div className="native-highlight-pill"><Truck size={16} /> <span>QR &amp; OTP verified pickups</span></div>
-          <div className="native-highlight-pill"><ShieldCheck size={16} /> <span>Cashfree protected checkout</span></div>
+
+        <div className="native-welcome-grid" aria-label="Explore all ECHO SCRIBE features">
+          <Link to="/library" className="native-feature-card"><BookOpen size={18} /><b>Digital Library</b><small>Free notes &amp; PYQs</small></Link>
+          <Link to="/opportunities" className="native-feature-card"><Sparkles size={18} /><b>Opportunities</b><small>Internships &amp; gigs</small></Link>
+          <Link to="/mentorship" className="native-feature-card"><UserRound size={18} /><b>Mentorship</b><small>1:1 Meet sessions</small></Link>
+          <Link to="/services" className="native-feature-card"><Clock3 size={18} /><b>Mini-Services</b><small>Viva, resume &amp; SOP</small></Link>
+          <Link to="/roadmap" className="native-feature-card"><ShieldCheck size={18} /><b>Roadmaps</b><small>B.Pharm &amp; B.Tech</small></Link>
+          <Link to="/pricing" className="native-feature-card"><Truck size={18} /><b>Pricing</b><small>₹5/p · ₹15 delivery</small></Link>
         </div>
+
         <div className="native-welcome-links">
-          <Link to="/how-it-works">How it works <ChevronRight size={15} /></Link>
-          <Link to="/about">About us <ChevronRight size={15} /></Link>
-          <Link to="/pricing">Pricing &amp; quotes <ChevronRight size={15} /></Link>
-          <Link to="/join/writer">Apply as a writer <ChevronRight size={15} /></Link>
-          <Link to="/join/delivery-partner">Apply as a runner <ChevronRight size={15} /></Link>
+          <Link to="/library/store">Notes Store <ChevronRight size={16} /></Link>
+          <Link to="/ambassador">Refer &amp; Ambassador Program <ChevronRight size={16} /></Link>
+          <Link to="/how-it-works">How it works <ChevronRight size={16} /></Link>
+          <Link to="/about">About Echo Scribe <ChevronRight size={16} /></Link>
+          <Link to="/join/writer">Apply as a writer <ChevronRight size={16} /></Link>
+          <Link to="/join/delivery-partner">Apply as a runner <ChevronRight size={16} /></Link>
           <div className="native-legal-links">
             <Link to="/terms">Terms</Link>
             <span>·</span>
@@ -1660,14 +1680,28 @@ function Field({label,name,value,set,required,options}:any){return <div classNam
 
 export function OrderPage(){
  const {user}=useAuth(); const nav=useNavigate(); const [searchParams]=useSearchParams();
- const [step,setStep]=useState(0); const [data,setData]=useState<Record<string,any>>(()=>({
-  course:searchParams.get('course')||'',
-  branch:searchParams.get('branch')||'',
-  term:searchParams.get('term')||'',
-  subject:searchParams.get('subject')||'',
-  manual:searchParams.get('manual')||'',
-  pages:searchParams.get('pages')||'',
- }));
+ const [initialPending]=useState(()=>readPendingQuote());
+ const [pendingCourseLabel,setPendingCourseLabel]=useState<string>(()=>initialPending?.course||'');
+ const [restoredQuoteNotice,setRestoredQuoteNotice]=useState<boolean>(()=>Boolean(initialPending));
+ const [quoteConfig,setQuoteConfig]=useState<AutoQuoteConfig>(DEFAULT_AUTO_QUOTE_CONFIG);
+ const [step,setStep]=useState(0); const [data,setData]=useState<Record<string,any>>(()=>{
+  const urlPages=searchParams.get('pages')||'';
+  let defaultDeadline='';
+  if(initialPending?.urgent){
+   const d=new Date(Date.now()+24*60*60*1000);
+   const pad=(n:number)=>String(n).padStart(2,'0');
+   defaultDeadline=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+  return {
+   course:searchParams.get('course')||'',
+   branch:searchParams.get('branch')||'',
+   term:searchParams.get('term')||'',
+   subject:searchParams.get('subject')||'',
+   manual:searchParams.get('manual')||'',
+   pages:urlPages||(initialPending?String(initialPending.pages):''),
+   deadline:defaultDeadline,
+  };
+ });
  const [uploadedItems,setUploadedItems]=useState<UploadedReferenceItem[]>([]);
  const [uploadsBusy,setUploadsBusy]=useState(false);
  const [catalog,setCatalog]=useState<{courses:any[];branches:any[];terms:any[];subjects:any[];types:any[]}>({courses:[],branches:[],terms:[],subjects:[],types:[]});const [pricePerPage,setPricePerPage]=useState<number|null>(null);
@@ -1676,11 +1710,13 @@ export function OrderPage(){
  const handleSignOut=async()=>{if(signingOut)return;setSigningOut(true);try{await signOut(nav);}finally{setSigningOut(false);}};
  useEffect(()=>{setActiveWorkflowGuard(Boolean((step>0||data.course||uploadedItems.length||uploadsBusy)&&!submittedOrderId));return()=>setActiveWorkflowGuard(false);},[step,data.course,uploadedItems.length,uploadsBusy,submittedOrderId]);
  useEffect(()=>{if(!supabase)return;let live=true;getCachedCatalogueSnapshot(supabase).then((snapshot)=>{if(!live)return;setCatalog(c=>({...c,courses:snapshot.courses,types:snapshot.manualTypes}));const matched=snapshot.courses.find((x:any)=>x.id===data.course);if(matched?.code)setData(p=>({...p,code:matched.code}));const rule=snapshot.pricingRules.find(r=>r.rule_key==='text_page');setPricePerPage(rule?.amount_per_page===null||rule?.amount_per_page===undefined?null:Number(rule.amount_per_page));}).catch(()=>{});return()=>{live=false;};},[]);
+ useEffect(()=>{if(!supabase)return;let live=true;supabase.from('marketplace_finance_settings').select('base_rate_per_page_paise,min_order_subtotal_paise,platform_commission_bps,pg_fee_bps,runner_fee_paise,min_net_profit_paise,urgent_hours_threshold,urgent_multiplier_bps,max_active_orders_per_writer,advance_percent').eq('id',true).maybeSingle().then(({data:row})=>{if(!live||!row)return;setQuoteConfig(prev=>({baseRatePerPagePaise:Number(row.base_rate_per_page_paise??prev.baseRatePerPagePaise),minOrderSubtotalPaise:Number(row.min_order_subtotal_paise??prev.minOrderSubtotalPaise),platformCommissionBps:Number(row.platform_commission_bps??prev.platformCommissionBps),pgFeeBps:Number(row.pg_fee_bps??prev.pgFeeBps),runnerFeePaise:Number(row.runner_fee_paise??prev.runnerFeePaise),minNetProfitPaise:Number(row.min_net_profit_paise??prev.minNetProfitPaise),urgentHoursThreshold:Number(row.urgent_hours_threshold??prev.urgentHoursThreshold),urgentMultiplierBps:Number(row.urgent_multiplier_bps??prev.urgentMultiplierBps),maxActiveOrdersPerWriter:Number(row.max_active_orders_per_writer??prev.maxActiveOrdersPerWriter),advancePercent:Number(row.advance_percent??prev.advancePercent)}));});return()=>{live=false;};},[]);
+ useEffect(()=>{if(!pendingCourseLabel||data.course||!catalog.courses.length)return;const key=pendingCourseLabel.toLowerCase().replace(/[^a-z]/g,'');const targetCode=key==='bpharm'?'BPHARM':key==='btech'?'BTECH':key==='dpharm'?'DPHARM':'';if(!targetCode){setPendingCourseLabel('');return;}const match=catalog.courses.find((c:any)=>String(c.code||'').toUpperCase()===targetCode);if(match){setData(p=>({...p,course:match.id,code:match.code}));}setPendingCourseLabel('');},[pendingCourseLabel,data.course,catalog.courses]);
  useEffect(()=>{if(!supabase||!data.course){setCatalog(c=>({...c,branches:[],terms:[],subjects:[]}));return;}let live=true;const course=catalog.courses.find(c=>c.id===data.course);getCachedCatalogueSnapshot(supabase).then((snapshot)=>{if(!live)return;const branches=snapshot.branches.filter(b=>b.course_id===data.course);const terms=snapshot.terms.filter(t=>t.course_id===data.course&&(course?.code==='BTECH'?t.branch_id===data.branch:!t.branch_id));setCatalog(c=>({...c,branches,terms,subjects:[]}));}).catch(()=>{});return()=>{live=false;};},[data.course,data.branch,catalog.courses]);
  useEffect(()=>{if(!supabase||!data.term){setCatalog(c=>({...c,subjects:[]}));return;}let live=true;getCachedCatalogueSnapshot(supabase).then((snapshot)=>{if(!live)return;setCatalog(c=>({...c,subjects:snapshot.subjects.filter(s=>s.term_id===data.term)}));}).catch(()=>{});return()=>{live=false;};},[data.term]);
  const hasFailedUploads=uploadedItems.some(item=>item.status==='failed');
  const completedRefs=uploadedItems.filter(item=>item.status==='completed').map(item=>({path:item.objectPath,name:item.name,mime:item.mime,bytes:item.size}));
- const submit=async()=>{if(!supabase||!user){setMessage('Please sign in to submit your request. If it still fails, contact the ECHO team.');return;}if(uploadsBusy){setMessage('Please wait for all reference file uploads to finish.');return;}if(hasFailedUploads){setMessage('Retry or remove failed file uploads before submitting.');return;}if(busy)return;setBusy(true);setMessage('');const {data:created,error}=await supabase.rpc('create_order_request',{p_course_id:data.course,p_branch_id:data.code==='BTECH'?data.branch:null,p_branch_other:data.branchOther||null,p_term_id:data.term,p_subject_id:data.subject==='__other__'?null:data.subject||null,p_subject_other:data.subject==='__other__'?data.subjectOther:null,p_manual_type_id:data.manual,p_page_count:Number(data.pages),p_deadline:new Date(data.deadline).toISOString(),p_pickup_point_id:null,p_pickup_location:data.location,p_instructions:data.instructions||'',p_reference_files:completedRefs});setBusy(false);if(error){void triggerNativeHaptic('error');setMessage(`We could not submit this request: ${error.message}`);return;}if(!created){void triggerNativeHaptic('error');setMessage('We could not verify that your order was saved. Please check your requests or retry.');return;}void triggerNativeHaptic('success');uploadedItems.forEach(item=>{if(item.localPreviewUrl)URL.revokeObjectURL(item.localPreviewUrl);if(item.thumbnailUrl&&item.thumbnailUrl!==item.localPreviewUrl)URL.revokeObjectURL(item.thumbnailUrl);});setUploadedItems([]);setSubmittedOrderId(String(created));setData({});setStep(0);void triggerOrderLifecycleEmail(supabase,String(created),'order_submitted');};
+ const submit=async()=>{if(!supabase||!user){setMessage('Please sign in to submit your request. If it still fails, contact the ECHO team.');return;}if(uploadsBusy){setMessage('Please wait for all reference file uploads to finish.');return;}if(hasFailedUploads){setMessage('Retry or remove failed file uploads before submitting.');return;}if(busy)return;setBusy(true);setMessage('');const {data:created,error}=await supabase.rpc('create_order_request',{p_course_id:data.course,p_branch_id:data.code==='BTECH'?data.branch:null,p_branch_other:data.branchOther||null,p_term_id:data.term,p_subject_id:data.subject==='__other__'?null:data.subject||null,p_subject_other:data.subject==='__other__'?data.subjectOther:null,p_manual_type_id:data.manual,p_page_count:Number(data.pages),p_deadline:new Date(data.deadline).toISOString(),p_pickup_point_id:null,p_pickup_location:data.location,p_instructions:data.instructions||'',p_reference_files:completedRefs});setBusy(false);if(error){void triggerNativeHaptic('error');setMessage(`We could not submit this request: ${error.message}`);return;}if(!created){void triggerNativeHaptic('error');setMessage('We could not verify that your order was saved. Please check your requests or retry.');return;}clearPendingQuote();setRestoredQuoteNotice(false);void triggerNativeHaptic('success');uploadedItems.forEach(item=>{if(item.localPreviewUrl)URL.revokeObjectURL(item.localPreviewUrl);if(item.thumbnailUrl&&item.thumbnailUrl!==item.localPreviewUrl)URL.revokeObjectURL(item.thumbnailUrl);});setUploadedItems([]);setSubmittedOrderId(String(created));setData({});setStep(0);void triggerOrderLifecycleEmail(supabase,String(created),'order_submitted');};
  const courseChange=(id:string)=>{const course=catalog.courses.find(c=>c.id===id);setData(p=>({...p,course:id,code:course?.code,branch:'',branchOther:'',term:'',subject:'',subjectOther:''}));};
  const stepsValid=()=>step===0?Boolean(data.course&&data.term&&data.subject&&(data.subject!=='__other__'||data.subjectOther?.trim())&&(data.code!=='BTECH'||(data.branch&&(catalog.branches.find(x=>x.id===data.branch)?.code!=='OTHER'||data.branchOther?.trim())))):step===1?Boolean(data.manual&&Number(data.pages)>0):step===2?Boolean(data.deadline&&data.location):true;
  if(submittedOrderId){return (
@@ -1708,8 +1744,10 @@ export function OrderPage(){
  const subjectName=data.subject==='__other__'?(data.subjectOther||'Custom subject'):(catalog.subjects.find(x=>x.id===data.subject)?.name||'Not selected');
  const manualTypeName=catalog.types.find(x=>x.id===data.manual)?.name||'Not selected';
  const numericPages=Math.max(0,Number(data.pages||0));
- const estimatedTotal=pricePerPage!==null&&numericPages>0?pricePerPage*numericPages:null;
- const estimatedAdvance=estimatedTotal!==null?Math.round(estimatedTotal*0.3):null;
+ const deadlineHours=data.deadline?(new Date(data.deadline).getTime()-Date.now())/3600000:96;
+ const liveQuote=numericPages>0?calculateAutoQuote(numericPages,deadlineHours,quoteConfig):null;
+ const estimatedTotal=liveQuote?liveQuote.customerTotalPaise/100:(pricePerPage!==null&&numericPages>0?pricePerPage*numericPages:null);
+ const estimatedAdvance=liveQuote?liveQuote.advanceDuePaise/100:(estimatedTotal!==null?Math.round(estimatedTotal*0.3):null);
  const allReady=Boolean(
   data.course&&data.term&&data.subject&&(data.subject!=='__other__'||data.subjectOther?.trim())
   &&(data.code!=='BTECH'||(data.branch&&(catalog.branches.find(x=>x.id===data.branch)?.code!=='OTHER'||data.branchOther?.trim())))
@@ -1730,6 +1768,7 @@ export function OrderPage(){
       </div>
 
       <div><StepIndicator steps={steps} currentStep={step}/></div>
+      {restoredQuoteNotice&&<div className="inline-message" role="status">Restored your saved quote from the homepage — recalculated with live rates.</div>}
 
       <div className="wizard-card">
        <div className="flex items-center justify-between text-[12px] font-semibold text-[#92978F] border-b border-[#343834] pb-3 mb-4">

@@ -13,7 +13,7 @@ import {
   resolveNativeBackDecision,
 } from './nativeRouting.js';
 import { triggerNativeHaptic } from './nativeCapabilities';
-import { getSystemBarConfig, type ResolvedTheme } from './themeCore.js';
+import { type ResolvedTheme } from './themeCore.js';
 
 export { NATIVE_OAUTH_REDIRECT } from './nativeRouting.js';
 
@@ -96,7 +96,16 @@ export async function hideNativeSplash(): Promise<void> {
 
 export async function applyNativeSystemBars(resolvedTheme: ResolvedTheme): Promise<void> {
   if (!isNativeApp()) return;
-  const barConfig = getSystemBarConfig(resolvedTheme);
+  // Warm Cream + Gold native app UI always uses crisp light system chrome
+  // matching Echo Scribe app UI.html (#F5F5F3 top, #F6E8C4 / #FFFFFF bottom).
+  void resolvedTheme;
+  const barConfig = {
+    statusBarColor: '#F5F5F3',
+    navigationBarColor: '#F6E8C4',
+    backgroundColor: '#F5F5F3',
+    themeColor: '#F5F5F3',
+    isDark: false,
+  };
 
   try {
     await StatusBar.setOverlaysWebView({ overlay: false });
@@ -129,11 +138,7 @@ export async function initNativeShell(): Promise<() => void> {
     document.documentElement.classList.add('native-android-shell');
   }
 
-  const initialTheme: ResolvedTheme =
-    typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark'
-      ? 'dark'
-      : 'light';
-  await applyNativeSystemBars(initialTheme);
+  await applyNativeSystemBars('light');
 
   const handles: Array<Promise<{ remove: () => Promise<void> }>> = [];
   if (isAndroidApp()) {
@@ -201,6 +206,33 @@ export function subscribeNetworkStatus(
   };
 }
 
+const NATIVE_OAUTH_NEXT_KEY = 'echo_native_oauth_next';
+
+function saveNativeOAuthNext(nextPath: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const clean = String(nextPath || '').trim();
+    if (/^\/(app|admin)(\/|$|\?|#)/.test(clean)) {
+      window.sessionStorage.setItem(NATIVE_OAUTH_NEXT_KEY, clean);
+    } else {
+      window.sessionStorage.removeItem(NATIVE_OAUTH_NEXT_KEY);
+    }
+  } catch {
+    // Storage unavailable
+  }
+}
+
+function consumeNativeOAuthNext(): string {
+  if (typeof window === 'undefined') return '/app';
+  try {
+    const stored = String(window.sessionStorage.getItem(NATIVE_OAUTH_NEXT_KEY) || '').trim();
+    window.sessionStorage.removeItem(NATIVE_OAUTH_NEXT_KEY);
+    return /^\/(app|admin)(\/|$|\?|#)/.test(stored) ? stored : '/app';
+  } catch {
+    return '/app';
+  }
+}
+
 export async function startGoogleOAuth(nextPath: string): Promise<{ error: Error | null }> {
   if (!supabase) return { error: new Error('Sign-in is temporarily unavailable. Please try again later.') };
 
@@ -212,6 +244,7 @@ export async function startGoogleOAuth(nextPath: string): Promise<{ error: Error
     return { error: error ? new Error(error.message) : null };
   }
 
+  saveNativeOAuthNext(nextPath);
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
@@ -240,6 +273,7 @@ export async function startMicrosoftOAuth(nextPath: string): Promise<{ error: Er
     return { error: error ? new Error(error.message) : null };
   }
 
+  saveNativeOAuthNext(nextPath);
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'azure',
     options: {
@@ -311,7 +345,7 @@ export function initNativeAppListeners(options: {
             return;
           }
           void triggerNativeHaptic('success');
-          options.navigate('/app');
+          options.navigate(consumeNativeOAuthNext());
           return;
         }
         const { data, error } = await supabase.auth.setSession({
@@ -324,7 +358,7 @@ export function initNativeAppListeners(options: {
           return;
         }
         void triggerNativeHaptic('success');
-        options.navigate('/app');
+        options.navigate(consumeNativeOAuthNext());
       } catch {
         void triggerNativeHaptic('error');
         options.navigate('/login?oauth_error=1');

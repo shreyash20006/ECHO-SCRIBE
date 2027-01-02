@@ -39,7 +39,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const rows = await serviceRest(
-      `mentorship_bookings?id=eq.${encodeURIComponent(bookingId)}&student_id=eq.${encodeURIComponent(user.id)}&select=id,session_id,student_name,student_email,student_phone,booking_status,payment_status,amount_paise,cashfree_order_id,cashfree_payment_session_id,cf_payment_id,payment_method,paid_at`,
+      `mentorship_bookings?id=eq.${encodeURIComponent(bookingId)}&student_id=eq.${encodeURIComponent(user.id)}&select=id,session_id,student_name,student_email,student_phone,booking_status,payment_status,amount_paise,cashfree_order_id,cashfree_payment_session_id,cf_payment_id,payment_method,paid_at,hold_expires_at`,
     );
     const booking = Array.isArray(rows) ? rows[0] : null;
     if (!booking?.id) {
@@ -81,6 +81,16 @@ Deno.serve(async (req: Request) => {
       const customerEmail = String(booking.student_email || user.email || "student@echoscribe.shop").trim();
       const customerPhone = normalizeCashfreePhone(booking.student_phone || user?.phone || "");
 
+      // Align Cashfree order_expiry_time to hold_expires_at (Cashfree PG v3 minimum = 5 minutes)
+      const nowMs = Date.now();
+      const minExpiryMs = nowMs + 5 * 60 * 1000;
+      const maxExpiryMs = nowMs + 15 * 60 * 1000;
+      const holdMs = booking.hold_expires_at ? Date.parse(String(booking.hold_expires_at)) : maxExpiryMs;
+      const targetExpiryMs = Number.isFinite(holdMs)
+        ? Math.min(maxExpiryMs, Math.max(minExpiryMs, holdMs))
+        : maxExpiryMs;
+      const orderExpiryIso = new Date(targetExpiryMs).toISOString();
+
       const response = await fetch(`${baseUrl}/orders`, {
         method: "POST",
         headers: cashfreeHeaders(appId, secretKey),
@@ -88,6 +98,7 @@ Deno.serve(async (req: Request) => {
           order_id: merchantOrderId,
           order_amount: amountRupees,
           order_currency: "INR",
+          order_expiry_time: orderExpiryIso,
           customer_details: {
             customer_id: user.id,
             customer_name: customerName || "ECHO Student",
@@ -152,14 +163,24 @@ Deno.serve(async (req: Request) => {
         return json({ error: "Cashfree order reference not found or mismatched." }, 400, corsFor(req));
       }
 
-      const response = await fetch(`${baseUrl}/orders/${encodeURIComponent(cashfreeOrderId)}/payments`, {
-        method: "GET",
-        headers: cashfreeHeaders(appId, secretKey),
-      });
-      const providerPayments = await response.json().catch(() => null);
-      if (!response.ok || !Array.isArray(providerPayments)) {
+      // Check BOTH Cashfree order status and payments array before ever deciding a hold can be released
+      const [orderRes, paymentsRes] = await Promise.all([
+        fetch(`${baseUrl}/orders/${encodeURIComponent(cashfreeOrderId)}`, {
+          method: "GET",
+          headers: cashfreeHeaders(appId, secretKey),
+        }).catch(() => null),
+        fetch(`${baseUrl}/orders/${encodeURIComponent(cashfreeOrderId)}/payments`, {
+          method: "GET",
+          headers: cashfreeHeaders(appId, secretKey),
+        }).catch(() => null),
+      ]);
+      const cfOrder = orderRes ? await orderRes.json().catch(() => null) : null;
+      const orderStatus = String(cfOrder?.order_status || "").toUpperCase();
+      const providerPayments = paymentsRes ? await paymentsRes.json().catch(() => null) : null;
+
+      if (!paymentsRes?.ok || !Array.isArray(providerPayments)) {
         return json(
-          { status: "verification_pending", message: "Payment confirmation is still syncing with Cashfree. Click Verify again in a moment." },
+          { status: "verification_pending", hold_kept: true, message: "Payment confirmation is still syncing with Cashfree. Click Verify again in a moment." },
           202,
           corsFor(req),
         );
@@ -173,43 +194,99 @@ Deno.serve(async (req: Request) => {
       );
 
       if (successPayment?.cf_payment_id) {
+        const cfPaymentId = String(successPayment.cf_payment_id);
         const methodName = String(
           successPayment.payment_group || Object.keys(successPayment.payment_method || {})[0] || "cashfree",
         ).slice(0, 64);
 
-        const newlyCaptured = await serviceRpc("record_mentorship_cashfree_capture", {
+        const captureStatus = String(await serviceRpc("record_mentorship_cashfree_capture_v2", {
           p_booking_id: booking.id,
           p_cashfree_order_id: cashfreeOrderId,
-          p_cf_payment_id: String(successPayment.cf_payment_id),
+          p_cf_payment_id: cfPaymentId,
           p_amount_paise: expectedPaise,
           p_method: methodName,
-        });
+        }));
 
-        await fulfillMentorshipBooking(String(booking.id)).catch(() => undefined);
-        if (newlyCaptured === true) {
-          await sendMentorshipConfirmedNotifications({
-            bookingId: String(booking.id),
-            sessionId: String(booking.session_id),
-            studentId: String(user.id),
-            studentName: booking.student_name || undefined,
-            studentEmail: booking.student_email || user.email || undefined,
-            studentPhone: booking.student_phone || user?.phone || undefined,
-            amountPaise: expectedPaise,
-            cfPaymentId: String(successPayment.cf_payment_id),
-            cashfreeOrderId,
-            methodName,
-            source: "verify",
+        if (captureStatus === "slot_full_refund_needed" || captureStatus === "terminal_refund_needed") {
+          const refundRef = `MREF_LATE_${cfPaymentId.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24)}`;
+          const refundRes = await fetch(`${baseUrl}/orders/${encodeURIComponent(cashfreeOrderId)}/refunds`, {
+            method: "POST",
+            headers: cashfreeHeaders(appId, secretKey),
+            body: JSON.stringify({
+              refund_amount: Number((expectedPaise / 100).toFixed(2)),
+              refund_id: refundRef,
+              refund_note: captureStatus === "slot_full_refund_needed"
+                ? "Auto-refund: slot filled before late payment capture"
+                : "Auto-refund: booking already closed/cancelled before late capture",
+            }),
+          }).catch(() => null);
+          await serviceRest(`mentorship_bookings?id=eq.${encodeURIComponent(String(booking.id))}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
+            body: JSON.stringify({
+              payment_status: refundRes?.ok ? "refunded" : "refund_pending",
+              cf_payment_id: cfPaymentId,
+              failure_reason: captureStatus,
+              updated_at: new Date().toISOString(),
+            }),
           }).catch(() => {});
+          return json(
+            {
+              status: "refunded",
+              hold_kept: false,
+              message: captureStatus === "slot_full_refund_needed"
+                ? "Payment arrived after this slot filled up. An automatic Cashfree refund has been initiated."
+                : "Payment arrived after the booking closed. An automatic Cashfree refund has been initiated.",
+            },
+            200,
+            corsFor(req),
+          );
         }
 
+        if (captureStatus === "captured" || captureStatus === "already_captured") {
+          await fulfillMentorshipBooking(String(booking.id)).catch(() => undefined);
+          if (captureStatus === "captured") {
+            await sendMentorshipConfirmedNotifications({
+              bookingId: String(booking.id),
+              sessionId: String(booking.session_id),
+              studentId: String(user.id),
+              studentName: booking.student_name || undefined,
+              studentEmail: booking.student_email || user.email || undefined,
+              studentPhone: booking.student_phone || user?.phone || undefined,
+              amountPaise: expectedPaise,
+              cfPaymentId,
+              cashfreeOrderId,
+              methodName,
+              source: "verify",
+            }).catch(() => {});
+          }
+          return json(
+            {
+              status: "captured",
+              message: "Payment verified! Your meeting link is now unlocked and emailed to you.",
+              cf_payment_id: cfPaymentId,
+              cashfree_order_id: cashfreeOrderId,
+              payment_method: methodName,
+            },
+            200,
+            corsFor(req),
+          );
+        }
+
+        return json({ error: "Payment reference mismatch. Contact ECHO SCRIBE support." }, 409, corsFor(req));
+      }
+
+      const hasPending = providerPayments.some((p: any) => String(p?.payment_status ?? "").toUpperCase() === "PENDING");
+      const isTerminalOrder = ["EXPIRED", "TERMINATED", "CANCELLED"].includes(orderStatus);
+
+      // Release hold ONLY when Cashfree confirms the order itself is terminally closed!
+      if (isTerminalOrder && !hasPending) {
+        await serviceRpc("release_mentorship_hold_server", {
+          p_booking_id: booking.id,
+          p_reason: `cashfree_order_${orderStatus.toLowerCase()}`,
+        }).catch(() => undefined);
         return json(
-          {
-            status: "captured",
-            message: "Payment verified! Your meeting link is now unlocked and emailed to you.",
-            cf_payment_id: String(successPayment.cf_payment_id),
-            cashfree_order_id: cashfreeOrderId,
-            payment_method: methodName,
-          },
+          { status: "failed", hold_kept: false, message: `Checkout ${orderStatus.toLowerCase()}. Choose the slot again to rebook.` },
           200,
           corsFor(req),
         );
@@ -218,16 +295,20 @@ Deno.serve(async (req: Request) => {
       const failedPayment = providerPayments.find((p: any) =>
         ["FAILED", "CANCELLED", "USER_DROPPED", "VOID"].includes(String(p?.payment_status ?? "").toUpperCase()),
       );
-      if (failedPayment && !providerPayments.some((p: any) => p?.payment_status === "PENDING")) {
+      if (failedPayment && !hasPending) {
         return json(
-          { status: "failed", message: "Payment failed or was cancelled. You can tap Pay Now to retry." },
+          {
+            status: "retryable_failed",
+            hold_kept: true,
+            message: "Your last attempt didn't finish, but your seat hold is still active. Tap Pay Now to retry safely.",
+          },
           200,
           corsFor(req),
         );
       }
 
       return json(
-        { status: "verification_pending", message: "Payment is awaiting Cashfree confirmation. Click Verify again shortly." },
+        { status: "verification_pending", hold_kept: true, message: "Payment is awaiting Cashfree confirmation. Click Verify again shortly." },
         202,
         corsFor(req),
       );

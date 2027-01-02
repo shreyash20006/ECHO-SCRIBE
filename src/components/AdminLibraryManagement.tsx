@@ -6,6 +6,8 @@ import {
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import {
+  LIBRARY_RESOURCE_SAFE_COLUMNS,
+  fetchAdminLibraryLinks,
   parseLibraryCsvText,
   validateExternalResourceUrl,
   type LibraryContributorSubmission,
@@ -34,6 +36,8 @@ export function AdminLibraryManagement({ onMessage }: { onMessage: (msg: string)
   const [resourceType, setResourceType] = useState('handwritten_notes');
   const [hostingProvider, setHostingProvider] = useState<'google_drive' | 'supabase_storage' | 'external_link'>('google_drive');
   const [fileUrl, setFileUrl] = useState('');
+  const [storagePath, setStoragePath] = useState('');
+  const [adminLinks, setAdminLinks] = useState<Record<string, { file_url: string; storage_path: string | null; hosting_provider: string }>>({});
   const [isPremium, setIsPremium] = useState(false);
   const [priceInr, setPriceInr] = useState(0);
   const [authorName, setAuthorName] = useState('ECHO SCRIBE Academic Team');
@@ -51,14 +55,16 @@ export function AdminLibraryManagement({ onMessage }: { onMessage: (msg: string)
     setLoading(true);
     setError('');
     try {
-      const [resResult, subResult] = await Promise.all([
-        supabase.from('library_resources').select('*').order('created_at', { ascending: false }).limit(300),
+      const [resResult, subResult, linksMap] = await Promise.all([
+        supabase.from('library_resources').select(LIBRARY_RESOURCE_SAFE_COLUMNS).order('created_at', { ascending: false }).limit(300),
         supabase.from('library_contributor_submissions').select('*').order('created_at', { ascending: false }).limit(100),
+        fetchAdminLibraryLinks(),
       ]);
 
       if (resResult.error) setError(`Resources error: ${resResult.error.message}`);
-      setResources(resResult.data ?? []);
+      setResources((resResult.data ?? []) as unknown as LibraryResource[]);
       setSubmissions(subResult.data ?? []);
+      setAdminLinks(linksMap);
     } catch (e: any) {
       setError(`Failed to load digital library: ${e.message}`);
     } finally {
@@ -95,8 +101,8 @@ export function AdminLibraryManagement({ onMessage }: { onMessage: (msg: string)
       if (err) {
         onMessage(`Upload failed: ${err.message}`);
       } else if (data) {
-        const publicUrlData = supabase.storage.from('order-references').getPublicUrl(data.path);
-        setFileUrl(publicUrlData.data.publicUrl);
+        setStoragePath(data.path);
+        setFileUrl(`storage://${data.path}`);
         setHostingProvider('supabase_storage');
         onMessage('PDF file uploaded successfully to private storage.');
       }
@@ -126,6 +132,7 @@ export function AdminLibraryManagement({ onMessage }: { onMessage: (msg: string)
       resource_type: resourceType,
       hosting_provider: hostingProvider,
       file_url: fileUrl.trim(),
+      storage_path: hostingProvider === 'supabase_storage' && storagePath ? storagePath : null,
       is_premium: isPremium,
       price_paise: isPremium ? priceInr * 100 : 0,
       author_name: authorName.trim() || 'ECHO SCRIBE Academic Team',
@@ -143,6 +150,7 @@ export function AdminLibraryManagement({ onMessage }: { onMessage: (msg: string)
       setDescription('');
       setSubjectName('');
       setFileUrl('');
+      setStoragePath('');
       setActiveTab('roster');
       void loadLibraryData();
     }
@@ -198,7 +206,8 @@ export function AdminLibraryManagement({ onMessage }: { onMessage: (msg: string)
     const sub = submissions.find(s => s.id === subId);
 
     if (approve && sub) {
-      await supabase.from('library_resources').insert({
+      const pricePaise = Math.max(0, Math.round(Number(sub.suggested_price_paise || 0)));
+      const { error: resInsertErr } = await supabase.from('library_resources').insert({
         title: sub.title,
         description: sub.description,
         stream_slug: sub.stream_slug,
@@ -209,8 +218,16 @@ export function AdminLibraryManagement({ onMessage }: { onMessage: (msg: string)
         file_url: sub.file_url,
         hosting_provider: validateExternalResourceUrl(sub.file_url).provider,
         author_name: sub.author_name,
+        is_premium: pricePaise > 0,
+        price_paise: pricePaise,
+        created_by: sub.user_id,
         is_published: true,
       });
+      if (resInsertErr) {
+        setBusyId(null);
+        onMessage(`Publish failed — submission NOT marked approved: ${resInsertErr.message}`);
+        return;
+      }
     }
 
     const { error: err } = await supabase
@@ -316,7 +333,19 @@ export function AdminLibraryManagement({ onMessage }: { onMessage: (msg: string)
                   <button
                     type="button"
                     className="subtle-button"
-                    onClick={() => handleTestLink(res.file_url)}
+                    onClick={() => {
+                      const entry = adminLinks[res.id];
+                      const link = entry?.file_url || '';
+                      if (!link) {
+                        onMessage('Link unavailable from server check. Refresh library to retry.');
+                        return;
+                      }
+                      if (link.startsWith('storage://') || entry?.hosting_provider === 'supabase_storage') {
+                        onMessage(`Private storage object verified: ${entry?.storage_path || link}. Open from resource page for a signed URL.`);
+                        return;
+                      }
+                      handleTestLink(link);
+                    }}
                   >
                     Test Link
                   </button>
