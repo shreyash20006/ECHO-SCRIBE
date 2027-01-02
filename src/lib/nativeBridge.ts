@@ -54,6 +54,10 @@ export function isAndroidApp(): boolean {
 if (typeof document !== 'undefined' && isNativeApp()) {
   document.documentElement.dataset.platform = Capacitor.getPlatform();
   document.documentElement.classList.add('native-android-shell');
+  document.documentElement.dataset.theme = 'light';
+  document.documentElement.classList.remove('dark');
+  document.documentElement.style.colorScheme = 'light';
+  document.documentElement.style.backgroundColor = '#F5F5F3';
 }
 
 export function getAuthEmailRedirectUrl(nextPath: string): string {

@@ -32,6 +32,7 @@ const ALLOWED_DEEP_LINK_PATTERNS = [
   /^\/app\/writer$/,
   /^\/app\/runner$/,
   /^\/app\/profile$/,
+  /^\/app\/alerts$/,
   /^\/app\/handover$/,
   /^\/app\/application\/[a-z0-9-]+$/i,
   /^\/admin$/,
@@ -185,6 +186,8 @@ export function resolveNativeBackDecision({
     || cleanPath === '/app/writer'
     || cleanPath === '/app/runner'
     || cleanPath === '/app/profile'
+    || cleanPath === '/app/alerts'
+    || cleanPath === '/library'
   ) {
     return { action: 'navigate', to: '/app' };
   }
@@ -216,11 +219,20 @@ export function getAuthorizedMobileNavItems(roles = []) {
     return items;
   }
 
-  if (roleSet.has('writer') || roleSet.has('runner')) {
+  if (roleSet.has('writer')) {
     items.push({ id: 'home', label: 'Home', to: '/app?home=1' });
-    if (roleSet.has('writer')) items.push({ id: 'writer', label: 'Work', to: '/app/writer' });
-    if (roleSet.has('runner')) items.push({ id: 'runner', label: 'Runner', to: '/app/runner' });
+    items.push({ id: 'writer', label: 'Work', to: '/app/writer' });
     items.push({ id: 'orders', label: 'Orders', to: '/app/orders' });
+    items.push({ id: 'alerts', label: 'Alerts', to: '/app/alerts' });
+    items.push({ id: 'profile', label: 'Profile', to: '/app/profile' });
+    return items;
+  }
+
+  if (roleSet.has('runner')) {
+    items.push({ id: 'home', label: 'Home', to: '/app?home=1' });
+    items.push({ id: 'runner', label: 'Runner', to: '/app/runner' });
+    items.push({ id: 'orders', label: 'Orders', to: '/app/orders' });
+    items.push({ id: 'alerts', label: 'Alerts', to: '/app/alerts' });
     items.push({ id: 'profile', label: 'Profile', to: '/app/profile' });
     return items;
   }
@@ -228,7 +240,8 @@ export function getAuthorizedMobileNavItems(roles = []) {
   // Student / Customer portal
   items.push({ id: 'home', label: 'Home', to: '/app' });
   items.push({ id: 'orders', label: 'Orders', to: '/app/orders' });
-  items.push({ id: 'new_order', label: 'New', to: '/app/orders/new' });
+  items.push({ id: 'new_order', label: '+ New', to: '/app/orders/new' });
+  items.push({ id: 'library', label: 'Library', to: '/library' });
   items.push({ id: 'profile', label: 'Profile', to: '/app/profile' });
   return items;
 }

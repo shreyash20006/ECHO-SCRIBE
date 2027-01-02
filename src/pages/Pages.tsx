@@ -110,23 +110,12 @@ function useAndroidReleaseManifest() {
 
 export function LandingPage() {
   const { user, roles, loading: authLoading } = useAuth();
-  const [animateFirstVisit, setAnimateFirstVisit] = useState(false);
   const [isAuthCallback] = useState(() => {
     if (typeof window === 'undefined') return false;
     const params = new URLSearchParams(window.location.search);
     const hash = window.location.hash || '';
     return params.has('code') || /(?:^|[#&])(access_token|refresh_token)=/.test(hash);
   });
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      if (window.sessionStorage.getItem('echo-scribe-home-intro') === '1') return;
-      window.sessionStorage.setItem('echo-scribe-home-intro', '1');
-      setAnimateFirstVisit(true);
-    } catch {
-      // Keep the home page immediately available when session storage is blocked.
-    }
-  }, []);
   if (!isNativeApp() && isAuthCallback) {
     if (authLoading) {
       return <BrandedSplashScreen message="Signing you in…" />;
@@ -143,18 +132,18 @@ export function LandingPage() {
       return <Navigate to={getRoleLandingPath(roles)} replace />;
     }
     return (
-      <section className={`section-wrap native-welcome-wrap${animateFirstVisit ? ' homepage-intro' : ''}`}>
+      <section className="section-wrap native-welcome-wrap">
         <div className="native-welcome-hero">
           <div className="native-welcome-brand">
             <img src="/brand/echo-scribe-logo.jpeg" alt="ECHO SCRIBE" />
             <div>
-              <div className="eyebrow"><span className="pulse" /> CAMPUS SERVICE · ANDROID</div>
-              <small>Student to student. On campus.</small>
+              <div className="eyebrow">ECHO SCRIBE</div>
+              <small>Campus app</small>
             </div>
           </div>
-          <h1>Skip the writing.<br /><span>Track every</span><br />handover.</h1>
+          <h1>Sign in to continue</h1>
           <p className="native-welcome-lede">
-            Request handwritten lab manuals, compare writer quotes, and follow verified campus pickups &amp; returns in one place.
+            Use Google, Microsoft, your email or username, or an email code.
           </p>
           <div className="native-welcome-actions">
             <Link className="button full" to="/login" onClick={() => void triggerNativeHaptic('light')}>
@@ -165,17 +154,7 @@ export function LandingPage() {
             </Link>
           </div>
         </div>
-        <div className="native-welcome-highlights">
-          <div className="native-highlight-pill"><BookOpen size={16} /> <span>Manual requests &amp; quotes</span></div>
-          <div className="native-highlight-pill"><Truck size={16} /> <span>QR &amp; OTP verified pickups</span></div>
-          <div className="native-highlight-pill"><ShieldCheck size={16} /> <span>Cashfree protected checkout</span></div>
-        </div>
         <div className="native-welcome-links">
-          <Link to="/how-it-works">How it works <ChevronRight size={15} /></Link>
-          <Link to="/about">About us <ChevronRight size={15} /></Link>
-          <Link to="/pricing">Pricing &amp; quotes <ChevronRight size={15} /></Link>
-          <Link to="/join/writer">Apply as a writer <ChevronRight size={15} /></Link>
-          <Link to="/join/delivery-partner">Apply as a runner <ChevronRight size={15} /></Link>
           <div className="native-legal-links">
             <Link to="/terms">Terms</Link>
             <span>·</span>
@@ -1045,7 +1024,7 @@ export function LoginPage() {
 
   return (
     <div className="echo-auth-stage">
-      <LoginBackdrop3D />
+      {!isNativeApp() && <LoginBackdrop3D />}
       <div className="section-wrap echo-auth-screen echo-split-auth" data-mode={splitAuthMode}>
       <EchoAuthStagePanel
         mode={splitAuthMode}

@@ -43,6 +43,11 @@ test('parseNativeDeepLink handles OAuth, opaque handover refs, and allowed App L
     { kind: 'route', to: '/app/orders' },
   );
 
+  assert.deepEqual(
+    parseNativeDeepLink('https://www.echoscribe.shop/app/alerts'),
+    { kind: 'route', to: '/app/alerts' },
+  );
+
   assert.deepEqual(parseNativeDeepLink('https://evil.example/app/orders'), { kind: 'ignored' });
   assert.deepEqual(parseNativeDeepLink('javascript:alert(1)'), { kind: 'ignored' });
 });
@@ -87,18 +92,23 @@ test('resolveNativeBackDecision protects overlays, unsaved workflows, sub-routes
 
 test('getAuthorizedMobileNavItems enforces role-scoped portal navigation without exposing unauthorized tabs', () => {
   const studentTabs = getAuthorizedMobileNavItems(['customer']).map(t => t.id);
-  assert.deepEqual(studentTabs, ['home', 'orders', 'new_order', 'profile']);
+  assert.deepEqual(studentTabs, ['home', 'orders', 'new_order', 'library', 'profile']);
   assert.equal(studentTabs.includes('admin'), false);
   assert.equal(studentTabs.includes('writer'), false);
   assert.equal(studentTabs.includes('runner'), false);
+  assert.equal(studentTabs.includes('alerts'), false);
 
   assert.deepEqual(
     getAuthorizedMobileNavItems(['writer']).map(t => t.id),
-    ['home', 'writer', 'orders', 'profile'],
+    ['home', 'writer', 'orders', 'alerts', 'profile'],
   );
   assert.deepEqual(
     getAuthorizedMobileNavItems(['runner']).map(t => t.id),
-    ['home', 'runner', 'orders', 'profile'],
+    ['home', 'runner', 'orders', 'alerts', 'profile'],
+  );
+  assert.deepEqual(
+    getAuthorizedMobileNavItems(['writer', 'runner']).map(t => t.id),
+    ['home', 'writer', 'orders', 'alerts', 'profile'],
   );
   assert.deepEqual(
     getAuthorizedMobileNavItems(['admin']).map(t => t.id),

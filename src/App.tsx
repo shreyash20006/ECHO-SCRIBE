@@ -39,6 +39,7 @@ const RoadmapDetailPage = lazy(() => import('./pages/RoadmapPage').then(m => ({ 
 const OpportunitiesPage = lazy(() => import('./pages/OpportunitiesPage').then(m => ({ default: m.OpportunitiesPage })));
 const SavedItemsPage = lazy(() => import('./pages/SavedItemsPage').then(m => ({ default: m.SavedItemsPage })));
 const SupportPage = lazy(() => import('./pages/SupportPage').then(m => ({ default: m.SupportPage })));
+const AlertsPage = lazy(() => import('./pages/AlertsPage').then(m => ({ default: m.AlertsPage })));
 const MentorWorkspace = lazy(() => import('./pages/MentorWorkspace').then(m => ({ default: m.MentorWorkspace })));
 const OrganisationWorkspace = lazy(() => import('./pages/OrganisationWorkspace').then(m => ({ default: m.OrganisationWorkspace })));
 
@@ -115,6 +116,7 @@ export default function App() {
           <Route path="app/refer" element={<Protected><ReferAmbassadorPage /></Protected>} />
           <Route path="app/saved" element={<Protected><SavedItemsPage /></Protected>} />
           <Route path="app/support" element={<Protected><SupportPage /></Protected>} />
+          <Route path="app/alerts" element={<Protected><AlertsPage /></Protected>} />
           <Route path="app/mentor" element={<Protected><MentorWorkspace /></Protected>} />
           <Route path="app/organisation" element={<Protected><OrganisationWorkspace /></Protected>} />
           <Route path="app/writer" element={<Protected><WriterWorkspace /></Protected>} />

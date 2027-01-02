@@ -3,9 +3,9 @@
     <color name="colorPrimary">#B6F20D</color>
     <color name="colorPrimaryDark">#0A0A0A</color>
     <color name="colorAccent">#0A0A0A</color>
-    <color name="echoSplashBackground">#B6F20D</color>
-    <color name="echoSurface">#F7F7F2</color>
-    <color name="echoStatusBar">#F7F7F2</color>
-    <color name="echoNavigationBar">#F7F7F2</color>
+    <color name="echoSplashBackground">#F5F5F3</color>
+    <color name="echoSurface">#F5F5F3</color>
+    <color name="echoStatusBar">#F5F5F3</color>
+    <color name="echoNavigationBar">#F5F5F3</color>
     <color name="echoNotificationAccent">#0A0A0A</color>
 </resources>

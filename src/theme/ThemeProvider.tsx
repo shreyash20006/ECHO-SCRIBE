@@ -96,7 +96,21 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     () => (previewConfig ? sanitizeGlobalThemeConfig(previewConfig) : config),
     [config, previewConfig],
   );
-  const resolvedTheme: 'dark' | 'light' = effectiveConfig.mode === 'light' ? 'light' : 'dark';
+  const nativeAppTheme = isNativeApp();
+  const displayConfig = nativeAppTheme
+    ? sanitizeGlobalThemeConfig({
+        ...effectiveConfig,
+        mode: 'light',
+        accentColor: '#E8B44C',
+        backgroundColor: '#F5F5F3',
+        surfaceColor: '#FFFFFF',
+        cardColor: '#FFFFFF',
+        textPrimary: '#141414',
+        textSecondary: '#66665F',
+        borderColor: '#ECEAE4',
+      })
+    : effectiveConfig;
+  const resolvedTheme: 'dark' | 'light' = displayConfig.mode === 'light' ? 'light' : 'dark';
 
   const applyPublishedRow = useCallback((row: unknown) => {
     const clean = sanitizeGlobalThemeConfig(row as Partial<GlobalThemeConfig>);
@@ -160,9 +174,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [applyPublishedRow, refreshGlobalTheme]);
 
   useEffect(() => {
-    applyDocumentTheme(effectiveConfig);
+    applyDocumentTheme(displayConfig);
     void applyNativeSystemBars(resolvedTheme);
-  }, [effectiveConfig, resolvedTheme]);
+  }, [displayConfig, resolvedTheme]);
 
   const setPreviewConfig = useCallback((draft: GlobalThemeConfig | null) => {
     setPreviewState(draft ? sanitizeGlobalThemeConfig(draft) : null);

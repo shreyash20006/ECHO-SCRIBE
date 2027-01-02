@@ -212,7 +212,7 @@ test('8. Android native system bar plugin, DayNight resources, and MainActivity 
   const lightColors = read('android/app/src/main/res/values/colors.xml');
   const darkColors = read('android/app/src/main/res/values-night/colors.xml');
   const darkStyles = read('android/app/src/main/res/values-night/styles.xml');
-  assert.match(lightColors, /#F7F7F2/);
+  assert.match(lightColors, /#F5F5F3/);
   assert.match(darkColors, /#0C0D0A/);
   assert.match(darkColors, /#151712/);
   assert.match(darkStyles, /Theme\.AppCompat\.DayNight\.NoActionBar/);
